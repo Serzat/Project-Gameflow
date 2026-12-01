@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router";
 import { login, getMe } from "../api/auth";
 import "./login.css";
 
@@ -8,8 +9,9 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-    const handleLogin = async (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
@@ -20,8 +22,17 @@ function Login() {
       // Na het inloggen vragen we op wie er is ingelogd
       const user = await getMe();
 
-      alert(`Welcome back, ${user.username}! (Team: ${user.team || "none"}, role: ${user.roles.join(", ")})`);
-      // Later: doorsturen naar de volgende pagina
+      // Doorsturen naar de juiste pagina, op basis van de rol.
+      // - De spelbegeleider kiest eerst de modus van het startprofiel.
+      // - Een speler zonder team kiest eerst een team op het startscherm.
+      // - Een speler met team gaat naar het overzicht van zijn resort.
+      if (user.roles.includes("Spelbegeleider")) {
+        navigate("/startprofiel");
+      } else if (!user.team) {
+        navigate("/startscherm");
+      } else {
+        navigate("/overzicht");
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -91,16 +102,8 @@ function Login() {
             </button>
           </form>
 
-          <div className="login-divider">
-            <span>OR</span>
-          </div>
-
-          <button type="button" className="google-button">
-            Continue with Google
-          </button>
-
           <p className="register-link">
-            New to paradise? <a href="/register">Sign up</a>
+            New to paradise? <Link to="/register">Sign up</Link>
           </p>
         </div>
       </section>

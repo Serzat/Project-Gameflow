@@ -13,4 +13,7 @@ public static class Spelopties
     ];
 
     public const int AantalRondes = 8;
+
+    // Een team bestaat uit precies 3 spelers
+    public const int SpelersPerTeam = 3;
 }
