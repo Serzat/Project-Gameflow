@@ -1,6 +1,7 @@
 
 import Icoon from "./icoon";
 import "./layout.css";
+import { RondeTimer, useSpelstatusContext } from "./spelstatus";
 
 // Zijbalk + bovenbalk die je om elke pagina heen zet.
 // menuItems: lijst met { label, href, icoon }
@@ -9,6 +10,13 @@ import "./layout.css";
 
 function Layout({ menuItems, gebruiker, kruimel = [], children }) {
   const huidigPad = window.location.pathname;
+  const spelstatus = useSpelstatusContext();
+  const zichtbareItems = !spelstatus ? menuItems : menuItems.filter(item =>
+    spelstatus.status === "Actief"
+      ? ["/overzicht", "/beslissingen", "/extra-beslissingen"].includes(item.href)
+      : item.href === "/feedback");
+  const huidigeKruimel = spelstatus && kruimel.length > 1
+    ? [`Ronde ${spelstatus.rondeNummer}`, ...kruimel.slice(1)] : kruimel;
 
   return (
     <div className="layout-page">
@@ -19,7 +27,7 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
         </div>
 
         <nav className="layout-nav">
-          {menuItems.map((item) => {
+          {zichtbareItems.map((item) => {
             const actief = item.href === huidigPad;
 
             return (
@@ -52,8 +60,8 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
       <div className="layout-main">
         <header className="layout-topbar">
           <div className="layout-kruimel">
-            {kruimel.map((deel, index) => {
-              const laatste = index === kruimel.length - 1;
+            {huidigeKruimel.map((deel, index) => {
+              const laatste = index === huidigeKruimel.length - 1;
 
               return (
                 <span key={deel} className="layout-kruimel-deel">
@@ -65,6 +73,8 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
               );
             })}
           </div>
+
+          <RondeTimer spelstatus={spelstatus} />
 
           <div className="layout-gebruiker">
             <div className="layout-avatar">

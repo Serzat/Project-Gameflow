@@ -1,0 +1,448 @@
+diff --git a/backend/Gameflow.Api/Controllers/SpelstatusController.cs b/backend/Gameflow.Api/Controllers/SpelstatusController.cs
+new file mode 100644
+index 0000000..dfc8c69
+--- /dev/null
++++ b/backend/Gameflow.Api/Controllers/SpelstatusController.cs
+@@ -0,0 +1,75 @@
++using Gameflow.Api.Accounts;
++using Gameflow.Api.Data;
++using Gameflow.Api.Models;
++using Microsoft.AspNetCore.Authorization;
++using Microsoft.AspNetCore.Identity;
++using Microsoft.AspNetCore.Mvc;
++
++namespace Gameflow.Api.Controllers;
++
++[ApiController]
++[Authorize]
++[Route("api/spelstatus")]
++public class SpelstatusController(UserManager<User> userManager) : ControllerBase
++{
++    [HttpGet]
++    public async Task<IActionResult> GetSpelstatus([FromQuery] int? competitieId)
++    {
++        var gebruiker = await userManager.GetUserAsync(User);
++        if (gebruiker is null) return Unauthorized();
++
++        bool isSpelbegeleider = User.IsInRole(Roles.Spelbegeleider);
++        Competitie? competitie;
++        Team? team = null;
++
++        if (isSpelbegeleider)
++        {
++            // De begeleider kan de status van de geselecteerde competitie opvragen.
++            competitie = SpelGegevens.Competities.FirstOrDefault(c => c.Id == competitieId);
++            if (competitieId.HasValue && competitie is null) return NotFound();
++        }
++        else
++        {
++            if (!User.IsInRole(Roles.Speler)) return Forbid();
++            // Een speler gebruikt zijn eigen resorttype, nooit een team uit de URL.
++            competitie = Spelronde.VindCompetitieVoorTeam(gebruiker.Team);
++            if (competitie is not null)
++            {
++                team = SpelGegevens.Teams.FirstOrDefault(t =>
++                    t.CompetitieId == competitie.Id && t.ResortType == gebruiker.Team);
++            }
++        }
++
++        var nu = DateTime.UtcNow;
++        if (competitie is null)
++        {
++            return Ok(new { IsSpelbegeleider = isSpelbegeleider, Status = "Geen competitie", ServerTijdUtc = nu });
++        }
++
++        var rondes = SpelGegevens.Rondes.Where(r => r.CompetitieId == competitie.Id)
++            .OrderBy(r => r.Nummer).ToList();
++        var ronde = rondes.LastOrDefault(r => r.GestartOpUtc.HasValue);
++        DateTime? eindtijd = ronde?.GestartOpUtc?.AddMinutes(ronde.DuurMinuten);
++        string status = "Wachten";
++        if (ronde is not null && eindtijd.HasValue)
++        {
++            if (nu < eindtijd.Value) status = "Actief";
++            else status = ronde.Nummer == rondes.Count ? "Voltooid" : "Afgelopen";
++        }
++
++        return Ok(new
++        {
++            IsSpelbegeleider = isSpelbegeleider,
++            CompetitieId = competitie.Id,
++            CompetitieNaam = competitie.Naam,
++            TeamId = team?.Id,
++            TeamNaam = team?.Naam,
++            RondeNummer = ronde?.Nummer ?? 0,
++            TotaalRondes = rondes.Count,
++            Status = status,
++            EindtijdUtc = eindtijd,
++            ServerTijdUtc = nu,
++            Rondes = isSpelbegeleider ? rondes : null
++        });
++    }
++}
+diff --git a/backend/Gameflow.Api/Models/Spelronde.cs b/backend/Gameflow.Api/Models/Spelronde.cs
+new file mode 100644
+index 0000000..8ca4e61
+--- /dev/null
++++ b/backend/Gameflow.Api/Models/Spelronde.cs
+@@ -0,0 +1,28 @@
++using Gameflow.Api.Data;
++
++namespace Gameflow.Api.Models;
++
++public static class Spelronde
++{
++    // Voorlopig: de nieuwste competitie waaraan het resorttype deelneemt.
++    // Later vervangen door een koppeling tussen speler en competitie in de database.
++    public static Competitie? VindCompetitieVoorTeam(string resortType)
++    {
++        if (string.IsNullOrWhiteSpace(resortType)) return null;
++        return SpelGegevens.Competities
++            .Where(c => SpelGegevens.Teams.Any(t =>
++                t.CompetitieId == c.Id && t.ResortType == resortType))
++            .OrderByDescending(c => c.Id)
++            .FirstOrDefault();
++    }
++
++    public static int? HuidigeRondeVoorTeam(string resortType)
++    {
++        var competitie = VindCompetitieVoorTeam(resortType);
++        if (competitie is null) return null;
++        return SpelGegevens.Rondes
++            .Where(r => r.CompetitieId == competitie.Id && r.GestartOpUtc.HasValue)
++            .OrderByDescending(r => r.Nummer)
++            .FirstOrDefault()?.Nummer ?? 1;
++    }
++}
+diff --git a/frontend/src/api/spelstatus.js b/frontend/src/api/spelstatus.js
+new file mode 100644
+index 0000000..1476b64
+--- /dev/null
++++ b/frontend/src/api/spelstatus.js
+@@ -0,0 +1,6 @@
++import { apiRequest } from "./client";
++
++export function getSpelstatus(competitieId, signal) {
++  const query = competitieId == null ? "" : `?competitieId=${competitieId}`;
++  return apiRequest(`/spelstatus${query}`, { signal, cache: "no-store" });
++}
+diff --git a/frontend/src/components/layout.jsx b/frontend/src/components/layout.jsx
+index 6951428..352602a 100644
+--- a/frontend/src/components/layout.jsx
++++ b/frontend/src/components/layout.jsx
+@@ -1,6 +1,7 @@
+ 
+ import Icoon from "./icoon";
+ import "./layout.css";
++import { RondeTimer, useSpelstatusContext } from "./spelstatus";
+ 
+ // Zijbalk + bovenbalk die je om elke pagina heen zet.
+ // menuItems: lijst met { label, href, icoon }
+@@ -9,6 +10,13 @@ import "./layout.css";
+ 
+ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
+   const huidigPad = window.location.pathname;
++  const spelstatus = useSpelstatusContext();
++  const zichtbareItems = !spelstatus ? menuItems : menuItems.filter(item =>
++    spelstatus.status === "Actief"
++      ? ["/overzicht", "/beslissingen", "/extra-beslissingen"].includes(item.href)
++      : item.href === "/feedback");
++  const huidigeKruimel = spelstatus && kruimel.length > 1
++    ? [`Ronde ${spelstatus.rondeNummer}`, ...kruimel.slice(1)] : kruimel;
+ 
+   return (
+     <div className="layout-page">
+@@ -19,7 +27,7 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
+         </div>
+ 
+         <nav className="layout-nav">
+-          {menuItems.map((item) => {
++          {zichtbareItems.map((item) => {
+             const actief = item.href === huidigPad;
+ 
+             return (
+@@ -52,8 +60,8 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
+       <div className="layout-main">
+         <header className="layout-topbar">
+           <div className="layout-kruimel">
+-            {kruimel.map((deel, index) => {
+-              const laatste = index === kruimel.length - 1;
++            {huidigeKruimel.map((deel, index) => {
++              const laatste = index === huidigeKruimel.length - 1;
+ 
+               return (
+                 <span key={deel} className="layout-kruimel-deel">
+@@ -66,6 +74,8 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
+             })}
+           </div>
+ 
++          <RondeTimer spelstatus={spelstatus} />
++
+           <div className="layout-gebruiker">
+             <div className="layout-avatar">
+               <Icoon naam="profiel" grootte={18} />
+diff --git a/frontend/src/components/spelstatus.css b/frontend/src/components/spelstatus.css
+new file mode 100644
+index 0000000..d49fdc0
+--- /dev/null
++++ b/frontend/src/components/spelstatus.css
+@@ -0,0 +1,8 @@
++.spel-timer { display: flex; flex-direction: column; gap: 3px; align-items: center; padding: 6px 12px; border: 1px solid #dccdae; background: #fbf6ec; border-radius: 8px; color: #264f4b; line-height: 1.15; }
++.spel-timer span { font-size: 11px; }
++.spel-timer strong { font-size: 16px; font-variant-numeric: tabular-nums; }
++.spel-timer [role="timer"] { font-size: 22px; }
++.spel-timer-laatste { color: #972e20; border-color: #d78a72; background: #fbe4dd; }
++.spel-wacht { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; background: #efe3cb; color: #264f4b; font-family: "DM Sans", sans-serif; }
++.spel-wacht a { color: #264f4b; text-decoration: underline; }
++.cp-beheer > .spel-timer { margin: 12px 0; align-items: flex-start; }
+diff --git a/frontend/src/components/spelstatus.jsx b/frontend/src/components/spelstatus.jsx
+new file mode 100644
+index 0000000..a16dc26
+--- /dev/null
++++ b/frontend/src/components/spelstatus.jsx
+@@ -0,0 +1,115 @@
++import { createContext, useContext, useEffect, useState } from "react";
++import { getSpelstatus } from "../api/spelstatus";
++import "./spelstatus.css";
++
++const SpelstatusContext = createContext(null);
++export const useSpelstatusContext = () => useContext(SpelstatusContext);
++
++// De tijd van de server is leidend. Tussen verzoeken telt de browser af.
++export function useSpelstatus(competitieId = null, ingeschakeld = true) {
++  const [meting, setMeting] = useState(null);
++  const [fout, setFout] = useState(null);
++  const [tik, setTik] = useState(() => performance.now());
++
++  useEffect(() => {
++    if (!ingeschakeld) return;
++    let gestopt = false;
++    let timeout;
++    const controller = new AbortController();
++    async function laden() {
++      try {
++        const data = await getSpelstatus(competitieId, controller.signal);
++        if (gestopt) return;
++        const ontvangen = performance.now();
++        setMeting({ data, ontvangen, competitieId });
++        setTik(ontvangen);
++        setFout(null);
++      } catch (err) {
++        if (gestopt) return;
++        setFout(err);
++      } finally {
++        if (!gestopt) timeout = setTimeout(laden, 1000);
++      }
++    }
++    laden();
++    const timer = setInterval(() => setTik(performance.now()), 250);
++    return () => {
++      gestopt = true;
++      clearTimeout(timeout);
++      clearInterval(timer);
++      controller.abort();
++    };
++  }, [competitieId, ingeschakeld]);
++
++  if (!ingeschakeld || !meting || meting.competitieId !== competitieId || fout) {
++    return { spelstatus: null, fout: ingeschakeld ? fout : null };
++  }
++  const { data, ontvangen } = meting;
++  const nu = Date.parse(data.serverTijdUtc) + Math.max(0, tik - ontvangen);
++  const seconden = data.eindtijdUtc
++    ? Math.max(0, Math.ceil((Date.parse(data.eindtijdUtc) - nu) / 1000)) : 0;
++  let status = data.status;
++  if (status === "Actief" && seconden === 0) {
++    status = data.rondeNummer === data.totaalRondes ? "Voltooid" : "Afgelopen";
++  }
++  return { spelstatus: { ...data, status, seconden, nu }, fout: null };
++}
++
++export function formatTijd(seconden) {
++  return `${String(Math.floor(seconden / 60)).padStart(2, "0")}:${String(seconden % 60).padStart(2, "0")}`;
++}
++
++export function RondeTimer({ spelstatus }) {
++  if (!spelstatus) return null;
++  if (spelstatus.status === "Wachten") {
++    return <div className="spel-timer"><strong>Wachten op ronde 1</strong></div>;
++  }
++  if (spelstatus.status === "Actief") {
++    return <div className={`spel-timer${spelstatus.seconden <= 30 ? " spel-timer-laatste" : ""}`}>
++      <span>Ronde {spelstatus.rondeNummer}/{spelstatus.totaalRondes} · Resterende tijd</span>
++      <strong role="timer">{formatTijd(spelstatus.seconden)}</strong>
++    </div>;
++  }
++  if (spelstatus.status === "Afgelopen") {
++    return <div className="spel-timer"><span>Ronde {spelstatus.rondeNummer} afgelopen</span><strong>Wachten op ronde {spelstatus.rondeNummer + 1}</strong></div>;
++  }
++  if (spelstatus.status === "Voltooid") {
++    return <div className="spel-timer"><strong>Competitie afgelopen</strong></div>;
++  }
++  return null;
++}
++
++const SPELER_PAGINAS = ["/overzicht", "/beslissingen", "/extra-beslissingen", "/feedback", "/ranglijst", "/host"];
++const ACTIEVE_PAGINAS = ["/overzicht", "/beslissingen", "/extra-beslissingen"];
++
++function SpelersScherm({ children, pad }) {
++  const { spelstatus, fout } = useSpelstatus();
++  const zoek = new URLSearchParams(window.location.search);
++  let bestemming = null;
++  if (spelstatus && !spelstatus.isSpelbegeleider) {
++    if (spelstatus.status === "Actief" && !ACTIEVE_PAGINAS.includes(pad)) bestemming = "/overzicht";
++    if (["Afgelopen", "Voltooid"].includes(spelstatus.status)) {
++      if (pad !== "/feedback" || zoek.get("competitie") !== String(spelstatus.competitieId) ||
++          zoek.get("team") !== String(spelstatus.teamId) || zoek.get("ronde") !== String(spelstatus.rondeNummer)) {
++        bestemming = `/feedback?competitie=${spelstatus.competitieId}&team=${spelstatus.teamId}&ronde=${spelstatus.rondeNummer}`;
++      }
++    }
++  }
++  useEffect(() => {
++    if (bestemming) window.location.replace(bestemming);
++  }, [bestemming]);
++
++  if (bestemming) return <div className="spel-wacht"><p>Volgend scherm wordt geladen…</p></div>;
++  if (fout) return <div className="spel-wacht"><h1>Spelstatus niet beschikbaar</h1><p>{fout.status === 401 ? "Log eerst in." : "Verbinding met de backend wordt opnieuw geprobeerd."}</p><a href="/">Naar inloggen</a></div>;
++  if (!spelstatus) return <div className="spel-wacht"><p>Spelstatus ophalen…</p></div>;
++  if (spelstatus.isSpelbegeleider) return children;
++  if (spelstatus.status === "Geen competitie" || spelstatus.status === "Wachten") {
++    return <div className="spel-wacht"><h1>Wachten op de spelbegeleider</h1><p>{spelstatus.competitieNaam || "Er is nog geen competitie voor jouw team."}</p><p>{spelstatus.status === "Wachten" ? "De eerste ronde is nog niet gestart." : "Zodra jouw team kan deelnemen, wordt het spel beschikbaar."}</p><a href="/">Naar inloggen</a></div>;
++  }
++  return <SpelstatusContext.Provider value={spelstatus}>{children}</SpelstatusContext.Provider>;
++}
++
++export function Spelbewaking({ children }) {
++  const pad = window.location.pathname;
++  return SPELER_PAGINAS.includes(pad) ? <SpelersScherm pad={pad}>{children}</SpelersScherm> : children;
++}
+diff --git a/frontend/src/main.jsx b/frontend/src/main.jsx
+index a3ca132..18d13db 100644
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -2,9 +2,10 @@ import { StrictMode } from 'react'
+ import { createRoot } from 'react-dom/client'
+ import './index.css'
+ import App from './App.jsx'
++import { Spelbewaking } from './components/spelstatus.jsx'
+ 
+ createRoot(document.getElementById('root')).render(
+   <StrictMode>
+-    <App />
++    <Spelbewaking><App /></Spelbewaking>
+   </StrictMode>,
+ )
+diff --git a/frontend/src/pages/competitie.jsx b/frontend/src/pages/competitie.jsx
+index 9c6fa8c..90af46c 100644
+--- a/frontend/src/pages/competitie.jsx
++++ b/frontend/src/pages/competitie.jsx
+@@ -4,6 +4,7 @@ import { getMe } from "../api/auth";
+ import { getGekozenModus } from "../api/startprofielen";
+ import { getCompetitieOpties, getCompetities, maakCompetitie, getRondes, getTeams, startRonde } from "../api/competities";
+ import "./competitie.css";
++import { RondeTimer, useSpelstatus } from "../components/spelstatus";
+ 
+ const HOST_MENU = [
+   { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
+@@ -34,10 +35,12 @@ export default function Competitie() {
+   const [actief, setActief] = useState(null);
+   const [actieveTeams, setActieveTeams] = useState([]);
+   const [rondes, setRondes] = useState([]);
+-  const [nu, setNu] = useState(Date.now);
+   const [bezig, setBezig] = useState(false);
+   const [fout, setFout] = useState("");
+   const [melding, setMelding] = useState("");
++  const { spelstatus, fout: statusFout } = useSpelstatus(actief?.id ?? null, !!actief);
++  const actueleRondes = spelstatus?.rondes ?? rondes;
++  const nu = spelstatus?.nu ?? Date.now();
+ 
+   // Controleer de rol en laad de actuele instellingen uit de backend.
+   useEffect(() => {
+@@ -59,18 +62,14 @@ export default function Competitie() {
+         setCompetities(lijst);
+         setTeams(instellingen.resortTypes.slice(0, 2));
+         setDuren(Array(instellingen.aantalRondes).fill(5));
++        // Bij terugkeer naar dit scherm de laatst aangemaakte competitie openen.
++        if (lijst.length > 0) await openCompetitie(lijst[lijst.length - 1]);
+       } catch (err) { if (!gestopt) setFout(foutTekst(err)); }
+     }
+     laad();
+     return () => { gestopt = true; };
+   }, []);
+ 
+-  // De timer toont de eindtijd die uit de backendgegevens volgt.
+-  useEffect(() => {
+-    const timer = setInterval(() => setNu(Date.now()), 1000);
+-    return () => clearInterval(timer);
+-  }, []);
+-
+   function wijzigAantal(aantal) {
+     setTeams(vorige => {
+       const nieuw = vorige.slice(0, aantal);
+@@ -86,7 +85,6 @@ export default function Competitie() {
+     setActief(competitie);
+     setActieveTeams(teamLijst);
+     setRondes(rondeLijst);
+-    setNu(Date.now());
+   }
+ 
+   async function selecteerCompetitie(id) {
+@@ -117,7 +115,6 @@ export default function Competitie() {
+     try {
+       await startRonde(actief.id, nummer);
+       setRondes(await getRondes(actief.id));
+-      setNu(Date.now());
+       setMelding(`Ronde ${nummer} is gestart.`);
+     } catch (err) { setFout(foutTekst(err)); }
+     finally { setBezig(false); }
+@@ -129,8 +126,8 @@ export default function Competitie() {
+     </Layout>
+   );
+ 
+-  const volgende = rondes.findIndex(ronde => !ronde.gestartOpUtc);
+-  const magStarten = volgende >= 0 && (volgende === 0 || rondeStatus(rondes[volgende - 1], nu) === "Afgelopen");
++  const volgende = actueleRondes.findIndex(ronde => !ronde.gestartOpUtc);
++  const magStarten = !!spelstatus && volgende >= 0 && (volgende === 0 || rondeStatus(actueleRondes[volgende - 1], nu) === "Afgelopen");
+ 
+   return (
+     <Layout menuItems={HOST_MENU} gebruiker={{ naam: user.username, rol: "Spelbegeleider" }} kruimel={["Spelopzet", "Competitie"]}>
+@@ -157,7 +154,7 @@ export default function Competitie() {
+         {competities.length > 0 && <section className="cp-kaart cp-beheer">
+           <h2>Competitie beheren</h2>
+           <label>Kies een competitie<select value={actief?.id ?? ""} disabled={bezig} onChange={e => selecteerCompetitie(e.target.value)}><option value="" disabled>Selecteer competitie</option>{competities.map(c => <option key={c.id} value={c.id}>{c.naam} (#{c.id})</option>)}</select></label>
+-          {actief && <><p>Teams: {actieveTeams.map(t => t.naam).join(", ")}</p><p>Startprofiel: {actief.modus}</p><div className="cp-grid">{rondes.map((r, i) => <div className="cp-ronde" key={r.id}><strong>Ronde {r.nummer}</strong><span>{r.duurMinuten} minuten</span><span>{rondeStatus(r, nu)}</span>{i === volgende && <button className="cp-knop" disabled={bezig || !magStarten} onClick={() => starten(r.nummer)}>Start ronde {r.nummer}</button>}</div>)}</div></>}
++          {actief && <><p>Teams: {actieveTeams.map(t => t.naam).join(", ")}</p><p>Startprofiel: {actief.modus}</p><RondeTimer spelstatus={spelstatus} />{statusFout && <p role="alert">Spelstatus niet beschikbaar. Opnieuw verbinden…</p>}<div className="cp-grid">{actueleRondes.map((r, i) => <div className="cp-ronde" key={r.id}><strong>Ronde {r.nummer}</strong><span>{r.duurMinuten} minuten</span><span>{rondeStatus(r, nu)}</span>{i === volgende && <button className="cp-knop" disabled={bezig || !magStarten} onClick={() => starten(r.nummer)}>Start ronde {r.nummer}</button>}</div>)}</div></>}
+         </section>}
+         {melding && <p className="cp-melding" role="status">{melding}</p>}
+         {fout && <p className="cp-fout" role="alert">{fout}</p>}
+diff --git a/frontend/src/pages/overzicht.jsx b/frontend/src/pages/overzicht.jsx
+index 8fd8c0c..52a58a5 100644
+--- a/frontend/src/pages/overzicht.jsx
++++ b/frontend/src/pages/overzicht.jsx
+@@ -3,6 +3,7 @@ import Layout from "../components/layout";
+ import Icoon from "../components/icoon";
+ import { getOverzicht } from "../api/overzicht";
+ import "./overzicht.css";
++import { useSpelstatusContext } from "../components/spelstatus";
+ 
+ // Menu voor teams (spelers)
+ const TEAM_MENU = [
+@@ -347,6 +348,7 @@ function Doelen({ doelen }) {
+ // PAGINA
+ 
+ function Overzicht() {
++  const spelstatus = useSpelstatusContext();
+   const [overzicht, setOverzicht] = useState(null);
+   const [status, setStatus] = useState("laden"); // "laden" | "fout" | "klaar"
+   const [foutmelding, setFoutmelding] = useState("");
+@@ -389,7 +391,10 @@ function Overzicht() {
+     );
+   }
+ 
+-  const { team, ronde, kpis, events, doelen } = overzicht;
++  const { team, kpis, events, doelen } = overzicht;
++  const ronde = spelstatus
++    ? { huidig: spelstatus.rondeNummer, totaal: spelstatus.totaalRondes }
++    : overzicht.ronde;
+   const resortType = RESORT_TYPES[team.resortType] ?? { label: team.resortType, icoon: "zon" };
+   const kpiKaarten = kpis.map((kpi) => maakKpi(kpi, team)).filter(Boolean);
+ 

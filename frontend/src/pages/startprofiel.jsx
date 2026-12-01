@@ -38,7 +38,7 @@ const MENU_ITEMS = [
   { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
   { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
-  { label: "Host", href: "/host", icoon: "host" },
+  { label: "Competitie", href: "/competitie", icoon: "host" },
   { label: "Feedback", href: "/feedback", icoon: "feedback" },
 ];
 

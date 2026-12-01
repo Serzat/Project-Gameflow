@@ -1,0 +1,35 @@
+diff --git a/frontend/src/pages/feedback.jsx b/frontend/src/pages/feedback.jsx
+index 2e11b22..4b59ec9 100644
+--- a/frontend/src/pages/feedback.jsx
++++ b/frontend/src/pages/feedback.jsx
+@@ -1,6 +1,7 @@
+ import { useEffect, useState } from "react";
+ import Layout from "../components/layout";
+ import "./feedback.css";
++import { useSpelstatusContext } from "../components/spelstatus";
+ 
+ // Hetzelfde menu als bij Overzicht en Beslissingen.
+ const TEAM_MENU = [
+@@ -77,6 +78,7 @@ function KpiIcoon({ naam }) {
+ }
+ 
+ export default function Feedback() {
++  const spelstatus = useSpelstatusContext();
+   const [feedback, setFeedback] = useState(VOORBEELD);
+   const [voorbeelddata, setVoorbeelddata] = useState(true);
+   const [melding, setMelding] = useState("Voorbeeldgegevens — de Feedback API is nog niet gekoppeld.");
+@@ -111,11 +113,11 @@ export default function Feedback() {
+     return () => { actief = false; };
+   }, [competitieId, teamId, rondeNummer]);
+ 
+-  const ronde = feedback.rondeNummer;
+-  const totaalRondes = feedback.aantalRondes || 1;
++  const ronde = spelstatus?.rondeNummer ?? feedback.rondeNummer;
++  const totaalRondes = spelstatus?.totaalRondes ?? (feedback.aantalRondes || 1);
+   const voortgang = Math.min(1, Math.max(0, ronde / totaalRondes));
+   const ringOffset = 214 * (1 - voortgang);
+-  const naam = feedback.teamNaam || "Team";
++  const naam = spelstatus?.teamNaam || feedback.teamNaam || "Team";
+ 
+   return (
+     <Layout

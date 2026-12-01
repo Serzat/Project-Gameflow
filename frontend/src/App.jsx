@@ -1,4 +1,5 @@
 
+import Competitie from "./pages/competitie";
 import Feedback from "./pages/feedback";
 import Login from "./pages/login";
 import Register from "./pages/register";
@@ -6,10 +7,13 @@ import Startprofiel from "./pages/startprofiel";
 import Overzicht from "./pages/overzicht";
 import Beslissingen from "./pages/beslissingen";
 import ExtraBeslissingen from "./pages/extra_beslissingen";
-import Ranglijst from "./pages/ranglijst";
 
 function App() {
   const path = window.location.pathname;
+
+  if (path === "/competitie") {
+    return <Competitie />;
+  }
 
   if (path === "/register") {
     return <Register />;
@@ -32,12 +36,8 @@ function App() {
   }
 
   if (path === "/feedback") {
-    return <Feedback />;
-  }
-
-  if (path === "/ranglijst") {
-    return <Ranglijst />;
-  }
+  return <Feedback />;
+}
 
   return <Login />;
 }

@@ -3,6 +3,7 @@ import Layout from "../components/layout";
 import Icoon from "../components/icoon";
 import { getOverzicht } from "../api/overzicht";
 import "./overzicht.css";
+import { useSpelstatusContext } from "../components/spelstatus";
 
 // Menu voor teams (spelers)
 const TEAM_MENU = [
@@ -347,6 +348,7 @@ function Doelen({ doelen }) {
 // PAGINA
 
 function Overzicht() {
+  const spelstatus = useSpelstatusContext();
   const [overzicht, setOverzicht] = useState(null);
   const [status, setStatus] = useState("laden"); // "laden" | "fout" | "klaar"
   const [foutmelding, setFoutmelding] = useState("");
@@ -389,7 +391,10 @@ function Overzicht() {
     );
   }
 
-  const { team, ronde, kpis, events, doelen } = overzicht;
+  const { team, kpis, events, doelen } = overzicht;
+  const ronde = spelstatus
+    ? { huidig: spelstatus.rondeNummer, totaal: spelstatus.totaalRondes }
+    : overzicht.ronde;
   const resortType = RESORT_TYPES[team.resortType] ?? { label: team.resortType, icoon: "zon" };
   const kpiKaarten = kpis.map((kpi) => maakKpi(kpi, team)).filter(Boolean);
 
