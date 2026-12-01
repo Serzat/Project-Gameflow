@@ -1,0 +1,311 @@
+diff --git a/backend/Gameflow.Api/Services/RanglijstService.cs b/backend/Gameflow.Api/Services/RanglijstService.cs
+index 1727f8a..96971bf 100644
+--- a/backend/Gameflow.Api/Services/RanglijstService.cs
++++ b/backend/Gameflow.Api/Services/RanglijstService.cs
+@@ -9,9 +9,18 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
+ {
+     public async Task<RanglijstResponse> GetRanglijstAsync(string? eigenResort, CancellationToken ct)
+     {
+-        // Alle standen van alle teams, oudste ronde eerst
++        // De speler ziet zijn eigen competitie; de begeleider ziet de nieuwste competitie.
++        var competitie = eigenResort is null
++            ? SpelGegevens.Competities.OrderByDescending(c => c.Id).FirstOrDefault()
++            : Spelronde.VindCompetitieVoorTeam(eigenResort);
++        var deelnemers = competitie is null ? null : SpelGegevens.Teams
++            .Where(t => t.CompetitieId == competitie.Id).ToList();
++        var resortTypes = deelnemers is null ? Spelopties.ResortTypes : deelnemers.Select(t => t.ResortType).ToArray();
++
++        // Alle standen van de deelnemende teams, oudste ronde eerst
+         var standen = await db.TeamStanden
+             .AsNoTracking()
++            .Where(t => resortTypes.Contains(t.ResortType))
+             .OrderBy(t => t.RondeNummer)
+             .ToListAsync(ct);
+ 
+@@ -20,9 +29,10 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
+ 
+         var teams = new List<RanglijstTeam>();
+ 
+-        foreach (var type in Spelopties.ResortTypes)
++        foreach (var type in resortTypes)
+         {
+-            var profiel = await startprofielService.GetProfielAsync(type, ct);
++            var deelnemer = deelnemers?.FirstOrDefault(t => t.ResortType == type);
++            var profiel = deelnemer?.Startwaarden ?? await startprofielService.GetProfielAsync(type, ct);
+             var eigenStanden = standen.Where(t => t.ResortType == type).ToList();
+ 
+             // Cijfers van nu: de laatste stand, of de startwaarden als er nog niets is gespeeld
+@@ -38,7 +48,7 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
+                        : nu;
+ 
+             teams.Add(new RanglijstTeam(
+-                Naam: char.ToUpper(type[0]) + type[1..] + " Resort",
++                Naam: deelnemer?.Naam ?? (char.ToUpper(type[0]) + type[1..] + " Resort"),
+                 Score: nu.Score,
+                 Bezetting: nu.Bezetting,
+                 Gast: nu.Gast,
+diff --git a/frontend/src/App.jsx b/frontend/src/App.jsx
+index b752f0a..d84f679 100644
+--- a/frontend/src/App.jsx
++++ b/frontend/src/App.jsx
+@@ -1,6 +1,7 @@
+ 
+ import Competitie from "./pages/competitie";
+ import Feedback from "./pages/feedback";
++import Ranglijst from "./pages/ranglijst";
+ import Login from "./pages/login";
+ import Register from "./pages/register";
+ import Startprofiel from "./pages/startprofiel";
+@@ -35,6 +36,10 @@ function App() {
+     return <Overzicht />;
+   }
+ 
++  if (path === "/ranglijst") {
++    return <Ranglijst />;
++  }
++
+   if (path === "/feedback") {
+   return <Feedback />;
+ }
+diff --git a/frontend/src/components/layout.jsx b/frontend/src/components/layout.jsx
+index 1a72210..1511f1b 100644
+--- a/frontend/src/components/layout.jsx
++++ b/frontend/src/components/layout.jsx
+@@ -11,11 +11,13 @@ import { RondeTimer, useSpelstatusContext } from "./spelstatus";
+ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
+   const huidigPad = window.location.pathname;
+   const spelstatus = useSpelstatusContext();
+-  const zichtbareItems = !spelstatus ? menuItems : menuItems.filter(item =>
++  const zichtbareItems = !spelstatus || spelstatus.isSpelbegeleider ? menuItems : menuItems.filter(item =>
+     spelstatus.status === "Actief"
+-      ? ["/overzicht", "/beslissingen", "/extra-beslissingen"].includes(item.href)
+-      : item.href === "/feedback");
+-  const huidigeKruimel = spelstatus && kruimel.length > 1
++      ? ["/overzicht", "/beslissingen", "/extra-beslissingen", "/ranglijst"].includes(item.href)
++      : ["Afgelopen", "Voltooid"].includes(spelstatus.status)
++        ? ["/feedback", "/ranglijst"].includes(item.href)
++        : item.href === "/ranglijst");
++  const huidigeKruimel = spelstatus?.rondeNummer && kruimel.length > 1
+     ? [`Ronde ${spelstatus.rondeNummer}`, ...kruimel.slice(1)] : kruimel;
+ 
+   return (
+@@ -74,7 +76,7 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
+             })}
+           </div>
+ 
+-          <RondeTimer spelstatus={spelstatus} />
++          {huidigPad !== "/ranglijst" && <RondeTimer spelstatus={spelstatus} />}
+ 
+           <div className="layout-gebruiker">
+             <div className="layout-avatar">
+diff --git a/frontend/src/components/spelstatus.jsx b/frontend/src/components/spelstatus.jsx
+index a16dc26..bc7b8d2 100644
+--- a/frontend/src/components/spelstatus.jsx
++++ b/frontend/src/components/spelstatus.jsx
+@@ -80,13 +80,14 @@ export function RondeTimer({ spelstatus }) {
+ }
+ 
+ const SPELER_PAGINAS = ["/overzicht", "/beslissingen", "/extra-beslissingen", "/feedback", "/ranglijst", "/host"];
+-const ACTIEVE_PAGINAS = ["/overzicht", "/beslissingen", "/extra-beslissingen"];
++const ACTIEVE_PAGINAS = ["/overzicht", "/beslissingen", "/extra-beslissingen", "/ranglijst"];
+ 
+ function SpelersScherm({ children, pad }) {
+   const { spelstatus, fout } = useSpelstatus();
+   const zoek = new URLSearchParams(window.location.search);
+   let bestemming = null;
+-  if (spelstatus && !spelstatus.isSpelbegeleider) {
++  // De ranglijst blijft op elk moment toegankelijk voor ingelogde gebruikers.
++  if (spelstatus && !spelstatus.isSpelbegeleider && pad !== "/ranglijst") {
+     if (spelstatus.status === "Actief" && !ACTIEVE_PAGINAS.includes(pad)) bestemming = "/overzicht";
+     if (["Afgelopen", "Voltooid"].includes(spelstatus.status)) {
+       if (pad !== "/feedback" || zoek.get("competitie") !== String(spelstatus.competitieId) ||
+@@ -102,9 +103,12 @@ function SpelersScherm({ children, pad }) {
+   if (bestemming) return <div className="spel-wacht"><p>Volgend scherm wordt geladen…</p></div>;
+   if (fout) return <div className="spel-wacht"><h1>Spelstatus niet beschikbaar</h1><p>{fout.status === 401 ? "Log eerst in." : "Verbinding met de backend wordt opnieuw geprobeerd."}</p><a href="/">Naar inloggen</a></div>;
+   if (!spelstatus) return <div className="spel-wacht"><p>Spelstatus ophalen…</p></div>;
++  if (pad === "/ranglijst") {
++    return <SpelstatusContext.Provider value={spelstatus}>{children}</SpelstatusContext.Provider>;
++  }
+   if (spelstatus.isSpelbegeleider) return children;
+   if (spelstatus.status === "Geen competitie" || spelstatus.status === "Wachten") {
+-    return <div className="spel-wacht"><h1>Wachten op de spelbegeleider</h1><p>{spelstatus.competitieNaam || "Er is nog geen competitie voor jouw team."}</p><p>{spelstatus.status === "Wachten" ? "De eerste ronde is nog niet gestart." : "Zodra jouw team kan deelnemen, wordt het spel beschikbaar."}</p><a href="/">Naar inloggen</a></div>;
++    return <div className="spel-wacht"><h1>Wachten op de spelbegeleider</h1><p>{spelstatus.competitieNaam || "Er is nog geen competitie voor jouw team."}</p><p>{spelstatus.status === "Wachten" ? "De eerste ronde is nog niet gestart." : "Zodra jouw team kan deelnemen, wordt het spel beschikbaar."}</p><a href="/ranglijst">Bekijk de ranglijst</a><a href="/">Naar inloggen</a></div>;
+   }
+   return <SpelstatusContext.Provider value={spelstatus}>{children}</SpelstatusContext.Provider>;
+ }
+diff --git a/frontend/src/pages/competitie.jsx b/frontend/src/pages/competitie.jsx
+index 90af46c..8072489 100644
+--- a/frontend/src/pages/competitie.jsx
++++ b/frontend/src/pages/competitie.jsx
+@@ -9,6 +9,7 @@ import { RondeTimer, useSpelstatus } from "../components/spelstatus";
+ const HOST_MENU = [
+   { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
+   { label: "Competitie", href: "/competitie", icoon: "host" },
++  { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
+ ];
+ const TEAM_NAMEN = { beach: "Beach resort", winter: "Winter resort", cruise: "Cruise resort", city: "City resort" };
+ 
+diff --git a/frontend/src/pages/ranglijst.jsx b/frontend/src/pages/ranglijst.jsx
+index 6346257..afc98b6 100644
+--- a/frontend/src/pages/ranglijst.jsx
++++ b/frontend/src/pages/ranglijst.jsx
+@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
+ import Layout from "../components/layout";
+ import "./ranglijst.css";
+ import { getRanglijst } from "../api/ranglijst";
++import { useSpelstatusContext } from "../components/spelstatus";
+ 
+ const TEAM_MENU = [
+   { label: "Overzicht", href: "/overzicht", icoon: "overzicht" },
+@@ -11,6 +12,12 @@ const TEAM_MENU = [
+   { label: "Feedback", href: "/feedback", icoon: "feedback" },
+ ];
+ 
++const HOST_MENU = [
++  { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
++  { label: "Competitie", href: "/competitie", icoon: "host" },
++  { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
++];
++
+ // Voorbeeldgegevens: alleen te zien als de backend (nog) geen ranglijst teruggeeft.
+ const VOORBEELD_TEAMS = [
+   { naam: "Team Horizon", score: 84, bezetting: 75, gast: 78, duurzaam: 70, trend: 5, eigen: false },
+@@ -31,9 +38,14 @@ function hoogsteTeam(teams, veld) {
+ }
+ 
+ export default function Ranglijst() {
++  const spelstatus = useSpelstatusContext();
+   const [sortering, setSortering] = useState("score");
+   const [teams, setTeams] = useState(VOORBEELD_TEAMS);
+-  const [ronde, setRonde] = useState({ huidig: 1, totaal: 4 });
++  const [opgeslagenRonde, setRonde] = useState({ huidig: 1, totaal: 8 });
++  const isSpelbegeleider = spelstatus?.isSpelbegeleider === true;
++  const ronde = spelstatus?.competitieId != null
++    ? { huidig: spelstatus.rondeNummer, totaal: spelstatus.totaalRondes }
++    : opgeslagenRonde;
+   const [voorbeelddata, setVoorbeelddata] = useState(true);
+   const [melding, setMelding] = useState("Er is nog geen ranglijst-API gekoppeld.");
+ 
+@@ -41,26 +53,33 @@ export default function Ranglijst() {
+   useEffect(() => {
+     const controller = new AbortController();
+ 
+-    getRanglijst(controller.signal)
+-      .then((gegevens) => {
+-        if (!gegevens?.teams?.length) return;
++    let timer;
++    async function laden() {
++      try {
++        const gegevens = await getRanglijst(controller.signal);
++        if (controller.signal.aborted || !gegevens?.teams?.length) return;
+         setTeams(gegevens.teams);
+         setRonde({ huidig: gegevens.ronde, totaal: gegevens.aantalRondes });
+         setVoorbeelddata(false);
+-      })
+-      .catch((err) => {
+-        if (err.name === "AbortError") return;
+-        setMelding(err.message);
+-      });
+-
+-    return () => controller.abort();
++        setMelding("");
++      } catch (err) {
++        if (!controller.signal.aborted) setMelding(err.message);
++      } finally {
++        if (!controller.signal.aborted) timer = setTimeout(laden, 5000);
++      }
++    }
++    laden();
++    return () => {
++      clearTimeout(timer);
++      controller.abort();
++    };
+   }, []);
+ 
+   const ranglijst = [...teams].sort((a, b) => b[sortering] - a[sortering]);
+-  // Een spelbegeleider heeft geen eigen team: dan tonen we het team op plek 1
+-  const eigenTeam = teams.find((team) => team.eigen) ?? ranglijst[0];
+-  const eigenPositie = ranglijst.indexOf(eigenTeam) + 1;
+-  const verschil = eigenTeam[sortering] - ranglijst[0][sortering];
++  // De spelbegeleider heeft geen eigen team.
++  const eigenTeam = isSpelbegeleider ? null : teams.find((team) => team.eigen);
++  const eigenPositie = eigenTeam ? ranglijst.indexOf(eigenTeam) + 1 : 0;
++  const verschil = eigenTeam ? eigenTeam[sortering] - ranglijst[0][sortering] : 0;
+   const gekozenOptie = OPTIES.find((optie) => optie.key === sortering);
+   const topBezetting = hoogsteTeam(teams, "bezetting");
+   const topGast = hoogsteTeam(teams, "gast");
+@@ -68,18 +87,20 @@ export default function Ranglijst() {
+ 
+   return (
+     <Layout
+-      menuItems={TEAM_MENU}
+-      gebruiker={{ naam: eigenTeam.naam, rol: "Speler" }}
++      menuItems={isSpelbegeleider ? HOST_MENU : TEAM_MENU}
++      gebruiker={isSpelbegeleider
++        ? { naam: "Spelbegeleider", rol: "Spelbegeleider" }
++        : { naam: spelstatus?.teamNaam || eigenTeam?.naam || "Speler", rol: "Speler" }}
+       kruimel={[`Ronde ${ronde.huidig}`, "Ranglijst"]}
+     >
+       <div className="ranglijst-page">
+         <div className="ranglijst-heading">
+           <div>
+             <h1>Ranglijst</h1>
+-            <p>Vergelijk de prestaties van jouw team met andere teams in de competitie.</p>
++            <p>{isSpelbegeleider ? "Bekijk de prestaties van de teams in de competitie." : "Vergelijk de prestaties van jouw team met andere teams in de competitie."}</p>
+           </div>
+           <div className="ranglijst-ronde">
+-            <strong>Ronde {ronde.huidig} / {ronde.totaal}</strong>
++            <strong>{ronde.huidig === 0 ? "Nog niet gestart" : `Ronde ${ronde.huidig} / ${ronde.totaal}`}</strong>
+             {voorbeelddata && <small>Voorbeeldgegevens</small>}
+           </div>
+         </div>
+@@ -89,7 +110,9 @@ export default function Ranglijst() {
+           </div>
+         )}
+ 
+-        <div className="ranglijst-stats">
++        {!voorbeelddata && melding && <div className="ranglijst-demo" role="status">{melding} De laatst opgehaalde stand blijft zichtbaar.</div>}
++
++        {eigenTeam && <div className="ranglijst-stats">
+           <div className="ranglijst-stat ranglijst-stat-blauw">
+             <p>Jouw positie</p><strong>{eigenPositie}e plaats</strong>
+           </div>
+@@ -100,7 +123,7 @@ export default function Ranglijst() {
+             <p>Verschil met nr. 1 ({gekozenOptie.naam.toLowerCase()})</p>
+             <strong>{verschil > 0 ? "+" : ""}{verschil} {gekozenOptie.eenheid}</strong>
+           </div>
+-        </div>
++        </div>}
+ 
+         <section className="ranglijst-tabel-kaart">
+           <div className="ranglijst-tabel-kop">
+@@ -125,9 +148,9 @@ export default function Ranglijst() {
+               </thead>
+               <tbody>
+                 {ranglijst.map((team, index) => (
+-                  <tr key={team.naam} className={team.eigen ? "ranglijst-eigen-team" : ""}>
++                  <tr key={team.naam} className={!isSpelbegeleider && team.eigen ? "ranglijst-eigen-team" : ""}>
+                     <td className={index === 0 ? "ranglijst-eerste" : ""}><strong>{index + 1}</strong></td>
+-                    <td><strong>{team.naam}{team.eigen ? " (jouw team)" : ""}</strong></td>
++                    <td><strong>{team.naam}{!isSpelbegeleider && team.eigen ? " (jouw team)" : ""}</strong></td>
+                     <td><strong>{team.score}</strong></td>
+                     <td>{team.bezetting}%</td><td>{team.gast} / 100</td><td>{team.duurzaam} / 100</td>
+                     <td className={team.trend >= 0 ? "ranglijst-positief" : "ranglijst-negatief"}>
+@@ -147,7 +170,7 @@ export default function Ranglijst() {
+             <div className="ranglijst-prestatie"><span>Beste gasttevredenheid</span><strong>{topGast.naam}</strong><strong>{topGast.gast} / 100</strong></div>
+             <div className="ranglijst-prestatie"><span>Beste duurzaamheid</span><strong>{topDuurzaam.naam}</strong><strong>{topDuurzaam.duurzaam} / 100</strong></div>
+           </section>
+-          <section className="ranglijst-onder-kaart ranglijst-eigen-kaart">
++          {eigenTeam && <section className="ranglijst-onder-kaart ranglijst-eigen-kaart">
+             <h2>Jouw team</h2>
+             <h3>{eigenTeam.naam}</h3>
+             <div className="ranglijst-team-stats">
+@@ -158,7 +181,7 @@ export default function Ranglijst() {
+             <p className="ranglijst-team-bericht">
+               Je team is deze ronde {Math.abs(eigenTeam.trend)} punten {eigenTeam.trend >= 0 ? "gestegen" : "gedaald"}.
+             </p>
+-          </section>
++          </section>}
+         </div>
+       </div>
+     </Layout>

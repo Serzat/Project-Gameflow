@@ -1,6 +1,7 @@
 
 import Competitie from "./pages/competitie";
 import Feedback from "./pages/feedback";
+import Ranglijst from "./pages/ranglijst";
 import Login from "./pages/login";
 import Register from "./pages/register";
 import Startprofiel from "./pages/startprofiel";
@@ -33,6 +34,10 @@ function App() {
 
   if (path === "/overzicht") {
     return <Overzicht />;
+  }
+
+  if (path === "/ranglijst") {
+    return <Ranglijst />;
   }
 
   if (path === "/feedback") {

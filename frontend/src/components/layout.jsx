@@ -11,11 +11,13 @@ import { RondeTimer, useSpelstatusContext } from "./spelstatus";
 function Layout({ menuItems, gebruiker, kruimel = [], children }) {
   const huidigPad = window.location.pathname;
   const spelstatus = useSpelstatusContext();
-  const zichtbareItems = !spelstatus ? menuItems : menuItems.filter(item =>
+  const zichtbareItems = !spelstatus || spelstatus.isSpelbegeleider ? menuItems : menuItems.filter(item =>
     spelstatus.status === "Actief"
-      ? ["/overzicht", "/beslissingen", "/extra-beslissingen"].includes(item.href)
-      : item.href === "/feedback");
-  const huidigeKruimel = spelstatus && kruimel.length > 1
+      ? ["/overzicht", "/beslissingen", "/extra-beslissingen", "/ranglijst"].includes(item.href)
+      : ["Afgelopen", "Voltooid"].includes(spelstatus.status)
+        ? ["/feedback", "/ranglijst"].includes(item.href)
+        : item.href === "/ranglijst");
+  const huidigeKruimel = spelstatus?.rondeNummer && kruimel.length > 1
     ? [`Ronde ${spelstatus.rondeNummer}`, ...kruimel.slice(1)] : kruimel;
 
   return (
@@ -74,7 +76,7 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
             })}
           </div>
 
-          <RondeTimer spelstatus={spelstatus} />
+          {huidigPad !== "/ranglijst" && <RondeTimer spelstatus={spelstatus} />}
 
           <div className="layout-gebruiker">
             <div className="layout-avatar">
