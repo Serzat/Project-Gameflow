@@ -7,12 +7,17 @@ import Overzicht from "./pages/overzicht";
 import Beslissingen from "./pages/beslissingen";
 import ExtraBeslissingen from "./pages/extra_beslissingen";
 import Ranglijst from "./pages/ranglijst";
+import Startscherm from "./pages/startscherm";
 
 function App() {
   const path = window.location.pathname;
 
   if (path === "/register") {
     return <Register />;
+  }
+
+  if (path === "/startscherm") {
+    return <Startscherm />;
   }
 
   if (path === "/startprofiel") {

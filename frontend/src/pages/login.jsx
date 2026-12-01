@@ -20,8 +20,8 @@ function Login() {
       // Na het inloggen vragen we op wie er is ingelogd
       const user = await getMe();
 
-      alert(`Welcome back, ${user.username}! (Team: ${user.team || "none"}, role: ${user.roles.join(", ")})`);
-      // Later: doorsturen naar de volgende pagina
+      // Spelbegeleider naar de competitie, spelers naar het startscherm
+      window.location.href = user.roles.includes("Spelbegeleider") ? "/competitie" : "/startscherm";
     } catch (err) {
       setError(err.message);
     } finally {
