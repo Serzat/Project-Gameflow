@@ -5,7 +5,6 @@ import "./register.css";
 function Register() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
-  const [team, setTeam] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,7 +27,7 @@ function Register() {
     setLoading(true);
 
     try {
-            const user = await signup(username, email, team, password);
+            const user = await signup(username, email, password);
 
       alert(`Account created! Welcome to the team, ${user.username}. You can now log in.`);
 
@@ -92,22 +91,6 @@ function Register() {
               autoComplete="email"
               required
             />
-
-            <label htmlFor="team">TEAM</label>
-            <select
-              id="team"
-              value={team}
-              onChange={(e) => setTeam(e.target.value)}
-              required
-            >
-              <option value="" disabled>
-                Choose your resort
-              </option>
-              <option value="beach">Beach resort</option>
-              <option value="winter">Winter resort</option>
-              <option value="cruise">Cruise resort</option>
-              <option value="city">City resort</option>
-            </select>
 
             <label htmlFor="register-password">
               PASSWORD

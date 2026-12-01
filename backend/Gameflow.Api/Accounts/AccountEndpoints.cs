@@ -25,7 +25,7 @@ public static class AccountEndpoints
         return app;
     }
 
-    // POST /api/auth/signup: registreren mét gebruikersnaam en team
+    // POST /api/auth/signup: registreren met gebruikersnaam (het team kies je later op het startscherm)
     private static async Task<IResult> Signup(SignupRequest request, UserManager<User> userManager)
     {
         var user = new User
@@ -33,7 +33,7 @@ public static class AccountEndpoints
             UserName = request.Email,
             Email = request.Email,
             DisplayName = request.Username.Trim(),
-            Team = request.Team,
+            Team = request.Team ?? "",
             CreatedAt = DateTime.UtcNow
         };
 

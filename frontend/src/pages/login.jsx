@@ -20,8 +20,13 @@ function Login() {
       // Na het inloggen vragen we op wie er is ingelogd
       const user = await getMe();
 
-      alert(`Welcome back, ${user.username}! (Team: ${user.team || "none"}, role: ${user.roles.join(", ")})`);
-      // Later: doorsturen naar de volgende pagina
+      // Spelbegeleider naar de competitie. Spelers met een team naar het overzicht,
+      // spelers zonder team naar het startscherm om een team te kiezen
+      if (user.roles.includes("Spelbegeleider")) {
+        window.location.href = "/competitie";
+      } else {
+        window.location.href = user.team ? "/overzicht" : "/startscherm";
+      }
     } catch (err) {
       setError(err.message);
     } finally {

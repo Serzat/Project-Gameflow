@@ -1,6 +1,7 @@
 // Alle iconen op één plek, zodat elke pagina ze kan gebruiken.
 const ICONEN = {
   // Menu
+  home: <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" />,
   overzicht: <path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z" />,
   profiel: (
     <>

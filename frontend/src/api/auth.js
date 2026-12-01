@@ -15,12 +15,12 @@ export async function login(email, password) {
   }
 }
 
-// Registreren met gebruikersnaam en team (ons eigen endpoint)
-export async function signup(username, email, team, password) {
+// Registreren met gebruikersnaam (ons eigen endpoint). Het team kies je later op het startscherm
+export async function signup(username, email, password) {
   try {
     return await apiRequest("/auth/signup", {
       method: "POST",
-      body: { username, email, team, password },
+      body: { username, email, password },
     });
   } catch (err) {
     if (err instanceof ApiError && err.status === 400) {

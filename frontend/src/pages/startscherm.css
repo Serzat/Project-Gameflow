@@ -1,0 +1,323 @@
+/* Kacper's startschermstijlen, alleen binnen .startscherm-page.
+   Volgt het Figma-ontwerp "Start spel", in de stijl van de feedbackpagina. */
+.startscherm-page {
+  font-family: "Inter", "DM Sans", Arial, sans-serif;
+  background: #fbf9f5;
+  color: #14202b;
+  text-align: left;
+  padding: 34px 32px 44px;
+  width: 100%;
+  max-width: 1100px;
+  border-radius: 10px;
+}
+.startscherm-page * { box-sizing: border-box; }
+.startscherm-page h1,
+.startscherm-page h2,
+.startscherm-page h3,
+.startscherm-page p { margin: 0; }
+
+/* Titel */
+.startscherm-page .start-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #c4682f;
+  background-color: #fbe6d4;
+  padding: 5px 11px;
+  border-radius: 20px;
+}
+.startscherm-page h1 {
+  margin-top: 12px;
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 800;
+  letter-spacing: -1.2px;
+  color: #14202b;
+}
+.startscherm-page .start-subtitel { color: #5b6470; font-size: 17px; margin-top: 6px; }
+.startscherm-page .start-test-label { font-size: 13px; margin-top: 6px; color: #98552d; }
+
+/* Competitie-informatie */
+.startscherm-page .start-competitie {
+  margin-top: 26px;
+  border-radius: 18px;
+  padding: 20px 22px;
+  background: linear-gradient(135deg, #e6effb 0%, #eef4fd 60%, #f4f0fb 100%);
+  border: 1px solid #d9e6f7;
+}
+.startscherm-page .start-competitie-kop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.startscherm-page .start-competitie h3 { font-size: 14px; font-weight: 800; color: #233d4d; }
+.startscherm-page .start-max {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #3f6fa8;
+  background: white;
+  padding: 5px 10px;
+  border-radius: 20px;
+}
+.startscherm-page .start-competitie-rij {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.startscherm-page .start-gegeven {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.startscherm-page .start-gegeven-icoon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #e1ecfa;
+  color: #3f82d6;
+}
+.startscherm-page .start-label { display: block; font-size: 12px; color: #5b6470; margin-bottom: 2px; }
+.startscherm-page .start-gegeven strong { font-size: 16px; }
+.startscherm-page .start-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #2c8a45;
+}
+/* Knipperend groen bolletje: er wordt nog op spelers gewacht */
+.startscherm-page .start-puls {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #3fb25a;
+  box-shadow: 0 0 0 0 rgba(63, 178, 90, 0.6);
+  animation: startPuls 1.8s ease-out infinite;
+}
+
+/* Teams */
+.startscherm-page .start-teams-kop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 32px 0 14px;
+}
+.startscherm-page .start-teams-kop h2 { font-size: 20px; font-weight: 800; }
+.startscherm-page .start-klein { font-size: 13px; color: #5b6470; margin-top: 4px; }
+.startscherm-page .start-plekken {
+  font-size: 12px;
+  font-weight: 700;
+  color: #2c7a3a;
+  background: #dff3e3;
+  padding: 5px 11px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.startscherm-page .start-teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.startscherm-page .start-team {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  background: white;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 16px 18px;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(35, 61, 77, 0.08);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.startscherm-page .start-team:not(:disabled):hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(35, 61, 77, 0.13);
+}
+.startscherm-page .start-team:focus-visible { outline: 3px solid #a9c8f2; outline-offset: 2px; }
+.startscherm-page .start-team.gekozen {
+  border-color: #4a8fe0;
+  background: #f2f7fe;
+  box-shadow: 0 14px 30px rgba(74, 143, 224, 0.22);
+}
+.startscherm-page .start-team.vol {
+  cursor: not-allowed;
+  background: #f3f2ef;
+  box-shadow: none;
+  color: #8a919a;
+}
+
+/* Rondje met de beginletter van het team */
+.startscherm-page .start-avatar {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  font-weight: 800;
+  color: white;
+}
+.startscherm-page .start-avatar.blauw { background: linear-gradient(135deg, #6aa6ee, #3f82d6); }
+.startscherm-page .start-avatar.groen { background: linear-gradient(135deg, #5cc46f, #3a9a4b); }
+.startscherm-page .start-avatar.paars { background: linear-gradient(135deg, #a084e8, #7a5cd0); }
+.startscherm-page .start-avatar.oranje { background: linear-gradient(135deg, #f0a35e, #d9853b); }
+.startscherm-page .start-team.vol .start-avatar { background: #cfcfcf; }
+
+.startscherm-page .start-team-midden { flex: 1; min-width: 0; }
+.startscherm-page .start-team-midden strong { display: block; font-size: 16px; }
+
+/* Bolletjes voor de plekken in een team */
+.startscherm-page .start-plaatsen { display: flex; align-items: center; gap: 5px; margin-top: 7px; }
+.startscherm-page .start-plaatsen > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e4e1da;
+}
+.startscherm-page .start-plaatsen > span.bezet { background: #4a8fe0; }
+.startscherm-page .start-team.vol .start-plaatsen > span.bezet { background: #b5b5b5; }
+.startscherm-page .start-plaatsen small { font-size: 12px; color: #5b6470; margin-left: 6px; }
+
+.startscherm-page .start-team-rechts { flex-shrink: 0; }
+.startscherm-page .start-kies {
+  display: inline-block;
+  background: #4a8fe0;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 9px 20px;
+  border-radius: 9px;
+}
+.startscherm-page .start-team:hover .start-kies { background: #3f82d6; }
+.startscherm-page .start-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 20px;
+}
+.startscherm-page .start-badge.gekozen { background: #4a8fe0; color: white; }
+.startscherm-page .start-badge.vol { background: #e2e1de; color: #8a919a; }
+
+/* Onderste balk */
+.startscherm-page .start-onder {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 20px;
+  align-items: center;
+  margin-top: 26px;
+  background: white;
+  border-radius: 16px;
+  padding: 14px 14px 14px 18px;
+  box-shadow: 0 8px 22px rgba(35, 61, 77, 0.08);
+  border: 2px solid transparent;
+  transition: border-color 0.2s ease;
+}
+.startscherm-page .start-onder.klaar { border-color: #cfe1f8; }
+.startscherm-page .start-uitleg { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #5b6470; }
+.startscherm-page .start-uitleg strong { color: #14202b; }
+.startscherm-page .start-uitleg-icoon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  background: #eef0f3;
+  color: #5b6470;
+}
+.startscherm-page .start-onder.klaar .start-uitleg-icoon { background: #4a8fe0; color: white; }
+
+.startscherm-page .start-deelnemen {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 26px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: white;
+  background: linear-gradient(135deg, #6aa6ee, #3f82d6);
+  box-shadow: 0 8px 20px rgba(63, 130, 214, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.startscherm-page .start-deelnemen:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(63, 130, 214, 0.45); }
+.startscherm-page .start-deelnemen:disabled { background: #c9daf2; box-shadow: none; cursor: not-allowed; }
+
+.startscherm-page .start-melding {
+  margin-top: 16px;
+  background: #fff4e5;
+  border: 1px solid #f3c98b;
+  color: #7a4a12;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+/* Rustig infaden bij het laden, net als op de feedbackpagina */
+.startscherm-page .start-animatie { animation: startOmhoogFaden 0.5s ease-out both; }
+.startscherm-page .start-animatie:nth-child(2) { animation-delay: 0.06s; }
+.startscherm-page .start-animatie:nth-child(3) { animation-delay: 0.12s; }
+.startscherm-page .start-animatie:nth-child(4) { animation-delay: 0.18s; }
+.startscherm-page .start-animatie:nth-child(5) { animation-delay: 0.24s; }
+
+@keyframes startOmhoogFaden {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes startPuls {
+  0% { box-shadow: 0 0 0 0 rgba(63, 178, 90, 0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(63, 178, 90, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(63, 178, 90, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .startscherm-page .start-animatie,
+  .startscherm-page .start-puls { animation: none; }
+}
+
+@media (max-width: 800px) {
+  .startscherm-page .start-teams,
+  .startscherm-page .start-onder,
+  .startscherm-page .start-competitie-rij { grid-template-columns: 1fr; }
+}
+
+/* Tekst in de teamkaarten niet laten afbreken in een smal venster */
+.startscherm-page .start-team-midden strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.startscherm-page .start-plaatsen small,
+.startscherm-page .start-badge,
+.startscherm-page .start-kies { white-space: nowrap; }
+@media (max-width: 1100px) {
+  .startscherm-page .start-plaatsen small,
+  .startscherm-page .start-badge-tekst { display: none; }
+}
+
+/* Status-varianten: alleen bij "Wachten op spelers" knippert het bolletje */
+.startscherm-page .start-status.klaar .start-puls { animation: none; }
+.startscherm-page .start-status.uit { color: #8a919a; }
+.startscherm-page .start-status.uit .start-puls { background: #b5b5b5; animation: none; box-shadow: none; }
