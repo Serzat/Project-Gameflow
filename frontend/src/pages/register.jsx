@@ -1,15 +1,16 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router";
 import { signup } from "../api/auth";
 import "./register.css";
 
 function Register() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
-  const [team, setTeam] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -28,12 +29,12 @@ function Register() {
     setLoading(true);
 
     try {
-            const user = await signup(username, email, team, password);
+      const user = await signup(username, email, password);
 
-      alert(`Account created! Welcome to the team, ${user.username}. You can now log in.`);
+      alert(`Account created! Welcome, ${user.username}. You can now log in.`);
 
       // Na registreren naar de loginpagina
-      window.location.href = "/";
+      navigate("/");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -93,22 +94,6 @@ function Register() {
               required
             />
 
-            <label htmlFor="team">TEAM</label>
-            <select
-              id="team"
-              value={team}
-              onChange={(e) => setTeam(e.target.value)}
-              required
-            >
-              <option value="" disabled>
-                Choose your resort
-              </option>
-              <option value="beach">Beach resort</option>
-              <option value="winter">Winter resort</option>
-              <option value="cruise">Cruise resort</option>
-              <option value="city">City resort</option>
-            </select>
-
             <label htmlFor="register-password">
               PASSWORD
             </label>
@@ -153,7 +138,7 @@ function Register() {
 
           <p className="register-login-link">
             Already have an account?{" "}
-            <a href="/">Log in</a>
+            <Link to="/">Log in</Link>
           </p>
 
         </div>

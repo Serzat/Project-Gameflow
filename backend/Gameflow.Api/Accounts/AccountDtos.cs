@@ -2,7 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Gameflow.Api.Accounts;
 
-// Wat de frontend stuurt bij registreren
+// Wat de frontend stuurt bij registreren.
+// Het team zit hier niet meer in: dat kiest de speler later op het startscherm.
 public class SignupRequest
 {
     [Required]
@@ -15,13 +16,20 @@ public class SignupRequest
     public string Email { get; set; } = "";
 
     [Required]
-    [AllowedValues("beach", "winter", "cruise", "city")]
-    public string Team { get; set; } = "";
-
-    [Required]
     [StringLength(100, MinimumLength = 8)]
     public string Password { get; set; } = "";
 }
 
 // Wat de backend terugstuurt over een gebruiker (zonder wachtwoord!)
 public record AccountResponse(string Id, string Username, string Email, string Team, IList<string> Roles);
+
+// Wat de frontend stuurt als een speler een team kiest op het startscherm
+public class TeamKiezenRequest
+{
+    [Required]
+    [AllowedValues("beach", "winter", "cruise", "city")]
+    public string Team { get; set; } = "";
+}
+
+// Hoeveel spelers er al in een team zitten (voor het startscherm)
+public record TeamBezettingResponse(string ResortType, int AantalSpelers, int Maximum, bool Vol);

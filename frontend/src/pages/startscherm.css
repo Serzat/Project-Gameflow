@@ -1,0 +1,214 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Josefin+Sans:wght@400;500;600;700&display=swap');
+
+/* PAGINA */
+
+.ss-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 48px 24px;
+  background: #efe3cb;
+  color: #264f4b;
+  font-family: "DM Sans", sans-serif;
+  text-align: center;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.ss-page *,
+.ss-page *::before,
+.ss-page *::after {
+  box-sizing: border-box;
+}
+
+/* KOP */
+
+.ss-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 640px;
+}
+
+.ss-brand {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.ss-deco {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: #cb7b25;
+}
+
+.ss-header h1 {
+  margin: 4px 0;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #264f4b;
+}
+
+.ss-header p {
+  margin: 0;
+  font-size: 16px;
+  color: #5b6b62;
+}
+
+/* KAARTEN */
+
+.ss-kaarten {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  width: 100%;
+  max-width: 1040px;
+}
+
+.ss-kaart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 18px 22px;
+
+  background: #faf4e6;
+  border: 2px solid #e5d6b8;
+  border-radius: 14px;
+  color: #264f4b;
+  font-family: inherit;
+
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.ss-kaart:hover:not(:disabled) {
+  border-color: #f49a32;
+  transform: translateY(-2px);
+}
+
+.ss-kaart-actief {
+  border-color: #f49a32;
+  background: #fff7e8;
+  box-shadow: 0 6px 18px rgba(203, 123, 37, 0.2);
+}
+
+.ss-kaart-vol {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ss-icoon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #264f4b;
+  color: #f8e6c5;
+}
+
+.ss-kaart-actief .ss-icoon {
+  background: #f49a32;
+  color: #263f3c;
+}
+
+.ss-kaart-titel {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.ss-kaart-uitleg {
+  font-size: 14px;
+  color: #5b6b62;
+}
+
+/* PLEKKEN IN HET TEAM */
+
+.ss-plekken {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ss-plek {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #264f4b;
+}
+
+.ss-plek-bezet {
+  background: #264f4b;
+}
+
+.ss-aantal {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* KNOP EN MELDINGEN */
+
+.ss-bevestig {
+  min-width: 320px;
+  padding: 14px 28px;
+  background: #f49a32;
+  color: #263f3c;
+  border: 1px solid #cb7b25;
+  border-radius: 6px;
+
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 2px;
+
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.ss-bevestig:hover:not(:disabled) {
+  background: #e58a24;
+}
+
+.ss-bevestig:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ss-melding {
+  margin: 0;
+  font-size: 15px;
+}
+
+.ss-melding-fout {
+  color: #b3452f;
+}
+
+/* KLEINERE SCHERMEN */
+
+@media (max-width: 900px) {
+  .ss-kaarten {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .ss-kaarten {
+    grid-template-columns: 1fr;
+  }
+
+  .ss-bevestig {
+    min-width: 0;
+    width: 100%;
+  }
+}
