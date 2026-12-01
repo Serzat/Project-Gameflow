@@ -23,7 +23,7 @@ public class BeslissingenTests {
         
         var dto = new BeslissingInputDto {
             TeamNummer = 1,
-            RondeNummer = 1, 
+            RondeNummer = 3, 
             Kamerprijs = 50m,
             MarketingBudget = 50m, 
             MarketingFocus = "Alle Doelgroepen",
@@ -50,17 +50,14 @@ public class BeslissingenTests {
             DuurzaamheidKosten =  dto.DuurzaamheidKosten,
             OnderhoudsNiveau = dto.OnderhoudsNiveau
         };
-
-        var beslissingen = database.beslissingen.Add(newBeslissingen);
-        await database.SaveChangesAsync();
         
         //Act
+        await context.PostData(dto);
         var beslissingenFromDb = database.beslissingen.FirstOrDefault(
             t => t.TeamNummer == newBeslissingen.TeamNummer && t.RondeNummer == newBeslissingen.RondeNummer);
         
         //Assert
         Assert.NotNull(beslissingenFromDb);
-        Assert.Equal(newBeslissingen.Id, beslissingenFromDb.Id);
         Assert.Equal(newBeslissingen.TeamNummer, beslissingenFromDb.TeamNummer);
         Assert.Equal(newBeslissingen.RondeNummer, beslissingenFromDb.RondeNummer);
     }
@@ -70,10 +67,31 @@ public class BeslissingenTests {
         //Arrange
         var database = TestDbContext();
         var context = new BeslissingenService(database);
+
+        var dto = new BeslissingInputDto {
+            TeamNummer = 1,
+            RondeNummer = 4,
+            Kamerprijs = 1000m,
+            MarketingBudget = 1000m,
+            MarketingFocus = "Alle Doelgroepen",
+            AantalMedewerkers = 80,
+            TypeInvestering = "Spa & Welness",
+            InvesteringKosten = 50m,
+            DuurzaamheidMaatregel = "Zonnepanelen installeren",
+            DuurzaamheidKosten = 50m,
+            OnderhoudsNiveau = "Minimaal"
+
+        };
         
-        //Act (Hier haal ik de beslissingen op die ik in de test methode hierboven heb aangemaakt.)
-        
+        //Act 
+        await context.PostData(dto);
+        var beslissingen = database.beslissingen.FirstOrDefault(
+            t => t.TeamNummer == dto.TeamNummer && t.RondeNummer == dto.RondeNummer);
         
         //Assert
+        Assert.NotNull(beslissingen);
+        Assert.Equal(dto.RondeNummer, beslissingen.RondeNummer);
+        Assert.Equal(dto.AantalMedewerkers, beslissingen.AantalMedewerkers);
+        Assert.Equal(dto.Kamerprijs, beslissingen.Kamerprijs);
     }
 }
