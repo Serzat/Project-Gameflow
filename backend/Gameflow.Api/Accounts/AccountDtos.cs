@@ -14,8 +14,8 @@ public class SignupRequest
     [StringLength(100)]
     public string Email { get; set; } = "";
 
-    [Required]
-    [AllowedValues("beach", "winter", "cruise", "city")]
+    // Niet meer verplicht: je kiest je team na het inloggen op het startscherm
+    [AllowedValues("", "beach", "winter", "cruise", "city")]
     public string Team { get; set; } = "";
 
     [Required]

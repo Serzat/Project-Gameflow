@@ -1,33 +1,41 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Layout from "../components/layout";
 import Icoon from "../components/icoon";
+import { getStartscherm, neemDeel } from "../api/startscherm";
 import "./startscherm.css";
 
 // Voordat je in een team zit, is "Start" de enige pagina (zoals in het Figma-ontwerp).
 const START_MENU = [{ label: "Start", href: "/startscherm", icoon: "home" }];
 
-const MAX_SPELERS = 3;
-
-// Elk team krijgt een eigen kleur voor het rondje met de beginletter
+// Elk team krijgt een eigen kleur voor het vakje met de beginletter
 const TEAM_KLEUREN = ["blauw", "groen", "paars", "oranje"];
 
-// Alleen voor het testen van de frontend. Dit zijn geen echte spelgegevens.
-// Later komen deze gegevens uit de backend.
+// Alleen voor het testen van de frontend (bijv. als de backend niet draait).
+// Zelfde vorm als het antwoord van GET /api/startscherm.
 const VOORBEELD = {
   competitie: { naam: "Resort Challenge", aantalTeams: 4, status: "Wachten op spelers" },
+  maxSpelers: 3,
   teams: [
-    { id: 1, naam: "Team 1", spelers: 2 },
-    { id: 2, naam: "Team Horizon", spelers: 1 },
-    { id: 3, naam: "Team Nova", spelers: 3 },
-    { id: 4, naam: "Team Coast", spelers: 2 },
+    { id: "beach", naam: "Team 1", spelers: 2, vol: false },
+    { id: "winter", naam: "Team Horizon", spelers: 1, vol: false },
+    { id: "cruise", naam: "Team Nova", spelers: 3, vol: true },
+    { id: "city", naam: "Team Coast", spelers: 2, vol: false },
   ],
+  mijnTeam: null,
 };
 
-// Beginletter van een team, "Team Horizon" wordt "H"
+// Beginletter van een team: "Team Horizon" wordt "H", "Beach Resort" wordt "B"
 function beginletter(naam) {
   const woorden = naam.split(" ");
-  const laatste = woorden[woorden.length - 1];
-  return laatste.charAt(0).toUpperCase();
+  const woord = woorden[0] === "Team" && woorden.length > 1 ? woorden[1] : woorden[0];
+  return woord.charAt(0).toUpperCase();
+}
+
+// Kleur van de status: groen knipperen = wachten op spelers, grijs = nog geen competitie
+function statusKleur(status) {
+  if (status === "Wachten op spelers") return "wachten";
+  if (status === "Nog geen competitie") return "uit";
+  return "klaar";
 }
 
 // Eén blokje in de competitie-informatie
@@ -44,17 +52,59 @@ function Gegeven({ icoon, label, children }) {
 }
 
 export default function Startscherm() {
-  const [gegevens] = useState(VOORBEELD);
+  const [gegevens, setGegevens] = useState(VOORBEELD);
+  const [voorbeelddata, setVoorbeelddata] = useState(true);
   const [gekozenId, setGekozenId] = useState(null);
   const [melding, setMelding] = useState("");
+  const [bezig, setBezig] = useState(false);
 
-  const { competitie, teams } = gegevens;
+  // Teams ophalen bij de backend.
+  // Lukt dat niet (bijv. backend niet gestart), dan blijven de voorbeeldgegevens staan.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    getStartscherm(controller.signal)
+      .then((antwoord) => {
+        // Zit je al in een team? Dan hoef je niet meer te kiezen
+        if (antwoord.mijnTeam) {
+          window.location.href = "/overzicht";
+          return;
+        }
+        setGegevens(antwoord);
+        setVoorbeelddata(false);
+      })
+      .catch((err) => {
+        if (err.name === "AbortError") return;
+        setVoorbeelddata(true);
+        setMelding(`Voorbeeldgegevens — ${err.message}`);
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  const { competitie, teams, maxSpelers } = gegevens;
   const gekozenTeam = teams.find((team) => team.id === gekozenId);
-  const vrijePlekken = teams.reduce((totaal, team) => totaal + Math.max(0, MAX_SPELERS - team.spelers), 0);
+  const vrijePlekken = teams.reduce((totaal, team) => totaal + Math.max(0, maxSpelers - team.spelers), 0);
 
-  function deelnemen() {
-    // TODO: koppelen aan de backend zodra het deelname-endpoint klaar is
-    setMelding(`Demo: je zou nu deelnemen aan ${gekozenTeam.naam}. De backend is nog niet gekoppeld.`);
+  async function deelnemen() {
+    if (voorbeelddata) {
+      setMelding(`Demo: je zou nu deelnemen aan ${gekozenTeam.naam}. Start de backend om echt deel te nemen.`);
+      return;
+    }
+
+    setBezig(true);
+    setMelding("");
+    try {
+      await neemDeel(gekozenTeam.id);
+      // Gelukt: door naar de spelomgeving
+      window.location.href = "/overzicht";
+    } catch (err) {
+      setMelding(err.message);
+      setGekozenId(null);
+      // Teams opnieuw ophalen, misschien is er net een team vol geraakt
+      getStartscherm().then(setGegevens).catch(() => {});
+      setBezig(false);
+    }
   }
 
   return (
@@ -65,20 +115,20 @@ export default function Startscherm() {
           <span className="start-tag">Competitie • Aanmelden</span>
           <h1>Start spel</h1>
           <p className="start-subtitel">Kies een team om aan de competitie deel te nemen.</p>
-          <p className="start-test-label">Demo: dit zijn voorbeeldgegevens.</p>
+          {voorbeelddata && <p className="start-test-label">Demo: dit zijn voorbeeldgegevens.</p>}
         </div>
 
         {/* Competitie-informatie */}
         <section className="start-competitie start-animatie">
           <div className="start-competitie-kop">
             <h3>Competitie informatie</h3>
-            <span className="start-max"><Icoon naam="host" grootte={14} /> Max. {MAX_SPELERS} spelers per team</span>
+            <span className="start-max"><Icoon naam="host" grootte={14} /> Max. {maxSpelers} spelers per team</span>
           </div>
           <div className="start-competitie-rij">
-            <Gegeven icoon="ranglijst" label="Competitie">{competitie.naam}</Gegeven>
+            <Gegeven icoon="ranglijst" label="Competitie">{competitie.naam || "Nog niet aangemaakt"}</Gegeven>
             <Gegeven icoon="host" label="Aantal teams">{competitie.aantalTeams}</Gegeven>
             <Gegeven icoon="klok" label="Status">
-              <span className="start-status"><span className="start-puls" />{competitie.status}</span>
+              <span className={`start-status ${statusKleur(competitie.status)}`}><span className="start-puls" />{competitie.status}</span>
             </Gegeven>
           </div>
         </section>
@@ -87,14 +137,14 @@ export default function Startscherm() {
         <div className="start-teams-kop start-animatie">
           <div>
             <h2>Beschikbare teams</h2>
-            <p className="start-klein">Kies een team met minder dan {MAX_SPELERS} spelers.</p>
+            <p className="start-klein">Kies een team met minder dan {maxSpelers} spelers.</p>
           </div>
           <span className="start-plekken">{vrijePlekken} vrije {vrijePlekken === 1 ? "plek" : "plekken"}</span>
         </div>
 
         <div className="start-teams start-animatie">
           {teams.map((team, index) => {
-            const vol = team.spelers >= MAX_SPELERS;
+            const vol = team.vol || team.spelers >= maxSpelers;
             const gekozen = team.id === gekozenId;
             const kleur = TEAM_KLEUREN[index % TEAM_KLEUREN.length];
 
@@ -103,7 +153,7 @@ export default function Startscherm() {
                 key={team.id}
                 type="button"
                 className={`start-team ${vol ? "vol" : ""} ${gekozen ? "gekozen" : ""}`}
-                disabled={vol}
+                disabled={vol || bezig}
                 aria-pressed={gekozen}
                 onClick={() => { setGekozenId(team.id); setMelding(""); }}
               >
@@ -112,11 +162,11 @@ export default function Startscherm() {
                 <span className="start-team-midden">
                   <strong>{team.naam}</strong>
                   {/* Eén bolletje per plek: gevuld = bezet */}
-                  <span className="start-plaatsen" aria-label={`${team.spelers} van ${MAX_SPELERS} spelers`}>
-                    {Array.from({ length: MAX_SPELERS }, (_, plek) => (
+                  <span className="start-plaatsen" aria-label={`${team.spelers} van ${maxSpelers} spelers`}>
+                    {Array.from({ length: maxSpelers }, (_, plek) => (
                       <span key={plek} className={plek < team.spelers ? "bezet" : ""} />
                     ))}
-                    <small>{team.spelers} / {MAX_SPELERS} spelers</small>
+                    <small>{team.spelers} / {maxSpelers} spelers</small>
                   </span>
                 </span>
 
@@ -142,8 +192,8 @@ export default function Startscherm() {
               ? <span><strong>{gekozenTeam.naam}</strong> is geselecteerd. Na deelname krijg je toegang tot de spelomgeving.</span>
               : <span>Kies hierboven een team om deel te nemen.</span>}
           </div>
-          <button type="button" className="start-deelnemen" disabled={!gekozenTeam} onClick={deelnemen}>
-            {gekozenTeam ? `Deelnemen aan ${gekozenTeam.naam}` : "Deelnemen"}
+          <button type="button" className="start-deelnemen" disabled={!gekozenTeam || bezig} onClick={deelnemen}>
+            {bezig ? "Bezig…" : gekozenTeam ? `Deelnemen aan ${gekozenTeam.naam}` : "Deelnemen"}
             <Icoon naam="pijlRechts" grootte={18} />
           </button>
         </div>

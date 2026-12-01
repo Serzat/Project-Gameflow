@@ -316,3 +316,8 @@
   .startscherm-page .start-plaatsen small,
   .startscherm-page .start-badge-tekst { display: none; }
 }
+
+/* Status-varianten: alleen bij "Wachten op spelers" knippert het bolletje */
+.startscherm-page .start-status.klaar .start-puls { animation: none; }
+.startscherm-page .start-status.uit { color: #8a919a; }
+.startscherm-page .start-status.uit .start-puls { background: #b5b5b5; animation: none; box-shadow: none; }
