@@ -35,31 +35,16 @@ public class BeslissingenTests {
             OnderhoudsNiveau = "Minimaal"
             
         };
-
-        var newBeslissingen = new Beslissingen{
-            Id = 1,
-            TeamNummer = dto.TeamNummer,
-            RondeNummer = dto.RondeNummer,
-            Kamerprijs = dto.Kamerprijs,
-            MarketingBudget = dto.MarketingBudget,
-            MarketingFocus = dto.MarketingFocus,
-            AantalMedewerkers = dto.AantalMedewerkers,
-            TypeInvestering = dto.TypeInvestering,
-            InvesteringKosten = dto.InvesteringKosten,
-            DuurzaamheidMaatregel = dto.DuurzaamheidMaatregel,
-            DuurzaamheidKosten =  dto.DuurzaamheidKosten,
-            OnderhoudsNiveau = dto.OnderhoudsNiveau
-        };
         
         //Act
         await context.PostData(dto);
         var beslissingenFromDb = database.beslissingen.FirstOrDefault(
-            t => t.TeamNummer == newBeslissingen.TeamNummer && t.RondeNummer == newBeslissingen.RondeNummer);
+            t => t.TeamNummer == dto.TeamNummer && t.RondeNummer == dto.RondeNummer);
         
         //Assert
         Assert.NotNull(beslissingenFromDb);
-        Assert.Equal(newBeslissingen.TeamNummer, beslissingenFromDb.TeamNummer);
-        Assert.Equal(newBeslissingen.RondeNummer, beslissingenFromDb.RondeNummer);
+        Assert.Equal(dto.TeamNummer, beslissingenFromDb.TeamNummer);
+        Assert.Equal(dto.RondeNummer, beslissingenFromDb.RondeNummer);
     }
     
     [Fact]
