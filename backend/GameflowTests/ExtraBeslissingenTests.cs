@@ -79,4 +79,82 @@ public class ExtraBeslissingenTests {
         Assert.Equal(beslissingen.Korting, extraBeslissingen.Korting);
         Assert.Equal(beslissingen.MarketingKanaal, extraBeslissingen.MarketingKanaal);
     }
+    
+    [Fact]
+    public async Task UpdateExtraBeslissingenTests() {
+        //Arrange-------------------------------------------------------------------------------------------------------
+        var database = TestDbContext();
+        var contextBeslissingen = new BeslissingenService(database);
+        var contextExtraBeslissingen = new ExtrabeslissingenService(database);
+        
+        //oude beslissingen gevens (ga ik in assert vergelijken met de nieuwe gegevens)
+        var dto1 = new BeslissingInputDto {
+            TeamNummer = 1,
+            RondeNummer = 3, 
+            Kamerprijs = 50m,
+            MarketingBudget = 50m, 
+            MarketingFocus = "Alle Doelgroepen",
+            AantalMedewerkers = 35,
+            TypeInvestering = "Spa & Welness",
+            InvesteringKosten = 50m,
+            DuurzaamheidMaatregel = "Zonnepanelen installeren",
+            DuurzaamheidKosten = 50m,
+            OnderhoudsNiveau = "Minimaal"
+            
+        };
+        
+        var dto2 = new ExtrabeslissingenDto {
+            TeamNummer = 1,
+            RondeNummer = 3,
+            DoelGroep = "Studenten",
+            MarketingKanaal = "Instagram",
+            PersoneelTraining = "Basis",
+            Korting = 20
+        };
+        
+        //oude gegevens posten
+        await contextBeslissingen.PostData(dto1);
+        await contextExtraBeslissingen.PostData(dto2);
+        
+        //oude gegevens ophalen
+        var oudeExtraBeslissingen = database.beslissingen
+            .Where(t => t.TeamNummer == 1 && t.RondeNummer == 3)
+            .Select(t => new {
+                t.MarketingKanaal,
+                t.PersoneelTraining,
+                t.Korting,
+                t.DoelGroep
+            })
+            .FirstOrDefault();
+        
+        //Ik heb hieronder een extra beslissingen dto met aanpassingen (de update)
+        var dto3 = new ExtrabeslissingenDto {
+            TeamNummer = 1,
+            RondeNummer = 3,
+            DoelGroep = "Gezinnen",
+            MarketingKanaal = "X",
+            PersoneelTraining = "Gemiddeld",
+            Korting = 50
+        };
+        
+        //Act-----------------------------------------------------------------------------------------------------------
+        //hieronder update ik de oude extra beslissing gegevens met de nieuwe
+        await contextExtraBeslissingen.PostData(dto3);
+        var updatedExtraBeslissingen = database.beslissingen.FirstOrDefault(t => t.TeamNummer == 1 && t.RondeNummer == 3);
+        
+        //Assert--------------------------------------------------------------------------------------------------------
+        Assert.NotNull(oudeExtraBeslissingen);
+        Assert.NotNull(updatedExtraBeslissingen);
+        
+        Assert.NotEqual(oudeExtraBeslissingen.DoelGroep, updatedExtraBeslissingen.DoelGroep);
+        Assert.NotEqual(oudeExtraBeslissingen.MarketingKanaal, updatedExtraBeslissingen.MarketingKanaal);
+        Assert.NotEqual(oudeExtraBeslissingen.PersoneelTraining, updatedExtraBeslissingen.PersoneelTraining);
+        Assert.NotEqual(oudeExtraBeslissingen.Korting, updatedExtraBeslissingen.Korting);
+        
+        Assert.Equal(updatedExtraBeslissingen.PersoneelTraining, dto3.PersoneelTraining);
+        Assert.Equal(updatedExtraBeslissingen.DoelGroep, dto3.DoelGroep);
+        Assert.Equal(updatedExtraBeslissingen.Korting, dto3.Korting);
+        Assert.Equal(updatedExtraBeslissingen.MarketingKanaal, dto3.MarketingKanaal);
+        
+    }
 }
