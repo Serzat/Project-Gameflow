@@ -1,45 +1,30 @@
-
-import Feedback from "./pages/feedback";
+import { Navigate, Route, Routes } from "react-router";
 import Login from "./pages/login";
 import Register from "./pages/register";
 import Startprofiel from "./pages/startprofiel";
 import Overzicht from "./pages/overzicht";
 import Beslissingen from "./pages/beslissingen";
 import ExtraBeslissingen from "./pages/extra_beslissingen";
+import Feedback from "./pages/feedback";
 import Ranglijst from "./pages/ranglijst";
+import Startscherm from "./pages/startscherm";
 
-function App() {
-  const path = window.location.pathname;
+// React Router kiest het component bij de URL (les 9)
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/startscherm" element={<Startscherm />} />
+      <Route path="/startprofiel" element={<Startprofiel />} />
+      <Route path="/overzicht" element={<Overzicht />} />
+      <Route path="/beslissingen" element={<Beslissingen />} />
+      <Route path="/extra-beslissingen" element={<ExtraBeslissingen />} />
+      <Route path="/feedback" element={<Feedback />} />
+      <Route path="/ranglijst" element={<Ranglijst />} />
 
-  if (path === "/register") {
-    return <Register />;
-  }
-
-  if (path === "/startprofiel") {
-    return <Startprofiel />;
-  }
-
-  if (path === "/beslissingen") {
-    return <Beslissingen />;
-  }
-
-  if (path === "/extra-beslissingen") {
-    return <ExtraBeslissingen />;
-  }
-
-  if (path === "/overzicht") {
-    return <Overzicht />;
-  }
-
-  if (path === "/feedback") {
-    return <Feedback />;
-  }
-
-  if (path === "/ranglijst") {
-    return <Ranglijst />;
-  }
-
-  return <Login />;
+      {/* Onbekende URL: terug naar de loginpagina */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 }
-
-export default App;
