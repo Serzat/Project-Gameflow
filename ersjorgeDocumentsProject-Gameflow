@@ -1,0 +1,40 @@
+[33mcommit 896295c672f9799bc608b615b12b9ab7dbd5cdb2[m[33m ([m[1;31morigin/beslissingen-per-team[m[33m)[m
+Author: T1tanX <tariqtoerab@gmail.com>
+Date:   Thu Dec 3 12:48:52 2026 +0100
+
+    Implement creation of Beslissingen if not exists
+    
+    Added logic to create a new 'Beslissingen' record with full input data if it does not exist for the given resort type and round.
+
+[1mdiff --git a/backend/Gameflow.Api/Services/BeslissingenService.cs b/backend/Gameflow.Api/Services/BeslissingenService.cs[m
+[1mindex d949fa8..c385529 100644[m
+[1m--- a/backend/Gameflow.Api/Services/BeslissingenService.cs[m
+[1m+++ b/backend/Gameflow.Api/Services/BeslissingenService.cs[m
+[36m@@ -34,10 +34,20 @@[m [mpublic class BeslissingenService {[m
+         var beslissingen = await _context.beslissingen.FirstOrDefaultAsync(t => t.ResortType == resortType[m
+         && t.RondeNummer == ronde);[m
+ [m
+[32m+[m[32m        //Als beslissingen voor een team in een bepaalde ronde nog niet bestaan, dan moet de volledige input dto gebruikt worden om een volledige record in de database op te slaan.[m
+         if (beslissingen == null) {[m
+             beslissingen = new Beslissingen() {[m
+                 ResortType = resortType,[m
+                 RondeNummer = ronde[m
+[32m+[m[32m                beslissingen.Kamerprijs = dto.Kamerprijs;[m
+[32m+[m[32m                beslissingen.MarketingBudget = dto.MarketingBudget;[m
+[32m+[m[32m                beslissingen.MarketingFocus = dto.MarketingFocus;[m
+[32m+[m[32m                beslissingen.AantalMedewerkers = dto.AantalMedewerkers;[m
+[32m+[m[32m                beslissingen.TypeInvestering = dto.TypeInvestering;[m
+[32m+[m[32m                beslissingen.InvesteringKosten = dto.InvesteringKosten;[m
+[32m+[m[32m                beslissingen.DuurzaamheidMaatregel = dto.DuurzaamheidMaatregel;[m
+[32m+[m[32m                beslissingen.DuurzaamheidKosten = dto.DuurzaamheidKosten;[m
+[32m+[m[32m                beslissingen.OnderhoudsNiveau = dto.OnderhoudsNiveau;[m
+             };[m
+ [m
+             _context.beslissingen.Add(beslissingen);[m
+[36m@@ -67,4 +77,4 @@[m [mpublic class BeslissingenService {[m
+         await _context.SaveChangesAsync();[m
+         return true;[m
+     }[m
+[31m-}[m
+\ No newline at end of file[m
+[32m+[m[32m}[m
