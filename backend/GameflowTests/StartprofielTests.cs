@@ -86,4 +86,18 @@ public class StartprofielTests {
         //Assert
         Assert.Null(profiel);
     }
+
+    [Fact]
+    public void ScoreBerekeningTest() {
+        //Arrange
+        int bezetting = 80;
+        int gasttevredenheid = 70;
+        int duurzaamheid = 60;
+
+        //Act
+        var score = ScoreBerekening.Bereken(bezetting, gasttevredenheid, duurzaamheid);
+
+        //Assert: (80 + 70 + 60) / 3 = 70
+        Assert.Equal(70, score);
+    }
 }
