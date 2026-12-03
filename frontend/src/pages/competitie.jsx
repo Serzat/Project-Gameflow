@@ -9,6 +9,7 @@ import { RondeTimer, useSpelstatus } from "../components/spelstatus";
 const HOST_MENU = [
   { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
   { label: "Competitie", href: "/competitie", icoon: "host" },
+  { label: "Spelers", href: "/host", icoon: "host" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
 ];
 const TEAM_NAMEN = { beach: "Beach resort", winter: "Winter resort", cruise: "Cruise resort", city: "City resort" };
