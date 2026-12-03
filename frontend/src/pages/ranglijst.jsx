@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Layout from "../components/layout";
 import "./ranglijst.css";
 import { getRanglijst } from "../api/ranglijst";
+import { useSpelstatusContext } from "../components/spelstatus";
 
 const TEAM_MENU = [
   { label: "Overzicht", href: "/overzicht", icoon: "overzicht" },
@@ -10,6 +11,14 @@ const TEAM_MENU = [
   { label: "Host", href: "/host", icoon: "host" },
   { label: "Feedback", href: "/feedback", icoon: "feedback" },
   { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
+];
+
+const HOST_MENU = [
+  { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
+  { label: "Competitie", href: "/competitie", icoon: "host" },
+  { label: "Spelers", href: "/host", icoon: "host" },
+  { label: "Beslissingen", href: "/beslissingen-overzicht", icoon: "beslissingen" },
+  { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
 ];
 
 // Voorbeeldgegevens: alleen te zien als de backend (nog) geen ranglijst teruggeeft.
@@ -32,9 +41,14 @@ function hoogsteTeam(teams, veld) {
 }
 
 export default function Ranglijst() {
+  const spelstatus = useSpelstatusContext();
   const [sortering, setSortering] = useState("score");
   const [teams, setTeams] = useState(VOORBEELD_TEAMS);
-  const [ronde, setRonde] = useState({ huidig: 1, totaal: 4 });
+  const [opgeslagenRonde, setRonde] = useState({ huidig: 1, totaal: 8 });
+  const isSpelbegeleider = spelstatus?.isSpelbegeleider === true;
+  const ronde = spelstatus?.competitieId != null
+    ? { huidig: spelstatus.rondeNummer, totaal: spelstatus.totaalRondes }
+    : opgeslagenRonde;
   const [voorbeelddata, setVoorbeelddata] = useState(true);
   const [melding, setMelding] = useState("Er is nog geen ranglijst-API gekoppeld.");
 
@@ -42,26 +56,33 @@ export default function Ranglijst() {
   useEffect(() => {
     const controller = new AbortController();
 
-    getRanglijst(controller.signal)
-      .then((gegevens) => {
-        if (!gegevens?.teams?.length) return;
+    let timer;
+    async function laden() {
+      try {
+        const gegevens = await getRanglijst(controller.signal);
+        if (controller.signal.aborted || !gegevens?.teams?.length) return;
         setTeams(gegevens.teams);
         setRonde({ huidig: gegevens.ronde, totaal: gegevens.aantalRondes });
         setVoorbeelddata(false);
-      })
-      .catch((err) => {
-        if (err.name === "AbortError") return;
-        setMelding(err.message);
-      });
-
-    return () => controller.abort();
+        setMelding("");
+      } catch (err) {
+        if (!controller.signal.aborted) setMelding(err.message);
+      } finally {
+        if (!controller.signal.aborted) timer = setTimeout(laden, 5000);
+      }
+    }
+    laden();
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, []);
 
   const ranglijst = [...teams].sort((a, b) => b[sortering] - a[sortering]);
-  // Een spelbegeleider heeft geen eigen team: dan tonen we het team op plek 1
-  const eigenTeam = teams.find((team) => team.eigen) ?? ranglijst[0];
-  const eigenPositie = ranglijst.indexOf(eigenTeam) + 1;
-  const verschil = eigenTeam[sortering] - ranglijst[0][sortering];
+  // De spelbegeleider heeft geen eigen team.
+  const eigenTeam = isSpelbegeleider ? null : teams.find((team) => team.eigen);
+  const eigenPositie = eigenTeam ? ranglijst.indexOf(eigenTeam) + 1 : 0;
+  const verschil = eigenTeam ? eigenTeam[sortering] - ranglijst[0][sortering] : 0;
   const gekozenOptie = OPTIES.find((optie) => optie.key === sortering);
   const topBezetting = hoogsteTeam(teams, "bezetting");
   const topGast = hoogsteTeam(teams, "gast");
@@ -69,18 +90,20 @@ export default function Ranglijst() {
 
   return (
     <Layout
-      menuItems={TEAM_MENU}
-      gebruiker={{ naam: eigenTeam.naam, rol: "Speler" }}
+      menuItems={isSpelbegeleider ? HOST_MENU : TEAM_MENU}
+      gebruiker={isSpelbegeleider
+        ? { naam: "Spelbegeleider", rol: "Spelbegeleider" }
+        : { naam: spelstatus?.teamNaam || eigenTeam?.naam || "Speler", rol: "Speler" }}
       kruimel={[`Ronde ${ronde.huidig}`, "Ranglijst"]}
     >
       <div className="ranglijst-page">
         <div className="ranglijst-heading">
           <div>
             <h1>Ranglijst</h1>
-            <p>Vergelijk de prestaties van jouw team met andere teams in de competitie.</p>
+            <p>{isSpelbegeleider ? "Bekijk de prestaties van de teams in de competitie." : "Vergelijk de prestaties van jouw team met andere teams in de competitie."}</p>
           </div>
           <div className="ranglijst-ronde">
-            <strong>Ronde {ronde.huidig} / {ronde.totaal}</strong>
+            <strong>{ronde.huidig === 0 ? "Nog niet gestart" : `Ronde ${ronde.huidig} / ${ronde.totaal}`}</strong>
             {voorbeelddata && <small>Voorbeeldgegevens</small>}
           </div>
         </div>
@@ -90,7 +113,9 @@ export default function Ranglijst() {
           </div>
         )}
 
-        <div className="ranglijst-stats">
+        {!voorbeelddata && melding && <div className="ranglijst-demo" role="status">{melding} De laatst opgehaalde stand blijft zichtbaar.</div>}
+
+        {eigenTeam && <div className="ranglijst-stats">
           <div className="ranglijst-stat ranglijst-stat-blauw">
             <p>Jouw positie</p><strong>{eigenPositie}e plaats</strong>
           </div>
@@ -101,7 +126,7 @@ export default function Ranglijst() {
             <p>Verschil met nr. 1 ({gekozenOptie.naam.toLowerCase()})</p>
             <strong>{verschil > 0 ? "+" : ""}{verschil} {gekozenOptie.eenheid}</strong>
           </div>
-        </div>
+        </div>}
 
         <section className="ranglijst-tabel-kaart">
           <div className="ranglijst-tabel-kop">
@@ -126,9 +151,9 @@ export default function Ranglijst() {
               </thead>
               <tbody>
                 {ranglijst.map((team, index) => (
-                  <tr key={team.naam} className={team.eigen ? "ranglijst-eigen-team" : ""}>
+                  <tr key={team.naam} className={!isSpelbegeleider && team.eigen ? "ranglijst-eigen-team" : ""}>
                     <td className={index === 0 ? "ranglijst-eerste" : ""}><strong>{index + 1}</strong></td>
-                    <td><strong>{team.naam}{team.eigen ? " (jouw team)" : ""}</strong></td>
+                    <td><strong>{team.naam}{!isSpelbegeleider && team.eigen ? " (jouw team)" : ""}</strong></td>
                     <td><strong>{team.score}</strong></td>
                     <td>{team.bezetting}%</td><td>{team.gast} / 100</td><td>{team.duurzaam} / 100</td>
                     <td className={team.trend >= 0 ? "ranglijst-positief" : "ranglijst-negatief"}>
@@ -148,7 +173,7 @@ export default function Ranglijst() {
             <div className="ranglijst-prestatie"><span>Beste gasttevredenheid</span><strong>{topGast.naam}</strong><strong>{topGast.gast} / 100</strong></div>
             <div className="ranglijst-prestatie"><span>Beste duurzaamheid</span><strong>{topDuurzaam.naam}</strong><strong>{topDuurzaam.duurzaam} / 100</strong></div>
           </section>
-          <section className="ranglijst-onder-kaart ranglijst-eigen-kaart">
+          {eigenTeam && <section className="ranglijst-onder-kaart ranglijst-eigen-kaart">
             <h2>Jouw team</h2>
             <h3>{eigenTeam.naam}</h3>
             <div className="ranglijst-team-stats">
@@ -159,7 +184,7 @@ export default function Ranglijst() {
             <p className="ranglijst-team-bericht">
               Je team is deze ronde {Math.abs(eigenTeam.trend)} punten {eigenTeam.trend >= 0 ? "gestegen" : "gedaald"}.
             </p>
-          </section>
+          </section>}
         </div>
       </div>
     </Layout>

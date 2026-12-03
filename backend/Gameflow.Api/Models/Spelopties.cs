@@ -12,6 +12,8 @@ public static class Spelopties
         "winst", "gasttevredenheid", "personeelstevredenheid", "duurzaamheidsscore", "marktaandeel"
     ];
 
+    public static readonly int[] RondeDuren = [3, 5, 15];
+
     public const int AantalRondes = 8;
 
     // Een team bestaat uit precies 3 spelers

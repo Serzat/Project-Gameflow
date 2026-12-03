@@ -10,9 +10,12 @@ public class ExtrabeslissingenService {
         _context = context;
     }
 
-    public async Task<bool> PostData(ExtrabeslissingenDto dto) {
-        var record = await _context.beslissingen.FirstOrDefaultAsync(e => e.TeamNummer == dto.TeamNummer
-        && e.RondeNummer == dto.RondeNummer);
+    // Voegt de extra beslissingen toe aan de rij van de standaard beslissingen.
+    // Geeft false terug als er voor dit team en deze ronde nog geen standaard beslissingen zijn.
+    public async Task<bool> PostData(int competitieId, string resortType, int ronde, ExtrabeslissingenDto dto) {
+        var record = await _context.beslissingen.FirstOrDefaultAsync(e => e.CompetitieId == competitieId
+        && e.ResortType == resortType
+        && e.RondeNummer == ronde);
 
         if (record == null) {
             return false;

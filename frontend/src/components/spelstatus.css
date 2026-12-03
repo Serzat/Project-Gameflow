@@ -1,0 +1,8 @@
+.spel-timer { display: flex; flex-direction: column; gap: 3px; align-items: center; padding: 6px 12px; border: 1px solid #dccdae; background: #fbf6ec; border-radius: 8px; color: #264f4b; line-height: 1.15; }
+.spel-timer span { font-size: 11px; }
+.spel-timer strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.spel-timer [role="timer"] { font-size: 22px; }
+.spel-timer-laatste { color: #972e20; border-color: #d78a72; background: #fbe4dd; }
+.spel-wacht { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; background: #efe3cb; color: #264f4b; font-family: "DM Sans", sans-serif; }
+.spel-wacht a { color: #264f4b; text-decoration: underline; }
+.cp-beheer > .spel-timer { margin: 12px 0; align-items: flex-start; }

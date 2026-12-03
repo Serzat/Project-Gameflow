@@ -14,7 +14,10 @@ public class OverzichtService(
     public async Task<OverzichtResponse?> GetOverzichtAsync(string resortType, string speler, CancellationToken ct)
     {
         // De startwaarden van dit resorttype (in de gekozen modus)
-        var profiel = await startprofielService.GetProfielAsync(resortType, ct);
+        var competitie = Spelronde.VindCompetitieVoorTeam(resortType);
+        var profiel = competitie is null ? null : SpelGegevens.Teams
+            .FirstOrDefault(t => t.CompetitieId == competitie.Id && t.ResortType == resortType)?.Startwaarden;
+        profiel ??= await startprofielService.GetProfielAsync(resortType, ct);
         if (profiel is null)
         {
             return null;
@@ -27,9 +30,9 @@ public class OverzichtService(
             .OrderBy(t => t.RondeNummer)
             .ToListAsync(ct);
 
-        // De huidige ronde is de laatste stand. Nog geen stand? Dan is het ronde 1
-        var laatste = standen.LastOrDefault();
-        int ronde = laatste?.RondeNummer ?? 1;
+        // De competitie bepaalt de ronde; gebruik geen cijfers uit een latere ronde.
+        int ronde = Spelronde.HuidigeRondeVoorTeam(resortType) ?? standen.LastOrDefault()?.RondeNummer ?? 1;
+        var laatste = standen.LastOrDefault(t => t.RondeNummer <= ronde);
 
         // De cijfers van nu: de laatste stand, of de startwaarden in ronde 1
         var nu = laatste is null ? Cijfers.Van(profiel) : Cijfers.Van(laatste);

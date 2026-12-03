@@ -1,6 +1,8 @@
 
+import { Link, useLocation } from "react-router";
 import Icoon from "./icoon";
 import "./layout.css";
+import { RondeTimer, useSpelstatusContext } from "./spelstatus";
 
 // Zijbalk + bovenbalk die je om elke pagina heen zet.
 // menuItems: lijst met { label, href, icoon }
@@ -8,7 +10,16 @@ import "./layout.css";
 // kruimel: lijst met teksten, bijv. ["Ronde 1", "Overzicht"]
 
 function Layout({ menuItems, gebruiker, kruimel = [], children }) {
-  const huidigPad = window.location.pathname;
+  const huidigPad = useLocation().pathname;
+  const spelstatus = useSpelstatusContext();
+  const zichtbareItems = !spelstatus || spelstatus.isSpelbegeleider ? menuItems : menuItems.filter(item =>
+    spelstatus.status === "Actief"
+      ? ["/overzicht", "/beslissingen", "/extra-beslissingen", "/ranglijst"].includes(item.href)
+      : ["Afgelopen", "Voltooid"].includes(spelstatus.status)
+        ? ["/feedback", "/ranglijst"].includes(item.href)
+        : item.href === "/ranglijst");
+  const huidigeKruimel = spelstatus?.rondeNummer && kruimel.length > 1
+    ? [`Ronde ${spelstatus.rondeNummer}`, ...kruimel.slice(1)] : kruimel;
 
   return (
     <div className="layout-page">
@@ -19,19 +30,19 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
         </div>
 
         <nav className="layout-nav">
-          {menuItems.map((item) => {
+          {zichtbareItems.map((item) => {
             const actief = item.href === huidigPad;
 
             return (
-              <a
+              <Link
                 key={item.href}
-                href={item.href}
+                to={item.href}
                 className={actief ? "layout-link layout-link-actief" : "layout-link"}
                 aria-current={actief ? "page" : undefined}
               >
                 <Icoon naam={item.icoon} />
                 <span>{item.label}</span>
-              </a>
+              </Link>
             );
           })}
         </nav>
@@ -52,8 +63,8 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
       <div className="layout-main">
         <header className="layout-topbar">
           <div className="layout-kruimel">
-            {kruimel.map((deel, index) => {
-              const laatste = index === kruimel.length - 1;
+            {huidigeKruimel.map((deel, index) => {
+              const laatste = index === huidigeKruimel.length - 1;
 
               return (
                 <span key={deel} className="layout-kruimel-deel">
@@ -65,6 +76,8 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
               );
             })}
           </div>
+
+          {huidigPad !== "/ranglijst" && <RondeTimer spelstatus={spelstatus} />}
 
           <div className="layout-gebruiker">
             <div className="layout-avatar">

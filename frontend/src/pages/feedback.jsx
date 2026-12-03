@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Layout from "../components/layout";
 import { getFeedback } from "../api/feedback";
 import "./feedback.css";
+import { useSpelstatusContext } from "../components/spelstatus";
 
 // Hetzelfde menu als bij Overzicht en Beslissingen.
 const TEAM_MENU = [
@@ -17,7 +18,7 @@ const TEAM_MENU = [
 const VOORBEELD = {
   teamNaam: "Team 1",
   rondeNummer: 1,
-  aantalRondes: 4,
+  aantalRondes: 8,
   rondeAfgerond: true,
   afgerondOp: "10-10-2026",
   totaalScore: 78,
@@ -74,6 +75,7 @@ function KpiIcoon({ naam }) {
 }
 
 export default function Feedback() {
+  const spelstatus = useSpelstatusContext();
   const [feedback, setFeedback] = useState(VOORBEELD);
   const [voorbeelddata, setVoorbeelddata] = useState(true);
   const [melding, setMelding] = useState("Voorbeeldgegevens — de Feedback API is nog niet gekoppeld.");
@@ -98,11 +100,16 @@ export default function Feedback() {
     return () => controller.abort();
   }, []);
 
-  const ronde = feedback.rondeNummer;
-  const totaalRondes = feedback.aantalRondes || 1;
+  const ronde = spelstatus?.rondeNummer ?? feedback.rondeNummer;
+  const totaalRondes = spelstatus?.totaalRondes ?? (feedback.aantalRondes || 1);
+  const rondeAfgerond = spelstatus
+    ? ["Afgelopen", "Voltooid"].includes(spelstatus.status)
+    : feedback.rondeAfgerond;
+  // Toon geen echte resultaten van een andere ronde als huidige feedback.
+  const verkeerdeRonde = !voorbeelddata && spelstatus && Number(feedback.rondeNummer) !== ronde;
   const voortgang = Math.min(1, Math.max(0, ronde / totaalRondes));
   const ringOffset = 214 * (1 - voortgang);
-  const naam = feedback.teamNaam || "Team";
+  const naam = spelstatus?.teamNaam || feedback.teamNaam || "Team";
 
   return (
     <Layout
@@ -121,8 +128,8 @@ export default function Feedback() {
             <div className="ronde-status">
               <div className="vinkje">✓</div>
               <div>
-                <h3>Ronde {ronde} {feedback.rondeAfgerond ? "afgerond" : "bezig"}</h3>
-                <p>{naam}{feedback.afgerondOp ? ` • ${feedback.afgerondOp}` : ""}</p>
+                <h3>Ronde {ronde} {rondeAfgerond ? "afgerond" : "bezig"}</h3>
+                <p>{naam}{!voorbeelddata && !verkeerdeRonde && feedback.afgerondOp ? ` • ${feedback.afgerondOp}` : ""}</p>
               </div>
             </div>
           </div>
@@ -130,6 +137,11 @@ export default function Feedback() {
           {melding && <div className="melding zichtbaar" role="status">{melding}</div>}
           {voorbeelddata && <p className="feedback-test-label">Demo: de getoonde scores zijn niet echt opgeslagen.</p>}
 
+          {verkeerdeRonde ? (
+            <div className="melding zichtbaar" role="status">
+              De resultaten van ronde {ronde} zijn nog niet beschikbaar.
+            </div>
+          ) : (<>
           <div className="score-kaarten animatie">
             <div className="score-kaart blauw">
               <div>
@@ -215,9 +227,18 @@ export default function Feedback() {
                   </span>
                 </div>
               ))}
-              <a href="/overzicht" className="knop">Terug naar overzicht →</a>
+              {!spelstatus && <a href="/overzicht" className="knop">Terug naar overzicht →</a>}
             </div>
           </div>
+          </>)}
+          {spelstatus?.status === "Afgelopen" && (
+            <div className="melding zichtbaar" role="status">
+              Wachten op de spelbegeleider om ronde {ronde + 1} te starten.
+            </div>
+          )}
+          {spelstatus?.status === "Voltooid" && (
+            <div className="melding zichtbaar" role="status">De competitie is afgelopen.</div>
+          )}
         </div>
       </div>
     </Layout>

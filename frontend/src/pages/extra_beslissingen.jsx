@@ -1,11 +1,15 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router';
 import './beslissingen.css';
 import Layout from '../components/layout';
+import TeamStats from '../components/teamstats';
+import { RESORT_NAMEN } from '../components/resorts';
+import { getOverzicht } from '../api/overzicht';
+import { slaExtraBeslissingenOp } from '../api/beslissingen';
 const TEAM_MENU = [
   { label: "Overzicht", href: "/overzicht", icoon: "overzicht" },
   { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
-  { label: "Host", href: "/host", icoon: "host" },
   { label: "Feedback", href: "/feedback", icoon: "feedback" },
     { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },  
 ];
@@ -19,32 +23,21 @@ export default function ExtraBeslissingen() {
     const [personeelTraining, setPersoneelTraining] = useState("Geen");
     const [korting, setKorting] = useState("Geen");
 
-    const [teamStats, setTeamStats] = useState({
-        teamNummer: 1,
-        rondeNummer: 1,
-        startProfiel: "-",
-        resortNaam: "-",
-        locatie: "-",
-        huidigBudget: 0,
-        aantalKamers: 0,
-        aantalMedewerkers: 0
-    });
+    const navigate = useNavigate();
 
-    const teamsNummer = 1;
-    const rondeNummer = 1;
+    // Team, ronde en KPI's van de ingelogde speler (zelfde gegevens als het overzicht)
+    const [overzicht, setOverzicht] = useState(null);
+    const [laadFout, setLaadFout] = useState("");
+    const [melding, setMelding] = useState(null); // { tekst, fout }
 
     useEffect(() => {
-        async function laadTeamStats() {
-            try {
-                const response = await fetch(`/api/teamstats/${teamsNummer}/${rondeNummer}`);
-                if (!response.ok) throw new Error("Kon de teamstats niet ophalen.");
-                const data = await response.json();
-                setTeamStats(data);
-            } catch (error) {
-                console.error("Fout bij het laden van stats:", error);
-            }
-        }
-        laadTeamStats();
+        const controller = new AbortController();
+        getOverzicht(controller.signal)
+            .then(setOverzicht)
+            .catch((err) => {
+                if (err.name !== "AbortError") setLaadFout(err.message);
+            });
+        return () => controller.abort();
     }, []);
     
     const handleReset = (e) => {
@@ -58,30 +51,18 @@ export default function ExtraBeslissingen() {
     const handleOpslaan = async (e) => {
         e.preventDefault();
 
+        // Team en ronde stuurt de frontend niet mee: die bepaalt de backend
         const extraBeslissingData = {
-            teamNummer: teamsNummer,
-            rondeNummer: rondeNummer,
             doelGroep: doelGroep === "Geen" ? null : doelGroep,
             marketingKanaal: marketingKanaal === "Geen" ? null : marketingKanaal,
             personeelTraining: personeelTraining === "Geen" ? null : personeelTraining,
             korting: korting === "Geen" ? null : parseInt(korting)
         };
 
+        setMelding(null);
         try {
-            const response = await fetch('/api/Extrabeslissingen', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(extraBeslissingData)
-            });
-
-            const resultText = await response.text();
-
-            if (!response.ok) {
-                alert(resultText);
-                return;
-            }
-
-            console.log("Extra beslissingen opgeslagen:", resultText);
+            const result = await slaExtraBeslissingenOp(extraBeslissingData);
+            setMelding({ tekst: `Extra beslissingen voor ronde ${result.ronde} zijn opgeslagen.`, fout: false });
 
             setOpslaanTekst("Opgeslagen!");
             setTimeout(() => {
@@ -89,16 +70,18 @@ export default function ExtraBeslissingen() {
             }, 2000);
 
         } catch (error) {
-            console.error("Fout bij opslaan extra beslissingen:", error);
-            alert("Fout details: " + error.message);
+            setMelding({ tekst: error.message, fout: true });
         }
     };
 
     return (
         <Layout
             menuItems={TEAM_MENU}
-            gebruiker={{ naam: "Team", rol: "Speler" }}
-            kruimel={["Ronde", "Extra beslissingen"]}
+            gebruiker={{
+                naam: overzicht?.team.speler ?? "",
+                rol: RESORT_NAMEN[overzicht?.team.resortType] ?? "Speler",
+            }}
+            kruimel={[`Ronde ${overzicht?.ronde.huidig ?? ""}`, "Extra beslissingen"]}
         >
             <div className="dec-page">
 
@@ -108,31 +91,13 @@ export default function ExtraBeslissingen() {
                         <p>Maak aanvullende keuzes voor deze ronde.</p>
                     </div>
                     <div className="ronde-card">
-                        <h2>Ronde {teamStats.rondeNummer}/4</h2>
+                        <h2>Ronde {overzicht ? `${overzicht.ronde.huidig}/${overzicht.ronde.totaal}` : "-"}</h2>
                         <p>Deadline: nog niet ingesteld</p>
                     </div>
                 </div>
 
-                <div className="stats-container">
-                    <h2>Team {teamStats.teamNummer}</h2>
-                    <div className="card-container-stats">
-                        <div className="stats-cards" data-card="1">
-                            <p><span>Startprofiel:</span> <span>{teamStats.startProfiel}</span></p>
-                            <p><span>Resort naam:</span> <span>{teamStats.resortNaam}</span></p>
-                            <p><span>Locatie:</span> <span>{teamStats.locatie}</span></p>
-                        </div>
-                        <div className="stats-cards" data-card="2">
-                            <p><span>Huidig budget:</span> <span>€ {teamStats.huidigBudget?.toLocaleString('nl-NL')}</span></p>
-                            <p><span>Aantal kamers:</span> <span>{teamStats.aantalKamers}</span></p>
-                            <p><span>Aantal medewerkers:</span> <span>{teamStats.aantalMedewerkers}</span></p>
-                        </div>
-                        <div className="stats-cards" data-card="3">
-                            <p><span>Bezettingsgraad:</span> 70%</p>
-                            <p><span>Gasttevredenheid:</span> 7/10</p>
-                            <p><span>Duurzaamheidsscore:</span> 60/100</p>
-                        </div>
-                    </div>
-                </div>
+                {laadFout && <p className="dec-melding dec-melding-fout" role="alert">{laadFout}</p>}
+                {overzicht && <TeamStats overzicht={overzicht} />}
 
                 <div className="cards-container">
                     {/* Doelgroep */}
@@ -211,9 +176,15 @@ export default function ExtraBeslissingen() {
                     <p>Ze kunnen invloed hebben op bezettingsgraad, gasttevredenheid, personeelsresultaten en winst.</p>
                 </div>
 
+                {melding && (
+                    <p className={melding.fout ? "dec-melding dec-melding-fout" : "dec-melding"} role="status">
+                        {melding.tekst}
+                    </p>
+                )}
+
                 <div className="button-container-extra-beslissingen">
                     <div className="button-container-left">
-                        <button data-card="meer-beslissingen" onClick={() => { window.location.href = "/beslissingen"; }}>⬅ Standaard beslissingen</button>
+                        <button data-card="meer-beslissingen" onClick={() => navigate("/beslissingen")}>⬅ Standaard beslissingen</button>
                     </div>
                     <div className="button-container-right">
                         <button data-card="resetten" onClick={handleReset}>Resetten</button>
