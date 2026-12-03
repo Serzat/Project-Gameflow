@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router";
+import Competitie from "./pages/competitie";
 import Login from "./pages/login";
 import Register from "./pages/register";
 import Startprofiel from "./pages/startprofiel";
@@ -17,6 +18,8 @@ export default function App() {
       <Route path="/" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/startscherm" element={<Startscherm />} />
+      <Route path="/competitie" element={<Competitie />} />
+      <Route path="/host" element={<Navigate to="/competitie" replace />} />
       <Route path="/startprofiel" element={<Startprofiel />} />
       <Route path="/host" element={<Host />} />
       <Route path="/overzicht" element={<Overzicht />} />
