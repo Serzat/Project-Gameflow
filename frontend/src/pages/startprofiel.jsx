@@ -40,6 +40,7 @@ const MENU_ITEMS = [
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
   { label: "Host", href: "/host", icoon: "host" },
   { label: "Feedback", href: "/feedback", icoon: "feedback" },
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
 // ICONEN

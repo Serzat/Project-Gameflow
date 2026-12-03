@@ -11,6 +11,7 @@ const HOST_MENU = [
   { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
   { label: "Feedback", href: "/feedback", icoon: "feedback" },
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
 // Dezelfde vier resorttypes als op het Startprofiel-scherm.

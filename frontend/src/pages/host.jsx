@@ -8,9 +8,11 @@ import "./host.css";
 // Menu van de spelbegeleider
 const BEGELEIDER_MENU = [
   { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
-  { label: "Host", href: "/host", icoon: "host" },
+  { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
+  { label: "Host", href: "/host", icoon: "host" },
   { label: "Feedback", href: "/feedback", icoon: "feedback" },
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },  
 ];
 
 // De vier teams
