@@ -19,9 +19,8 @@ export default function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/startscherm" element={<Startscherm />} />
       <Route path="/competitie" element={<Competitie />} />
-      <Route path="/host" element={<Navigate to="/competitie" replace />} />
-      <Route path="/startprofiel" element={<Startprofiel />} />
       <Route path="/host" element={<Host />} />
+      <Route path="/startprofiel" element={<Startprofiel />} />
       <Route path="/overzicht" element={<Overzicht />} />
       <Route path="/beslissingen" element={<Beslissingen />} />
       <Route path="/extra-beslissingen" element={<ExtraBeslissingen />} />
