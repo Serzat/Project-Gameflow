@@ -32,6 +32,17 @@ public static class AccountEndpoints
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status409Conflict);
 
+        // Host: de spelbegeleider ziet alle spelers en hun team
+        group.MapGet("/spelers", GetSpelers)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Spelbegeleider))
+            .Produces<List<SpelerResponse>>(StatusCodes.Status200OK);
+
+        // Host: de spelbegeleider haalt een speler uit zijn team
+        group.MapDelete("/spelers/{id}/team", VerwijderUitTeam)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Spelbegeleider))
+            .Produces<SpelerResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status404NotFound);
+
         group.MapPost("/logout", Logout)
             .RequireAuthorization()
             .Produces(StatusCodes.Status204NoContent);
@@ -134,6 +145,37 @@ public static class AccountEndpoints
         var roles = await userManager.GetRolesAsync(user);
 
         return Results.Ok(new AccountResponse(user.Id, user.DisplayName, user.Email!, user.Team, roles));
+    }
+
+    // GET /api/auth/spelers: alle spelers, gesorteerd op team en naam
+    private static async Task<IResult> GetSpelers(UserManager<User> userManager)
+    {
+        var spelers = await userManager.GetUsersInRoleAsync(Roles.Speler);
+
+        var lijst = spelers
+            .OrderBy(s => s.Team)
+            .ThenBy(s => s.DisplayName)
+            .Select(s => new SpelerResponse(s.Id, s.DisplayName, s.Email!, s.Team))
+            .ToList();
+
+        return Results.Ok(lijst);
+    }
+
+    // DELETE /api/auth/spelers/{id}/team: speler uit zijn team halen.
+    // Het account blijft bestaan; bij de volgende login kiest hij opnieuw een team.
+    private static async Task<IResult> VerwijderUitTeam(string id, UserManager<User> userManager)
+    {
+        var speler = await userManager.FindByIdAsync(id);
+
+        if (speler is null || !await userManager.IsInRoleAsync(speler, Roles.Speler))
+        {
+            return Results.NotFound(new { message = "Deze speler bestaat niet." });
+        }
+
+        speler.Team = "";
+        await userManager.UpdateAsync(speler);
+
+        return Results.Ok(new SpelerResponse(speler.Id, speler.DisplayName, speler.Email!, speler.Team));
     }
 
     // POST /api/auth/logout: uitloggen (cookie verwijderen)
