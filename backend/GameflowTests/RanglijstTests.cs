@@ -27,4 +27,43 @@ public class RanglijstTests {
         Assert.Equal(1, ranglijst.Ronde);
         Assert.Equal(4, ranglijst.Teams.Count);
     }
+
+    [Fact]
+    public async Task HoogsteScoreStaatBovenaanTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = new RanglijstService(database, new StartprofielService(database));
+
+        database.TeamStanden.Add(new TeamStand {
+            ResortType = "winter",
+            RondeNummer = 1,
+            Bezettingsgraad = 90,
+            Gasttevredenheid = 90,
+            Duurzaamheidsscore = 90
+        });
+        await database.SaveChangesAsync();
+
+        //Act
+        var ranglijst = await context.GetRanglijstAsync(null, CancellationToken.None);
+
+        //Assert
+        Assert.Equal("Winter Resort", ranglijst.Teams[0].Naam);
+        Assert.Equal(90, ranglijst.Teams[0].Score);
+    }
+
+    [Fact]
+    public async Task EigenTeamTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = new RanglijstService(database, new StartprofielService(database));
+
+        //Act
+        var ranglijst = await context.GetRanglijstAsync("beach", CancellationToken.None);
+        var beach = ranglijst.Teams.First(t => t.Naam == "Beach Resort");
+        var winter = ranglijst.Teams.First(t => t.Naam == "Winter Resort");
+
+        //Assert
+        Assert.True(beach.Eigen);
+        Assert.False(winter.Eigen);
+    }
 }
