@@ -173,10 +173,11 @@ namespace Gameflow.Api.Migrations
                     b.Property<string>("PersoneelTraining")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("RondeNummer")
-                        .HasColumnType("int");
+                    b.Property<string>("ResortType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("TeamNummer")
+                    b.Property<int>("RondeNummer")
                         .HasColumnType("int");
 
                     b.Property<string>("TypeInvestering")

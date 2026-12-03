@@ -3,7 +3,7 @@ using Gameflow.Api.Data;
 using Gameflow.Api.Models;
 using Gameflow.Api.Dtos;
 
-namespace Gameflow.Api.Services;   
+namespace Gameflow.Api.Services;
 
 public class BeslissingenService {
     private readonly GameflowDb _context;
@@ -12,39 +12,47 @@ public class BeslissingenService {
         _context = context;
     }
 
-    public async Task PostData(BeslissingInputDto dto) {
-        var beslissingen = await _context.beslissingen.FirstOrDefaultAsync(t => t.TeamNummer == dto.TeamNummer
-        && t.RondeNummer == dto.RondeNummer);
+    // De huidige ronde van een team. Zelfde regel als op het overzicht:
+    // eerst de competitie, anders de laatste TeamStand, anders ronde 1.
+    public async Task<int> HuidigeRondeAsync(string resortType) {
+        var ronde = Spelronde.HuidigeRondeVoorTeam(resortType);
+        if (ronde.HasValue) {
+            return ronde.Value;
+        }
+
+        var laatsteStand = await _context.TeamStanden
+            .Where(t => t.ResortType == resortType)
+            .OrderByDescending(t => t.RondeNummer)
+            .FirstOrDefaultAsync();
+
+        return laatsteStand?.RondeNummer ?? 1;
+    }
+
+    // Slaat de beslissingen van een team in een ronde op.
+    // Bestaat er al een rij voor dat team en die ronde, dan wordt die bijgewerkt.
+    public async Task PostData(string resortType, int ronde, BeslissingInputDto dto) {
+        var beslissingen = await _context.beslissingen.FirstOrDefaultAsync(t => t.ResortType == resortType
+        && t.RondeNummer == ronde);
 
         if (beslissingen == null) {
-            Beslissingen b = new Beslissingen() {
-                TeamNummer = dto.TeamNummer,
-                RondeNummer = dto.RondeNummer,
-                Kamerprijs = dto.Kamerprijs,
-                MarketingBudget = dto.MarketingBudget,
-                MarketingFocus = dto.MarketingFocus,
-                AantalMedewerkers = dto.AantalMedewerkers,
-                TypeInvestering = dto.TypeInvestering,
-                InvesteringKosten = dto.InvesteringKosten,
-                DuurzaamheidMaatregel = dto.DuurzaamheidMaatregel,
-                DuurzaamheidKosten = dto.DuurzaamheidKosten,
-                OnderhoudsNiveau = dto.OnderhoudsNiveau
+            beslissingen = new Beslissingen() {
+                ResortType = resortType,
+                RondeNummer = ronde
             };
-            
-            _context.beslissingen.Add(b);
+
+            _context.beslissingen.Add(beslissingen);
         }
-        else {
-            beslissingen.Kamerprijs = dto.Kamerprijs;
-            beslissingen.MarketingBudget = dto.MarketingBudget;
-            beslissingen.MarketingFocus = dto.MarketingFocus;
-            beslissingen.AantalMedewerkers = dto.AantalMedewerkers;
-            beslissingen.TypeInvestering = dto.TypeInvestering;
-            beslissingen.InvesteringKosten = dto.InvesteringKosten;
-            beslissingen.DuurzaamheidMaatregel = dto.DuurzaamheidMaatregel;
-            beslissingen.DuurzaamheidKosten = dto.DuurzaamheidKosten;
-            beslissingen.OnderhoudsNiveau = dto.OnderhoudsNiveau;
-        }
-        
+
+        beslissingen.Kamerprijs = dto.Kamerprijs;
+        beslissingen.MarketingBudget = dto.MarketingBudget;
+        beslissingen.MarketingFocus = dto.MarketingFocus;
+        beslissingen.AantalMedewerkers = dto.AantalMedewerkers;
+        beslissingen.TypeInvestering = dto.TypeInvestering;
+        beslissingen.InvesteringKosten = dto.InvesteringKosten;
+        beslissingen.DuurzaamheidMaatregel = dto.DuurzaamheidMaatregel;
+        beslissingen.DuurzaamheidKosten = dto.DuurzaamheidKosten;
+        beslissingen.OnderhoudsNiveau = dto.OnderhoudsNiveau;
+
         await _context.SaveChangesAsync();
     }
 

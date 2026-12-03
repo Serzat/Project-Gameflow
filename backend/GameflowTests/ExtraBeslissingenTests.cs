@@ -27,8 +27,6 @@ public class ExtraBeslissingenTests {
         
         //dto voor standaard beslissingen
         var dto2 = new BeslissingInputDto {
-            TeamNummer = 1,
-            RondeNummer = 3, 
             Kamerprijs = 50m,
             MarketingBudget = 50m, 
             MarketingFocus = "Alle Doelgroepen",
@@ -43,8 +41,6 @@ public class ExtraBeslissingenTests {
         
         //dto voor extra beslissingen
         var dto = new ExtrabeslissingenDto {
-            TeamNummer = 1,
-            RondeNummer = 3,
             DoelGroep = "Studenten",
             MarketingKanaal = "Instagram",
             PersoneelTraining = "Basis",
@@ -52,13 +48,13 @@ public class ExtraBeslissingenTests {
         };
         
         //Act-----------------------------------------------------------------------------------------------------------
-        await contextBeslissingen.PostData(dto2);
-        await contextExtraBeslissingen.PostData(dto);
+        await contextBeslissingen.PostData("beach", 3, dto2);
+        await contextExtraBeslissingen.PostData("beach", 3, dto);
         
         var beslissingen = database.beslissingen.FirstOrDefault(
-            e => e.TeamNummer == dto2.TeamNummer && e.RondeNummer == dto2.RondeNummer); 
+            e => e.ResortType == "beach" && e.RondeNummer == 3); 
         var extraBeslissingen = database.beslissingen.FirstOrDefault(
-            e => e.TeamNummer == dto.TeamNummer && e.RondeNummer == dto.RondeNummer); 
+            e => e.ResortType == "beach" && e.RondeNummer == 3); 
         
         //Assert--------------------------------------------------------------------------------------------------------
         Assert.NotNull(beslissingen);
@@ -72,7 +68,7 @@ public class ExtraBeslissingenTests {
         
         //checken of extra beslissingen en standaard beslissingen samen zijn opgeslagen in 1 record door 
         //extra beslissingen gegevens te vergelijken met extra beslissingen gegevens vanuit standaard beslissingen
-        Assert.Equal(beslissingen.TeamNummer, extraBeslissingen.TeamNummer);
+        Assert.Equal(beslissingen.ResortType, extraBeslissingen.ResortType);
         Assert.Equal(beslissingen.RondeNummer, extraBeslissingen.RondeNummer);
         Assert.Equal(beslissingen.PersoneelTraining, extraBeslissingen.PersoneelTraining);
         Assert.Equal(beslissingen.DoelGroep, extraBeslissingen.DoelGroep);
@@ -89,8 +85,6 @@ public class ExtraBeslissingenTests {
         
         //oude beslissingen gevens (ga ik in assert vergelijken met de nieuwe gegevens)
         var dto1 = new BeslissingInputDto {
-            TeamNummer = 1,
-            RondeNummer = 3, 
             Kamerprijs = 50m,
             MarketingBudget = 50m, 
             MarketingFocus = "Alle Doelgroepen",
@@ -104,8 +98,6 @@ public class ExtraBeslissingenTests {
         };
         
         var dto2 = new ExtrabeslissingenDto {
-            TeamNummer = 1,
-            RondeNummer = 3,
             DoelGroep = "Studenten",
             MarketingKanaal = "Instagram",
             PersoneelTraining = "Basis",
@@ -113,12 +105,12 @@ public class ExtraBeslissingenTests {
         };
         
         //oude gegevens posten
-        await contextBeslissingen.PostData(dto1);
-        await contextExtraBeslissingen.PostData(dto2);
+        await contextBeslissingen.PostData("beach", 3, dto1);
+        await contextExtraBeslissingen.PostData("beach", 3, dto2);
         
         //oude gegevens ophalen
         var oudeExtraBeslissingen = database.beslissingen
-            .Where(t => t.TeamNummer == 1 && t.RondeNummer == 3)
+            .Where(t => t.ResortType == "beach" && t.RondeNummer == 3)
             .Select(t => new {
                 t.MarketingKanaal,
                 t.PersoneelTraining,
@@ -129,8 +121,6 @@ public class ExtraBeslissingenTests {
         
         //Ik heb hieronder een extra beslissingen dto met aanpassingen (de update)
         var dto3 = new ExtrabeslissingenDto {
-            TeamNummer = 1,
-            RondeNummer = 3,
             DoelGroep = "Gezinnen",
             MarketingKanaal = "X",
             PersoneelTraining = "Gemiddeld",
@@ -139,8 +129,8 @@ public class ExtraBeslissingenTests {
         
         //Act-----------------------------------------------------------------------------------------------------------
         //hieronder update ik de oude extra beslissing gegevens met de nieuwe
-        await contextExtraBeslissingen.PostData(dto3);
-        var updatedExtraBeslissingen = database.beslissingen.FirstOrDefault(t => t.TeamNummer == 1 && t.RondeNummer == 3);
+        await contextExtraBeslissingen.PostData("beach", 3, dto3);
+        var updatedExtraBeslissingen = database.beslissingen.FirstOrDefault(t => t.ResortType == "beach" && t.RondeNummer == 3);
         
         //Assert--------------------------------------------------------------------------------------------------------
         Assert.NotNull(oudeExtraBeslissingen);
@@ -156,5 +146,19 @@ public class ExtraBeslissingenTests {
         Assert.Equal(updatedExtraBeslissingen.Korting, dto3.Korting);
         Assert.Equal(updatedExtraBeslissingen.MarketingKanaal, dto3.MarketingKanaal);
         
+    }
+
+    [Fact]
+    public async Task ExtraZonderStandaardBeslissingenGeeftFalseTest() {
+        //Arrange: geen standaard beslissingen voor winter in ronde 1
+        var database = TestDbContext();
+        var contextExtraBeslissingen = new ExtrabeslissingenService(database);
+
+        //Act
+        var gelukt = await contextExtraBeslissingen.PostData("winter", 1, new ExtrabeslissingenDto { Korting = 10 });
+
+        //Assert
+        Assert.False(gelukt);
+        Assert.Empty(database.beslissingen);
     }
 }
