@@ -33,3 +33,6 @@ public class TeamKiezenRequest
 
 // Hoeveel spelers er al in een team zitten (voor het startscherm)
 public record TeamBezettingResponse(string ResortType, int AantalSpelers, int Maximum, bool Vol);
+
+// Een speler zoals de spelbegeleider hem ziet (voor de Host-pagina)
+public record SpelerResponse(string Id, string Username, string Email, string Team);

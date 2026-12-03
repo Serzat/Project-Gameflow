@@ -8,6 +8,7 @@ import ExtraBeslissingen from "./pages/extra_beslissingen";
 import Feedback from "./pages/feedback";
 import Ranglijst from "./pages/ranglijst";
 import Startscherm from "./pages/startscherm";
+import Host from "./pages/host";
 
 // React Router kiest het component bij de URL (les 9)
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/startscherm" element={<Startscherm />} />
       <Route path="/startprofiel" element={<Startprofiel />} />
+      <Route path="/host" element={<Host />} />
       <Route path="/overzicht" element={<Overzicht />} />
       <Route path="/beslissingen" element={<Beslissingen />} />
       <Route path="/extra-beslissingen" element={<ExtraBeslissingen />} />

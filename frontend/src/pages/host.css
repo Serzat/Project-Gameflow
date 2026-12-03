@@ -1,0 +1,195 @@
+/* KOP */
+
+.host-kop {
+  text-align: left;
+  margin-bottom: 24px;
+}
+
+.host-kop h1 {
+  margin: 0 0 6px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: #264f4b;
+}
+
+.host-kop p {
+  margin: 0;
+  color: #5b6b62;
+}
+
+/* MELDINGEN */
+
+.host-melding {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.host-melding-ok {
+  background: #e3efe0;
+  color: #3e6b34;
+}
+
+.host-melding-fout {
+  background: #f8e1dc;
+  color: #b3452f;
+}
+
+/* TEAMS */
+
+.host-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+.host-team {
+  background: #faf4e6;
+  border: 1px solid #e5d6b8;
+  border-radius: 14px;
+  padding: 18px;
+  text-align: left;
+}
+
+.host-team-kop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.host-team-kop h2 {
+  flex: 1;
+  margin: 0;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #264f4b;
+}
+
+.host-team-icoon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #264f4b;
+  color: #f8e6c5;
+}
+
+.host-teller {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #efe3cb;
+  font-size: 13px;
+  font-weight: 700;
+  color: #264f4b;
+}
+
+.host-teller-vol {
+  background: #f49a32;
+  color: #263f3c;
+}
+
+.host-leeg {
+  margin: 0;
+  font-size: 14px;
+  color: #8a8a78;
+}
+
+/* SPELERS IN EEN TEAM */
+
+.host-lijst {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.host-speler {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #fffaf0;
+  border: 1px solid #efe3cb;
+  border-radius: 10px;
+}
+
+.host-speler-tekst {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.host-speler-naam {
+  font-weight: 600;
+  color: #264f4b;
+}
+
+.host-speler-email {
+  font-size: 12px;
+  color: #8a8a78;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.host-verwijder {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid #b3452f;
+  border-radius: 6px;
+  color: #b3452f;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.host-verwijder:hover:not(:disabled) {
+  background: #b3452f;
+  color: #fff;
+}
+
+.host-verwijder:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* SPELERS ZONDER TEAM */
+
+.host-zonder {
+  margin-top: 28px;
+  padding: 18px;
+  background: #faf4e6;
+  border: 1px dashed #d8c7a5;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.host-zonder h2 {
+  margin: 0 0 10px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #264f4b;
+}
+
+.host-zonder-lijst {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #5b6b62;
+}
