@@ -1,0 +1,105 @@
+
+import { Link, useLocation } from "react-router";
+import Icoon from "./icoon";
+import "./layout.css";
+import { RondeTimer, useSpelstatusContext } from "./spelstatus";
+
+// Zijbalk + bovenbalk die je om elke pagina heen zet.
+// menuItems: lijst met { label, href, icoon }
+// gebruiker: { naam, rol }
+// kruimel: lijst met teksten, bijv. ["Ronde 1", "Overzicht"]
+
+function Layout({ menuItems, gebruiker, kruimel = [], children }) {
+  const huidigPad = useLocation().pathname;
+  const spelstatus = useSpelstatusContext();
+  const zichtbareItems = !spelstatus || spelstatus.isSpelbegeleider ? menuItems : menuItems.filter(item =>
+    spelstatus.status === "Actief"
+      ? ["/overzicht", "/beslissingen", "/extra-beslissingen", "/ranglijst"].includes(item.href)
+      : ["Afgelopen", "Voltooid"].includes(spelstatus.status)
+        ? ["/feedback", "/ranglijst"].includes(item.href)
+        : item.href === "/ranglijst");
+  const huidigeKruimel = spelstatus?.rondeNummer && kruimel.length > 1
+    ? [`Ronde ${spelstatus.rondeNummer}`, ...kruimel.slice(1)] : kruimel;
+
+  return (
+    <div className="layout-page">
+      {/* ZIJBALK */}
+      <aside className="layout-sidebar">
+        <div className="layout-brand">
+          RESORT<br />MANAGEMENT
+        </div>
+
+        <nav className="layout-nav">
+          {zichtbareItems.map((item) => {
+            const actief = item.href === huidigPad;
+
+            return (
+              <Link
+                key={item.href}
+                to={item.href}
+                className={actief ? "layout-link layout-link-actief" : "layout-link"}
+                aria-current={actief ? "page" : undefined}
+              >
+                <Icoon naam={item.icoon} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="layout-nav-onder">
+          <a href="/settings" className="layout-link">
+            <Icoon naam="settings" />
+            <span>Settings</span>
+          </a>
+          <a href="/" className="layout-link">
+            <Icoon naam="logout" />
+            <span>Logout</span>
+          </a>
+        </div>
+      </aside>
+
+      {/* HOOFDGEDEELTE */}
+      <div className="layout-main">
+        <header className="layout-topbar">
+          <div className="layout-kruimel">
+            {huidigeKruimel.map((deel, index) => {
+              const laatste = index === huidigeKruimel.length - 1;
+
+              return (
+                <span key={deel} className="layout-kruimel-deel">
+                  {laatste ? <strong>{deel}</strong> : deel}
+                  {!laatste && (
+                    <span className="layout-kruimel-scheiding">/</span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+
+          {huidigPad !== "/ranglijst" && <RondeTimer spelstatus={spelstatus} />}
+
+          <div className="layout-gebruiker">
+            <div className="layout-avatar">
+              <Icoon naam="profiel" grootte={18} />
+            </div>
+            <div className="layout-gebruiker-tekst">
+              <span className="layout-gebruiker-naam">
+                {gebruiker.naam}
+              </span>
+              <span className="layout-gebruiker-rol">
+                {gebruiker.rol}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <main className="layout-content">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export default Layout;

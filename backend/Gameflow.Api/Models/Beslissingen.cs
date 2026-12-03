@@ -1,0 +1,30 @@
+﻿namespace Gameflow.Api.Models;
+
+// De beslissingen van één team in één ronde van één competitie.
+// Er is maximaal één rij per (CompetitieId, ResortType, RondeNummer).
+public class Beslissingen {
+    public int Id { get; set; }
+
+    // De competitie waarin is beslist (0 = er liep nog geen competitie)
+    public int CompetitieId { get; set; }
+
+    // Het team = het resorttype: beach, winter, cruise of city
+    public string ResortType { get; set; } = string.Empty;
+    public int RondeNummer { get; set; }
+
+    public decimal Kamerprijs { get; set; }
+    public decimal MarketingBudget  { get; set; }
+    public string MarketingFocus { get; set; } = string.Empty;
+    public int AantalMedewerkers { get; set; }
+    public string TypeInvestering { get; set; } = string.Empty;
+    public decimal InvesteringKosten { get; set; }
+    public string DuurzaamheidMaatregel { get; set; } = string.Empty;
+    public decimal DuurzaamheidKosten { get; set; }
+    public string OnderhoudsNiveau { get; set; } = string.Empty;
+
+    // Extra beslissingen (mogen leeg blijven)
+    public string? DoelGroep { get; set; }
+    public string? MarketingKanaal { get; set; }
+    public string? PersoneelTraining { get; set; }
+    public int? Korting { get; set; }
+}

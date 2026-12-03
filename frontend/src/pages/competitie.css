@@ -1,0 +1,26 @@
+/* Sluit aan bij de kleuren en typografie van Overzicht. */
+.competitie-page { max-width: 1180px; color: #264f4b; text-align: left; }
+.cp-kop { margin-bottom: 24px; }
+.cp-kop span { font-size: 10px; letter-spacing: 3px; color: #7a7762; }
+.cp-kop h1 { font-family: "Josefin Sans", sans-serif; font-size: 32px; margin: 8px 0; }
+.competitie-page p { color: #6c6a58; font-size: 14px; }
+.cp-kaart { min-width: 0; margin: 0 0 20px; padding: 20px; border: 1px solid #dccdae; border-radius: 12px; background: #fbf6ec; }
+.cp-kaart legend, .cp-kaart h2 { font-size: 18px; font-weight: 700; color: #264f4b; }
+.cp-kaart legend { padding: 0 8px; }
+.cp-kaart h2 { margin: 14px 0; }
+.cp-basis, .cp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 14px; }
+.cp-basis { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.competitie-page label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; font-size: 14px; }
+.competitie-page input, .competitie-page select { width: 100%; min-width: 0; min-height: 42px; padding: 9px 10px; background: #fffaf1; color: #264f4b; border: 1px solid #cbbd9e; border-radius: 7px; font: inherit; }
+.cp-grid label, .cp-ronde { background: #f3ead8; border: 1px solid #dccdae; padding: 13px; border-radius: 9px; }
+.cp-modus { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 20px; padding: 12px; background: #e5eee3; border-radius: 8px; font-size: 14px; }
+.cp-modus a { color: #264f4b; font-weight: 700; }
+.cp-knop { padding: 11px 18px; border: 0; background: #264f4b; color: #fff9ef; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+.cp-knop:disabled { opacity: .5; cursor: not-allowed; }
+.cp-knop:hover:not(:disabled) { background: #36706a; }
+.cp-beheer { margin-top: 24px; }
+.cp-ronde { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.cp-melding, .cp-fout { padding: 12px; border-radius: 8px; }
+.competitie-page .cp-melding { background: #e5eee3; color: #264f4b; }
+.competitie-page .cp-fout { background: #fbe4dd; color: #972e20; }
+@media (max-width: 650px) { .cp-basis { grid-template-columns: 1fr; } }

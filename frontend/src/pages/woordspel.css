@@ -1,0 +1,118 @@
+﻿.ws-kaart {
+    background: #fbf6ec;
+    border: 1px solid #dccdae;
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 10px 24px -16px rgba(38, 79, 75, 0.3);
+}
+
+.ws-status-balk {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: #4d6460;
+}
+
+.ws-hint {
+    margin: 0 0 18px;
+    font-size: 14px;
+    color: #6c6a58;
+}
+
+.ws-vakjes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 18px 0 22px;
+}
+
+.ws-vakje {
+    width: 48px;
+    height: 54px;
+    border-radius: 10px;
+    border: 2px solid #dccdae;
+    background: #f3e8d3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Josefin Sans", sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: #264f4b;
+}
+
+.ws-vakje-juist {
+    background: #d6e6de;
+    border-color: #2f6b5f;
+    color: #264f4b;
+}
+
+.ws-form-rij {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.ws-input {
+    flex: 1;
+    min-width: 180px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #d3c4a5;
+    background: #fffdf9;
+    color: #264f4b;
+    font-size: 14px;
+}
+
+.ws-knop {
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid #cb7b25;
+    background: #f49a32;
+    color: #263f3c;
+    font-family: "Josefin Sans", sans-serif;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+
+.ws-knop:hover {
+    background: #e58a24;
+}
+
+.ws-feedback {
+    margin-top: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #327b81;
+}
+
+.ws-status-balk {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: #4d6460;
+}
+
+.ws-knop-secundair {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid #d3c4a5;
+    background: #f3e8d3;
+    color: #264f4b;
+    font-family: "Josefin Sans", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+
+.ws-knop-secundair:hover {
+    background: #e6d8bc;
+}
