@@ -22,11 +22,12 @@ export async function apiRequest(path, { body, ...options } = {}) {
   const response = await fetch(`/api${path}`, request);
 
   if (!response.ok) {
-    let details = null;
+    const tekst = await response.text();
+    let details = tekst || null;
     try {
-      details = await response.json();
+      details = tekst ? JSON.parse(tekst) : null;
     } catch {
-      // De backend stuurde geen JSON mee, bijvoorbeeld bij een 401
+      // Een gewone tekstmelding van de backend behouden.
     }
     throw new ApiError(response.status, details);
   }

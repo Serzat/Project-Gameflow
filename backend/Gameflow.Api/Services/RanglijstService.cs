@@ -9,9 +9,18 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
 {
     public async Task<RanglijstResponse> GetRanglijstAsync(string? eigenResort, CancellationToken ct)
     {
-        // Alle standen van alle teams, oudste ronde eerst
+        // De speler ziet zijn eigen competitie; de begeleider ziet de nieuwste competitie.
+        var competitie = eigenResort is null
+            ? SpelGegevens.Competities.OrderByDescending(c => c.Id).FirstOrDefault()
+            : Spelronde.VindCompetitieVoorTeam(eigenResort);
+        var deelnemers = competitie is null ? null : SpelGegevens.Teams
+            .Where(t => t.CompetitieId == competitie.Id).ToList();
+        var resortTypes = deelnemers is null ? Spelopties.ResortTypes : deelnemers.Select(t => t.ResortType).ToArray();
+
+        // Alle standen van de deelnemende teams, oudste ronde eerst
         var standen = await db.TeamStanden
             .AsNoTracking()
+            .Where(t => resortTypes.Contains(t.ResortType))
             .OrderBy(t => t.RondeNummer)
             .ToListAsync(ct);
 
@@ -20,9 +29,10 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
 
         var teams = new List<RanglijstTeam>();
 
-        foreach (var type in Spelopties.ResortTypes)
+        foreach (var type in resortTypes)
         {
-            var profiel = await startprofielService.GetProfielAsync(type, ct);
+            var deelnemer = deelnemers?.FirstOrDefault(t => t.ResortType == type);
+            var profiel = deelnemer?.Startwaarden ?? await startprofielService.GetProfielAsync(type, ct);
             var eigenStanden = standen.Where(t => t.ResortType == type).ToList();
 
             // Cijfers van nu: de laatste stand, of de startwaarden als er nog niets is gespeeld
@@ -38,7 +48,7 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
                        : nu;
 
             teams.Add(new RanglijstTeam(
-                Naam: char.ToUpper(type[0]) + type[1..] + " Resort",
+                Naam: deelnemer?.Naam ?? (char.ToUpper(type[0]) + type[1..] + " Resort"),
                 Score: nu.Score,
                 Bezetting: nu.Bezetting,
                 Gast: nu.Gast,
