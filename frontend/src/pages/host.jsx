@@ -12,6 +12,7 @@ const BEGELEIDER_MENU = [
   { label: "Spelers", href: "/host", icoon: "host" },
   { label: "Beslissingen", href: "/beslissingen-overzicht", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
 // De vier teams

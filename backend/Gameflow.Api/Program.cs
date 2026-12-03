@@ -38,6 +38,7 @@ builder.Services.AddScoped<IOverzichtService, OverzichtService>();
 builder.Services.AddScoped<IDoelService, DoelService>();
 builder.Services.AddScoped<IFeedbackService, FeedbackService>();
 builder.Services.AddScoped<IRanglijstService, RanglijstService>();
+builder.Services.AddScoped<IWoordspelService, WoordspelService>();
 
 builder.Services.AddScoped<TeamStatsService>();
 builder.Services.AddScoped<BeslissingenService>();

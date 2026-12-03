@@ -12,6 +12,7 @@ const HOST_MENU = [
   { label: "Spelers", href: "/host", icoon: "host" },
   { label: "Beslissingen", href: "/beslissingen-overzicht", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 const TEAM_NAMEN = { beach: "Beach resort", winter: "Winter resort", cruise: "Cruise resort", city: "City resort" };
 

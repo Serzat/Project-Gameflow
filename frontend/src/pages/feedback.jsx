@@ -11,6 +11,7 @@ const TEAM_MENU = [
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
   { label: "Host", href: "/host", icoon: "host" },
   { label: "Feedback", href: "/feedback", icoon: "feedback" },
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
 // Alleen voor het testen van de frontend. Dit zijn geen echte spelresultaten.

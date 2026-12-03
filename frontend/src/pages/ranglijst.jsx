@@ -10,6 +10,7 @@ const TEAM_MENU = [
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
   { label: "Host", href: "/host", icoon: "host" },
   { label: "Feedback", href: "/feedback", icoon: "feedback" },
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
 const HOST_MENU = [
@@ -18,6 +19,7 @@ const HOST_MENU = [
   { label: "Spelers", href: "/host", icoon: "host" },
   { label: "Beslissingen", href: "/beslissingen-overzicht", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
 // Voorbeeldgegevens: alleen te zien als de backend (nog) geen ranglijst teruggeeft.
