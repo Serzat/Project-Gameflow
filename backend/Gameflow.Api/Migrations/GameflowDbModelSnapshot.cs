@@ -137,6 +137,9 @@ namespace Gameflow.Api.Migrations
                     b.Property<int>("AantalMedewerkers")
                         .HasColumnType("int");
 
+                    b.Property<int>("CompetitieId")
+                        .HasColumnType("int");
+
                     b.Property<string>("DoelGroep")
                         .HasColumnType("nvarchar(max)");
 
@@ -173,10 +176,11 @@ namespace Gameflow.Api.Migrations
                     b.Property<string>("PersoneelTraining")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("RondeNummer")
-                        .HasColumnType("int");
+                    b.Property<string>("ResortType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
 
-                    b.Property<int>("TeamNummer")
+                    b.Property<int>("RondeNummer")
                         .HasColumnType("int");
 
                     b.Property<string>("TypeInvestering")
@@ -184,6 +188,9 @@ namespace Gameflow.Api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompetitieId", "ResortType", "RondeNummer")
+                        .IsUnique();
 
                     b.ToTable("beslissingen");
                 });

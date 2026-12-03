@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Gameflow.Api.Accounts;
 using Gameflow.Api.Models;
 using Gameflow.Api.Data;
 using Gameflow.Api.Services;
@@ -16,6 +18,14 @@ namespace Gameflow.Api.Controllers
             _startprofielService = startprofielService;
         }
 
+        // Instellingen die de frontend gebruikt.
+        [HttpGet("opties")]
+        [Authorize(Roles = Roles.Spelbegeleider)]
+        public IActionResult GetOpties()
+        {
+            return Ok(new { Spelopties.AantalRondes, Spelopties.RondeDuren, Spelopties.ResortTypes });
+        }
+
         // Get all competitions
         [HttpGet]
         public IActionResult GetCompetities()
@@ -25,6 +35,7 @@ namespace Gameflow.Api.Controllers
 
         // Create a competition with teams and rounds
         [HttpPost]
+        [Authorize(Roles = Roles.Spelbegeleider)]
         public async Task<IActionResult> MaakCompetitie(
             [FromBody] CompetitieAanmakenVerzoek verzoek, CancellationToken ct)
         {
@@ -57,12 +68,12 @@ namespace Gameflow.Api.Controllers
                     "Het aantal ingevoerde teams klopt niet.");
             }
 
-            // Every competition must have 4 rounds
+            // Gebruik hetzelfde aantal rondes als het overzicht.
             if (verzoek.Rondes == null ||
-                verzoek.Rondes.Count != 4)
+                verzoek.Rondes.Count != Spelopties.AantalRondes)
             {
                 return BadRequest(
-                    "Er moeten vier rondes worden ingesteld.");
+                    $"Er moeten {Spelopties.AantalRondes} rondes worden ingesteld.");
             }
 
             // The game host's chosen mode (standaard or custom) from the database
@@ -84,16 +95,27 @@ namespace Gameflow.Api.Controllers
                 }
             }
 
-            // Only allow 15, 30 or 45 minutes per round
+            // Elk resorttype kan maar één keer deelnemen.
+            if (verzoek.Teams.Select(t => t.ResortType).Distinct().Count() != verzoek.AantalTeams)
+            {
+                return BadRequest("Elk team moet een uniek resorttype hebben.");
+            }
+
+            // Alleen de toegestane rondeduren accepteren.
             foreach (var ronde in verzoek.Rondes)
             {
-                if (ronde.DuurMinuten != 15 &&
-                    ronde.DuurMinuten != 30 &&
-                    ronde.DuurMinuten != 45)
+                if (!Spelopties.RondeDuren.Contains(ronde.DuurMinuten))
                 {
                     return BadRequest(
-                        "De rondeduur moet 15, 30 of 45 minuten zijn.");
+                        "De rondeduur moet 3, 5 of 15 minuten zijn.");
                 }
+            }
+
+            // Controleer vooraf of alle gekozen startprofielen bestaan.
+            var profielen = await _startprofielService.GetProfielenAsync(modus, ct);
+            if (verzoek.Teams.Any(t => !profielen.Any(p => p.ResortType == t.ResortType)))
+            {
+                return BadRequest("Niet alle teams hebben een startprofiel.");
             }
 
             // Generate a new competition ID
@@ -122,8 +144,7 @@ namespace Gameflow.Api.Controllers
                     : SpelGegevens.Teams.Max(t => t.Id) + 1;
 
                 // Get the starting values for this resort type from the database
-                var startwaarden = await _startprofielService
-                    .GetProfielAsync(invoer.ResortType, ct);
+                var startwaarden = profielen.First(p => p.ResortType == invoer.ResortType);
 
                 // Create the team
                 var team = new Team
@@ -138,7 +159,7 @@ namespace Gameflow.Api.Controllers
                 SpelGegevens.Teams.Add(team);
             }
 
-            // Create four rounds with their selected durations
+            // Maak de rondes aan met hun gekozen duur.
             for (int i = 0; i < verzoek.Rondes.Count; i++)
             {
                 // Generate a new round ID
@@ -184,6 +205,7 @@ namespace Gameflow.Api.Controllers
 
         // Start a round manually
         [HttpPost("{competitieId}/rondes/{nummer}/start")]
+        [Authorize(Roles = Roles.Spelbegeleider)]
         public IActionResult StartRonde(
             int competitieId, int nummer)
         {

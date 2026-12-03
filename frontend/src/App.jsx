@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router";
+import Competitie from "./pages/competitie";
 import Login from "./pages/login";
 import Register from "./pages/register";
 import Startprofiel from "./pages/startprofiel";
@@ -9,6 +10,7 @@ import Feedback from "./pages/feedback";
 import Ranglijst from "./pages/ranglijst";
 import Startscherm from "./pages/startscherm";
 import Host from "./pages/host";
+import BeslissingenOverzicht from "./pages/beslissingen_overzicht";
 
 // React Router kiest het component bij de URL (les 9)
 export default function App() {
@@ -17,8 +19,10 @@ export default function App() {
       <Route path="/" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/startscherm" element={<Startscherm />} />
-      <Route path="/startprofiel" element={<Startprofiel />} />
+      <Route path="/competitie" element={<Competitie />} />
       <Route path="/host" element={<Host />} />
+      <Route path="/beslissingen-overzicht" element={<BeslissingenOverzicht />} />
+      <Route path="/startprofiel" element={<Startprofiel />} />
       <Route path="/overzicht" element={<Overzicht />} />
       <Route path="/beslissingen" element={<Beslissingen />} />
       <Route path="/extra-beslissingen" element={<ExtraBeslissingen />} />

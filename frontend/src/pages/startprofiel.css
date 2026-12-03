@@ -665,6 +665,69 @@
   }
 }
 
+/* VOLGENDE STAP (onderaan de pagina) */
+
+.sp-volgende {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 28px;
+  padding: 22px 26px;
+  border-radius: 16px;
+  background: #264f4b;
+  color: #f8e6c5;
+  text-align: left;
+}
+
+.sp-volgende-label {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: #f49a32;
+}
+
+.sp-volgende h2 {
+  margin: 4px 0 6px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: #fff7e8;
+}
+
+.sp-volgende p {
+  margin: 0;
+  font-size: 14px;
+  color: #d9e4dc;
+}
+
+.sp-volgende-knop {
+  flex-shrink: 0;
+  padding: 13px 24px;
+  border-radius: 8px;
+  border: 1px solid #cb7b25;
+  background: #f49a32;
+  color: #263f3c;
+  text-decoration: none;
+
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  transition: background 0.2s;
+}
+
+.sp-volgende-knop:hover {
+  background: #e58a24;
+}
+
+@media (max-width: 700px) {
+  .sp-volgende {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+}
+
 /* ZEER KLEINE SCHERMEN */
 
 @media (max-width: 420px) {

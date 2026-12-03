@@ -8,9 +8,10 @@ import "./host.css";
 // Menu van de spelbegeleider
 const BEGELEIDER_MENU = [
   { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
-  { label: "Host", href: "/host", icoon: "host" },
+  { label: "Competitie", href: "/competitie", icoon: "host" },
+  { label: "Spelers", href: "/host", icoon: "host" },
+  { label: "Beslissingen", href: "/beslissingen-overzicht", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
-  { label: "Feedback", href: "/feedback", icoon: "feedback" },
 ];
 
 // De vier teams
@@ -87,7 +88,7 @@ export default function Host() {
     <Layout
       menuItems={BEGELEIDER_MENU}
       gebruiker={{ naam: "Spelbegeleider", rol: "Beheerder" }}
-      kruimel={["Spelopzet", "Host"]}
+      kruimel={["Spelopzet", "Spelers"]}
     >
       <section className="host-kop">
         <h1>Teams en spelers</h1>
