@@ -34,10 +34,20 @@ public class BeslissingenService {
         var beslissingen = await _context.beslissingen.FirstOrDefaultAsync(t => t.ResortType == resortType
         && t.RondeNummer == ronde);
 
+        //Als beslissingen voor een team in een bepaalde ronde nog niet bestaan, dan moet de volledige input dto gebruikt worden om een volledige record in de database op te slaan.
         if (beslissingen == null) {
             beslissingen = new Beslissingen() {
                 ResortType = resortType,
                 RondeNummer = ronde
+                beslissingen.Kamerprijs = dto.Kamerprijs;
+                beslissingen.MarketingBudget = dto.MarketingBudget;
+                beslissingen.MarketingFocus = dto.MarketingFocus;
+                beslissingen.AantalMedewerkers = dto.AantalMedewerkers;
+                beslissingen.TypeInvestering = dto.TypeInvestering;
+                beslissingen.InvesteringKosten = dto.InvesteringKosten;
+                beslissingen.DuurzaamheidMaatregel = dto.DuurzaamheidMaatregel;
+                beslissingen.DuurzaamheidKosten = dto.DuurzaamheidKosten;
+                beslissingen.OnderhoudsNiveau = dto.OnderhoudsNiveau;
             };
 
             _context.beslissingen.Add(beslissingen);
