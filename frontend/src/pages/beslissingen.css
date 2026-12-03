@@ -303,6 +303,21 @@
   color: white;
 }
 
+/* Meldingen na opslaan */
+.dec-page .dec-melding {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #e3efe0;
+  color: #3e6b34;
+  text-align: left;
+}
+
+.dec-page .dec-melding-fout {
+  background: #f8e1dc;
+  color: #b3452f;
+}
+
 /* Responsief gedrag */
 @media (max-width: 900px) {
   .dec-page .h1-ronde-container {
