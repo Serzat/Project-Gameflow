@@ -12,6 +12,16 @@ public class BeslissingenService {
         _context = context;
     }
 
+    // De competitie waar het team nu in speelt (0 als er nog geen competitie is)
+    public int HuidigeCompetitieId(string resortType) {
+        return Spelronde.VindCompetitieVoorTeam(resortType)?.Id ?? 0;
+    }
+
+    // De competitie die de begeleider standaard ziet: de nieuwste (0 als er geen is)
+    public int NieuwsteCompetitieId() {
+        return SpelGegevens.Competities.OrderByDescending(c => c.Id).FirstOrDefault()?.Id ?? 0;
+    }
+
     // De huidige ronde van een team. Zelfde regel als op het overzicht:
     // eerst de competitie, anders de laatste TeamStand, anders ronde 1.
     public async Task<int> HuidigeRondeAsync(string resortType) {
@@ -28,14 +38,16 @@ public class BeslissingenService {
         return laatsteStand?.RondeNummer ?? 1;
     }
 
-    // Slaat de beslissingen van een team in een ronde op.
-    // Bestaat er al een rij voor dat team en die ronde, dan wordt die bijgewerkt.
-    public async Task PostData(string resortType, int ronde, BeslissingInputDto dto) {
-        var beslissingen = await _context.beslissingen.FirstOrDefaultAsync(t => t.ResortType == resortType
+    // Slaat de beslissingen van een team in een ronde van een competitie op.
+    // Bestaat die rij al, dan wordt hij bijgewerkt.
+    public async Task PostData(int competitieId, string resortType, int ronde, BeslissingInputDto dto) {
+        var beslissingen = await _context.beslissingen.FirstOrDefaultAsync(t => t.CompetitieId == competitieId
+        && t.ResortType == resortType
         && t.RondeNummer == ronde);
 
         if (beslissingen == null) {
             beslissingen = new Beslissingen() {
+                CompetitieId = competitieId,
                 ResortType = resortType,
                 RondeNummer = ronde
             };
@@ -54,6 +66,34 @@ public class BeslissingenService {
         beslissingen.OnderhoudsNiveau = dto.OnderhoudsNiveau;
 
         await _context.SaveChangesAsync();
+    }
+
+    // Voor de begeleider: per resorttype de beslissingen van één ronde.
+    // Een team dat nog niets heeft ingediend krijgt Ingediend = false.
+    public async Task<BeslissingenOverzichtResponse> GetOverzichtAsync(int competitieId, int ronde) {
+        var rijen = await _context.beslissingen
+            .Where(b => b.CompetitieId == competitieId && b.RondeNummer == ronde)
+            .ToListAsync();
+
+        var competitieNaam = SpelGegevens.Competities.FirstOrDefault(c => c.Id == competitieId)?.Naam;
+
+        var teams = Spelopties.ResortTypes
+            .Select(type => {
+                var b = rijen.FirstOrDefault(r => r.ResortType == type);
+
+                if (b == null) {
+                    return new TeamBeslissingResponse(type, false, null);
+                }
+
+                return new TeamBeslissingResponse(type, true, new BeslissingResponse(
+                    b.Kamerprijs, b.MarketingBudget, b.MarketingFocus, b.AantalMedewerkers,
+                    b.TypeInvestering, b.InvesteringKosten, b.DuurzaamheidMaatregel,
+                    b.DuurzaamheidKosten, b.OnderhoudsNiveau,
+                    b.DoelGroep, b.MarketingKanaal, b.PersoneelTraining, b.Korting));
+            })
+            .ToList();
+
+        return new BeslissingenOverzichtResponse(competitieId, competitieNaam, ronde, Spelopties.AantalRondes, teams);
     }
 
     public async Task<bool> DeleteData(int id) {

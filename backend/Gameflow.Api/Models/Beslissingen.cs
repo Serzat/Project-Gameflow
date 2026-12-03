@@ -1,9 +1,12 @@
 ﻿namespace Gameflow.Api.Models;
 
-// De beslissingen van één team in één ronde.
-// Er is maximaal één rij per (ResortType, RondeNummer).
+// De beslissingen van één team in één ronde van één competitie.
+// Er is maximaal één rij per (CompetitieId, ResortType, RondeNummer).
 public class Beslissingen {
     public int Id { get; set; }
+
+    // De competitie waarin is beslist (0 = er liep nog geen competitie)
+    public int CompetitieId { get; set; }
 
     // Het team = het resorttype: beach, winter, cruise of city
     public string ResortType { get; set; } = string.Empty;

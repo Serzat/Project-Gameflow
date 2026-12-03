@@ -48,8 +48,8 @@ public class ExtraBeslissingenTests {
         };
         
         //Act-----------------------------------------------------------------------------------------------------------
-        await contextBeslissingen.PostData("beach", 3, dto2);
-        await contextExtraBeslissingen.PostData("beach", 3, dto);
+        await contextBeslissingen.PostData(1, "beach", 3, dto2);
+        await contextExtraBeslissingen.PostData(1, "beach", 3, dto);
         
         var beslissingen = database.beslissingen.FirstOrDefault(
             e => e.ResortType == "beach" && e.RondeNummer == 3); 
@@ -105,8 +105,8 @@ public class ExtraBeslissingenTests {
         };
         
         //oude gegevens posten
-        await contextBeslissingen.PostData("beach", 3, dto1);
-        await contextExtraBeslissingen.PostData("beach", 3, dto2);
+        await contextBeslissingen.PostData(1, "beach", 3, dto1);
+        await contextExtraBeslissingen.PostData(1, "beach", 3, dto2);
         
         //oude gegevens ophalen
         var oudeExtraBeslissingen = database.beslissingen
@@ -129,7 +129,7 @@ public class ExtraBeslissingenTests {
         
         //Act-----------------------------------------------------------------------------------------------------------
         //hieronder update ik de oude extra beslissing gegevens met de nieuwe
-        await contextExtraBeslissingen.PostData("beach", 3, dto3);
+        await contextExtraBeslissingen.PostData(1, "beach", 3, dto3);
         var updatedExtraBeslissingen = database.beslissingen.FirstOrDefault(t => t.ResortType == "beach" && t.RondeNummer == 3);
         
         //Assert--------------------------------------------------------------------------------------------------------
@@ -155,7 +155,7 @@ public class ExtraBeslissingenTests {
         var contextExtraBeslissingen = new ExtrabeslissingenService(database);
 
         //Act
-        var gelukt = await contextExtraBeslissingen.PostData("winter", 1, new ExtrabeslissingenDto { Korting = 10 });
+        var gelukt = await contextExtraBeslissingen.PostData(1, "winter", 1, new ExtrabeslissingenDto { Korting = 10 });
 
         //Assert
         Assert.False(gelukt);

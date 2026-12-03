@@ -49,6 +49,13 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
             .HasIndex(t => new { t.ResortType, t.RondeNummer })
             .IsUnique();
 
+        // ===== Beslissingen =====
+
+        // Eén rij per team per ronde per competitie: de database weigert een tweede rij
+        modelBuilder.Entity<Beslissingen>()
+            .HasIndex(b => new { b.CompetitieId, b.ResortType, b.RondeNummer })
+            .IsUnique();
+
         modelBuilder.Entity<TeamStand>().Property(t => t.Budget).HasPrecision(12, 2);
         modelBuilder.Entity<TeamStand>().Property(t => t.Kamerprijs).HasPrecision(10, 2);
         modelBuilder.Entity<TeamStand>().Property(t => t.Winst).HasPrecision(12, 2);

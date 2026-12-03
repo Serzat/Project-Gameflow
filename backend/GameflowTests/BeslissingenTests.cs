@@ -35,7 +35,7 @@ public class BeslissingenTests {
         var dto = MaakDto(50m, 35);
 
         //Act
-        await context.PostData("beach", 3, dto);
+        await context.PostData(1, "beach", 3, dto);
         var beslissingenFromDb = database.beslissingen.FirstOrDefault(
             t => t.ResortType == "beach" && t.RondeNummer == 3);
 
@@ -51,10 +51,10 @@ public class BeslissingenTests {
         //Arrange: eerst een beslissing voor beach in ronde 4
         var database = TestDbContext();
         var context = new BeslissingenService(database);
-        await context.PostData("beach", 4, MaakDto(100m, 20));
+        await context.PostData(1, "beach", 4, MaakDto(100m, 20));
 
         //Act: hetzelfde team en dezelfde ronde nog een keer, met andere waarden
-        await context.PostData("beach", 4, MaakDto(1000m, 80));
+        await context.PostData(1, "beach", 4, MaakDto(1000m, 80));
 
         //Assert: nog steeds één rij, met de nieuwe waarden
         var rijen = database.beslissingen.Where(t => t.ResortType == "beach" && t.RondeNummer == 4).ToList();
@@ -70,8 +70,8 @@ public class BeslissingenTests {
         var context = new BeslissingenService(database);
 
         //Act: beach en winter beslissen allebei in ronde 1
-        await context.PostData("beach", 1, MaakDto(80m, 10));
-        await context.PostData("winter", 1, MaakDto(120m, 15));
+        await context.PostData(1, "beach", 1, MaakDto(80m, 10));
+        await context.PostData(1, "winter", 1, MaakDto(120m, 15));
 
         //Assert: twee aparte rijen, elk met de eigen kamerprijs
         Assert.Equal(2, database.beslissingen.Count(t => t.RondeNummer == 1));
@@ -90,5 +90,41 @@ public class BeslissingenTests {
 
         //Assert
         Assert.Equal(1, ronde);
+    }
+
+    [Fact]
+    public async Task OverzichtToontAlleVierTeamsTest() {
+        //Arrange: alleen beach heeft in ronde 2 beslissingen ingediend
+        var database = TestDbContext();
+        var context = new BeslissingenService(database);
+        await context.PostData(1, "beach", 2, MaakDto(90m, 12));
+
+        //Act
+        var overzicht = await context.GetOverzichtAsync(1, 2);
+
+        //Assert: vier teams, alleen beach is ingediend
+        Assert.Equal(2, overzicht.Ronde);
+        Assert.Equal(4, overzicht.Teams.Count);
+        var beach = overzicht.Teams.Single(t => t.ResortType == "beach");
+        Assert.True(beach.Ingediend);
+        Assert.Equal(90m, beach.Beslissing!.Kamerprijs);
+        Assert.False(overzicht.Teams.Single(t => t.ResortType == "winter").Ingediend);
+        Assert.Null(overzicht.Teams.Single(t => t.ResortType == "winter").Beslissing);
+    }
+
+    [Fact]
+    public async Task ZelfdeTeamInTweeCompetitiesTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = new BeslissingenService(database);
+
+        //Act: beach in ronde 1 van competitie 1 en van competitie 2
+        await context.PostData(1, "beach", 1, MaakDto(80m, 10));
+        await context.PostData(2, "beach", 1, MaakDto(120m, 15));
+
+        //Assert: twee aparte rijen, de eerste competitie is niet overschreven
+        Assert.Equal(2, database.beslissingen.Count());
+        Assert.Equal(80m, database.beslissingen.Single(t => t.CompetitieId == 1).Kamerprijs);
+        Assert.Equal(120m, database.beslissingen.Single(t => t.CompetitieId == 2).Kamerprijs);
     }
 }

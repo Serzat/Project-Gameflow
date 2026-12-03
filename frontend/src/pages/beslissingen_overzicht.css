@@ -1,0 +1,177 @@
+/* KOP */
+
+.bo-kop {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.bo-kop h1 {
+  margin: 0 0 6px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 34px;
+  font-weight: 600;
+  color: #264f4b;
+}
+
+.bo-kop p {
+  margin: 0;
+  color: #5b6b62;
+}
+
+.bo-vernieuw {
+  padding: 9px 18px;
+  border-radius: 8px;
+  border: 1px solid #264f4b;
+  background: transparent;
+  color: #264f4b;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bo-vernieuw:hover {
+  background: #264f4b;
+  color: #f8e6c5;
+}
+
+/* RONDEKIEZER */
+
+.bo-rondes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.bo-ronde {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #e5d6b8;
+  background: #faf4e6;
+  color: #264f4b;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bo-ronde:hover {
+  border-color: #f49a32;
+}
+
+.bo-ronde-actief {
+  background: #264f4b;
+  border-color: #264f4b;
+  color: #f8e6c5;
+}
+
+/* MELDINGEN */
+
+.bo-melding {
+  margin: 0 0 16px;
+  text-align: left;
+}
+
+.bo-melding-fout {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #f8e1dc;
+  color: #b3452f;
+}
+
+.bo-samenvatting {
+  margin: 0 0 14px;
+  text-align: left;
+  color: #5b6b62;
+}
+
+/* TABEL */
+
+.bo-tabel-wrapper {
+  overflow-x: auto;
+  background: #faf4e6;
+  border: 1px solid #e5d6b8;
+  border-radius: 14px;
+}
+
+.bo-tabel {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.bo-tabel th,
+.bo-tabel td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #efe3cb;
+  vertical-align: top;
+}
+
+.bo-tabel thead th {
+  background: #fffaf0;
+  vertical-align: bottom;
+}
+
+.bo-tabel tbody th {
+  font-weight: 600;
+  color: #264f4b;
+  white-space: nowrap;
+}
+
+.bo-tabel td {
+  color: #264f4b;
+}
+
+.bo-tabel .bo-leeg {
+  color: #b5ad98;
+}
+
+.bo-groep th {
+  background: #efe3cb;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #5b6b62;
+}
+
+.bo-team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #264f4b;
+}
+
+.bo-team-icoon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #264f4b;
+  color: #f8e6c5;
+}
+
+.bo-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #efe3cb;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8a8a78;
+}
+
+.bo-badge-ok {
+  background: #e3efe0;
+  color: #3e6b34;
+}
