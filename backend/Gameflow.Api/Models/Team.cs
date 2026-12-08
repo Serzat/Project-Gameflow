@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using Gameflow.Api.Dtos;
 
 namespace Gameflow.Api.Models
@@ -13,7 +14,13 @@ namespace Gameflow.Api.Models
 
         public int CompetitieId { get; set; }
 
-        // Starting values assigned to this team
+        // Het startprofiel waarmee dit team begint (verwijst naar een rij in ResortStartprofielen)
+        public int StartprofielId { get; set; }
+        public ResortStartprofiel? Startprofiel { get; set; }
+
+        // Tijdelijk: de controllers gebruiken dit nog zolang de competities in het geheugen staan.
+        // NotMapped = EF Core maakt hier geen kolom voor. Verdwijnt in een volgende stap.
+        [NotMapped]
         public StartprofielResponse? Startwaarden { get; set; }
     }
 }

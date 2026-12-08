@@ -24,6 +24,10 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
     public DbSet<Doel> Doelen => Set<Doel>();
     public DbSet<BehaaldDoel> BehaaldeDoelen => Set<BehaaldDoel>();
 
+    public DbSet<Competitie> Competities => Set<Competitie>();
+    public DbSet<Team> Teams => Set<Team>();
+    public DbSet<Ronde> Rondes => Set<Ronde>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Nodig voor de tabellen van Identity. Niet weghalen!
@@ -42,6 +46,35 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
 
         modelBuilder.Entity<Spelinstelling>().Property(s => s.KansGlobaal).HasPrecision(3, 2);
         modelBuilder.Entity<Spelinstelling>().Property(s => s.KansIndividueel).HasPrecision(3, 2);
+
+        // ===== Competities, teams en rondes =====
+
+        // Een team en een ronde horen bij één competitie
+        modelBuilder.Entity<Team>()
+            .HasOne<Competitie>()
+            .WithMany()
+            .HasForeignKey(t => t.CompetitieId);
+
+        modelBuilder.Entity<Ronde>()
+            .HasOne<Competitie>()
+            .WithMany()
+            .HasForeignKey(r => r.CompetitieId);
+
+        // Een startprofiel mag niet verdwijnen zolang een team het gebruikt
+        modelBuilder.Entity<Team>()
+            .HasOne(t => t.Startprofiel)
+            .WithMany()
+            .HasForeignKey(t => t.StartprofielId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Elk resorttype één keer per competitie, elk rondenummer één keer per competitie
+        modelBuilder.Entity<Team>()
+            .HasIndex(t => new { t.CompetitieId, t.ResortType })
+            .IsUnique();
+
+        modelBuilder.Entity<Ronde>()
+            .HasIndex(r => new { r.CompetitieId, r.Nummer })
+            .IsUnique();
 
         // ===== Teamstanden per ronde =====
 
