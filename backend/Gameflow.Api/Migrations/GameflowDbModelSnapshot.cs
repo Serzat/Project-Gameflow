@@ -206,6 +206,9 @@ namespace Gameflow.Api.Migrations
                     b.Property<int>("AantalTeams")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsAfgesloten")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsGestart")
                         .HasColumnType("bit");
 

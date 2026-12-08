@@ -29,12 +29,13 @@ namespace Gameflow.Api.Controllers
             return Ok(new { Spelopties.AantalRondes, Spelopties.RondeDuren, Spelopties.ResortTypes });
         }
 
-        // Get all competitions
+        // Get all open competitions (afgesloten competities staan niet meer in de lijst)
         [HttpGet]
         public async Task<IActionResult> GetCompetities(CancellationToken ct)
         {
             var competities = await _db.Competities
                 .AsNoTracking()
+                .Where(c => !c.IsAfgesloten)
                 .OrderBy(c => c.Id)
                 .ToListAsync(ct);
 
@@ -226,6 +227,13 @@ namespace Gameflow.Api.Controllers
                     "De ronde bestaat niet.");
             }
 
+            // Een afgesloten competitie kan niet verder
+            if (competitie.IsAfgesloten)
+            {
+                return BadRequest(
+                    "Deze competitie is afgesloten.");
+            }
+
             // Prevent starting the same round twice
             if (ronde.GestartOpUtc != null)
             {
@@ -286,6 +294,34 @@ namespace Gameflow.Api.Controllers
                 ronde.DuurMinuten,
                 ronde.GestartOpUtc
             });
+        }
+
+        // POST /api/competities/5/afsluiten: de spelbegeleider sluit een competitie af.
+        // Er wordt niets verwijderd: beslissingen en standen blijven bewaard.
+        [HttpPost("{competitieId}/afsluiten")]
+        [Authorize(Roles = Roles.Spelbegeleider)]
+        public async Task<IActionResult> SluitAf(int competitieId, CancellationToken ct)
+        {
+            // Zonder AsNoTracking: we passen de competitie aan
+            var competitie = await _db.Competities
+                .FirstOrDefaultAsync(c => c.Id == competitieId, ct);
+
+            if (competitie == null)
+            {
+                return NotFound(
+                    "De competitie bestaat niet.");
+            }
+
+            if (competitie.IsAfgesloten)
+            {
+                return Conflict(
+                    "Deze competitie is al afgesloten.");
+            }
+
+            competitie.IsAfgesloten = true;
+            await _db.SaveChangesAsync(ct);
+
+            return NoContent();
         }
 
         // Get the status of a round
