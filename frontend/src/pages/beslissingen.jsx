@@ -43,7 +43,7 @@ export default function Beslissingen() {
   const [marketingBudget, setMarketingBudget] = useState("5000");
   const [marketingFocus, setMarketingFocus] = useState("Alle doelgroepen");
   const [aantalMedewerkers, setAantalMedewerkers] = useState("10");
-  const [typeInvestering, setTypeInvestering] = useState("Spa & Welness");
+  const [typeInvestering, setTypeInvestering] = useState("Spa & Wellness");
   const [investeringKosten, setInvesteringKosten] = useState("100000");
   const [duurzaamheidMaatregel, setDuurzaamheidMaatregel] = useState("Zonnepanelen installeren");
   const [duurzaamheidKosten, setDuurzaamheidKosten] = useState("150000");
@@ -72,7 +72,7 @@ export default function Beslissingen() {
     setMarketingBudget("5000");
     setMarketingFocus("Alle doelgroepen");
     setAantalMedewerkers("10");
-    setTypeInvestering("Spa & Welness");
+    setTypeInvestering("Spa & Wellness");
     setInvesteringKosten("100000");
     setDuurzaamheidMaatregel("Zonnepanelen installeren");
     setDuurzaamheidKosten("150000");
@@ -203,7 +203,7 @@ export default function Beslissingen() {
           <label className="bs-veld">
             <span>Type investering</span>
             <select value={typeInvestering} onChange={(e) => setTypeInvestering(e.target.value)}>
-              <option value="Spa & Welness">Spa & Welness</option>
+              <option value="Spa & Wellness">Spa & Wellness</option>
               <option value="Bar">Bar</option>
               <option value="Casino">Casino</option>
               <option value="Gym">Gym</option>
