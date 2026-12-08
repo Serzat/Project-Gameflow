@@ -98,6 +98,13 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
             .HasIndex(b => new { b.CompetitieId, b.ResortType, b.RondeNummer })
             .IsUnique();
 
+        // Bedragen met een vaste precisie, net als bij TeamStand (anders kapt SQL Server ze stil af)
+        modelBuilder.Entity<Beslissingen>().Property(b => b.Kamerprijs).HasPrecision(10, 2);
+        modelBuilder.Entity<Beslissingen>().Property(b => b.MarketingBudget).HasPrecision(12, 2);
+        modelBuilder.Entity<Beslissingen>().Property(b => b.InvesteringKosten).HasPrecision(12, 2);
+        modelBuilder.Entity<Beslissingen>().Property(b => b.DuurzaamheidKosten).HasPrecision(12, 2);
+        modelBuilder.Entity<TeamStats>().Property(t => t.HuidigBudget).HasPrecision(12, 2);
+
         modelBuilder.Entity<TeamStand>().Property(t => t.Budget).HasPrecision(12, 2);
         modelBuilder.Entity<TeamStand>().Property(t => t.Kamerprijs).HasPrecision(10, 2);
         modelBuilder.Entity<TeamStand>().Property(t => t.Winst).HasPrecision(12, 2);
