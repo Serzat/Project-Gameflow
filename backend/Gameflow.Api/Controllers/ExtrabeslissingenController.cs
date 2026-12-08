@@ -36,7 +36,7 @@ public class ExtrabeslissingenController : ControllerBase {
             return BadRequest(new { message = "Je zit nog niet in een team. Kies eerst een team op het startscherm." });
         }
 
-        var competitieId = _beslissingenService.HuidigeCompetitieId(speler.Team);
+        var competitieId = await _beslissingenService.HuidigeCompetitieIdAsync(speler.Team);
         var ronde = await _beslissingenService.HuidigeRondeAsync(speler.Team);
         var gelukt = await _service.PostData(competitieId, speler.Team, ronde, dto);
 

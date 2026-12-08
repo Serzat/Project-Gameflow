@@ -4,6 +4,7 @@ using Gameflow.Api.Accounts;
 using Gameflow.Api.Models;
 using Gameflow.Api.Data;
 using Gameflow.Api.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Gameflow.Api.Controllers
 {
@@ -12,10 +13,12 @@ namespace Gameflow.Api.Controllers
     public class CompetitiesController : ControllerBase
     {
         private readonly IStartprofielService _startprofielService;
+        private readonly GameflowDb _db;
 
-        public CompetitiesController(IStartprofielService startprofielService)
+        public CompetitiesController(IStartprofielService startprofielService, GameflowDb db)
         {
             _startprofielService = startprofielService;
+            _db = db;
         }
 
         // Instellingen die de frontend gebruikt.
@@ -28,9 +31,14 @@ namespace Gameflow.Api.Controllers
 
         // Get all competitions
         [HttpGet]
-        public IActionResult GetCompetities()
+        public async Task<IActionResult> GetCompetities(CancellationToken ct)
         {
-            return Ok(SpelGegevens.Competities);
+            var competities = await _db.Competities
+                .AsNoTracking()
+                .OrderBy(c => c.Id)
+                .ToListAsync(ct);
+
+            return Ok(competities);
         }
 
         // Create a competition with teams and rounds
@@ -112,93 +120,80 @@ namespace Gameflow.Api.Controllers
             }
 
             // Controleer vooraf of alle gekozen startprofielen bestaan.
-            var profielen = await _startprofielService.GetProfielenAsync(modus, ct);
+            // We hebben de rijen uit de database nodig, want het team verwijst naar het Id van zijn profiel.
+            var profielen = await _db.ResortStartprofielen
+                .AsNoTracking()
+                .Where(p => p.Modus == modus)
+                .ToListAsync(ct);
+
             if (verzoek.Teams.Any(t => !profielen.Any(p => p.ResortType == t.ResortType)))
             {
                 return BadRequest("Niet alle teams hebben een startprofiel.");
             }
 
-            // Generate a new competition ID
-            int competitieId = SpelGegevens.Competities.Count == 0
-                ? 1
-                : SpelGegevens.Competities.Max(c => c.Id) + 1;
-
-            // Create the competition with the selected mode
+            // Create the competition with the selected mode.
+            // Geen Id invullen: de database kiest het Id (identity-kolom).
             var competitie = new Competitie
             {
-                Id = competitieId,
                 Naam = verzoek.Naam,
                 AantalTeams = verzoek.AantalTeams,
                 Modus = modus,
                 IsGestart = false
             };
 
-            SpelGegevens.Competities.Add(competitie);
+            _db.Competities.Add(competitie);
 
-            // Create teams with their selected starting values
+            // Eerst opslaan: daarna heeft competitie.Id een waarde die we bij de teams en rondes nodig hebben
+            await _db.SaveChangesAsync(ct);
+
+            // Create teams with their selected starting profile
             foreach (var invoer in verzoek.Teams)
             {
-                // Generate a new team ID
-                int teamId = SpelGegevens.Teams.Count == 0
-                    ? 1
-                    : SpelGegevens.Teams.Max(t => t.Id) + 1;
+                var profiel = profielen.First(p => p.ResortType == invoer.ResortType);
 
-                // Get the starting values for this resort type from the database
-                var startwaarden = profielen.First(p => p.ResortType == invoer.ResortType);
-
-                // Create the team
-                var team = new Team
+                _db.Teams.Add(new Team
                 {
-                    Id = teamId,
                     Naam = invoer.Naam,
                     ResortType = invoer.ResortType,
-                    CompetitieId = competitieId,
-                    Startwaarden = startwaarden
-                };
-
-                SpelGegevens.Teams.Add(team);
+                    CompetitieId = competitie.Id,
+                    StartprofielId = profiel.Id
+                });
             }
 
             // Maak de rondes aan met hun gekozen duur.
             for (int i = 0; i < verzoek.Rondes.Count; i++)
             {
-                // Generate a new round ID
-                int rondeId = SpelGegevens.Rondes.Count == 0
-                    ? 1
-                    : SpelGegevens.Rondes.Max(r => r.Id) + 1;
-
-                // Create the round
-                var ronde = new Ronde
+                _db.Rondes.Add(new Ronde
                 {
-                    Id = rondeId,
                     Nummer = i + 1,
                     DuurMinuten = verzoek.Rondes[i].DuurMinuten,
                     GestartOpUtc = null,
-                    CompetitieId = competitieId
-                };
-
-                SpelGegevens.Rondes.Add(ronde);
+                    CompetitieId = competitie.Id
+                });
             }
+
+            await _db.SaveChangesAsync(ct);
 
             return Ok(competitie);
         }
 
         // Get all rounds of a competition
         [HttpGet("{competitieId}/rondes")]
-        public IActionResult GetRondes(int competitieId)
+        public async Task<IActionResult> GetRondes(int competitieId, CancellationToken ct)
         {
-            var competitie = SpelGegevens.Competities
-                .FirstOrDefault(c => c.Id == competitieId);
+            bool bestaat = await _db.Competities.AnyAsync(c => c.Id == competitieId, ct);
 
-            if (competitie == null)
+            if (!bestaat)
             {
                 return NotFound(
                     "De competitie bestaat niet.");
             }
 
-            var rondes = SpelGegevens.Rondes
+            var rondes = await _db.Rondes
+                .AsNoTracking()
                 .Where(r => r.CompetitieId == competitieId)
-                .ToList();
+                .OrderBy(r => r.Nummer)
+                .ToListAsync(ct);
 
             return Ok(rondes);
         }
@@ -206,12 +201,12 @@ namespace Gameflow.Api.Controllers
         // Start a round manually
         [HttpPost("{competitieId}/rondes/{nummer}/start")]
         [Authorize(Roles = Roles.Spelbegeleider)]
-        public IActionResult StartRonde(
-            int competitieId, int nummer)
+        public async Task<IActionResult> StartRonde(
+            int competitieId, int nummer, CancellationToken ct)
         {
-            // Find the competition
-            var competitie = SpelGegevens.Competities
-                .FirstOrDefault(c => c.Id == competitieId);
+            // Find the competition (zonder AsNoTracking: we passen hem straks aan)
+            var competitie = await _db.Competities
+                .FirstOrDefaultAsync(c => c.Id == competitieId, ct);
 
             if (competitie == null)
             {
@@ -220,10 +215,10 @@ namespace Gameflow.Api.Controllers
             }
 
             // Find the selected round
-            var ronde = SpelGegevens.Rondes
-                .FirstOrDefault(r =>
+            var ronde = await _db.Rondes
+                .FirstOrDefaultAsync(r =>
                     r.CompetitieId == competitieId &&
-                    r.Nummer == nummer);
+                    r.Nummer == nummer, ct);
 
             if (ronde == null)
             {
@@ -241,10 +236,11 @@ namespace Gameflow.Api.Controllers
             // Check if the previous round has finished
             if (nummer > 1)
             {
-                var vorigeRonde = SpelGegevens.Rondes
-                    .FirstOrDefault(r =>
+                var vorigeRonde = await _db.Rondes
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(r =>
                         r.CompetitieId == competitieId &&
-                        r.Nummer == nummer - 1);
+                        r.Nummer == nummer - 1, ct);
 
                 if (vorigeRonde == null ||
                     vorigeRonde.GestartOpUtc == null)
@@ -265,15 +261,14 @@ namespace Gameflow.Api.Controllers
                 }
             }
 
-            // Check that teams have starting values
+            // Check that all teams exist.
+            // Elk team heeft altijd een startprofiel: de foreign key StartprofielId is verplicht.
             if (nummer == 1)
             {
-                var teams = SpelGegevens.Teams
-                    .Where(t => t.CompetitieId == competitieId)
-                    .ToList();
+                int aantalTeams = await _db.Teams
+                    .CountAsync(t => t.CompetitieId == competitieId, ct);
 
-                if (teams.Count != competitie.AantalTeams ||
-                    teams.Any(t => t.Startwaarden == null))
+                if (aantalTeams != competitie.AantalTeams)
                 {
                     return BadRequest(
                         "Niet alle teams hebben startwaarden.");
@@ -283,6 +278,7 @@ namespace Gameflow.Api.Controllers
             // Save the start time in UTC
             ronde.GestartOpUtc = DateTime.UtcNow;
             competitie.IsGestart = true;
+            await _db.SaveChangesAsync(ct);
 
             return Ok(new
             {
@@ -294,14 +290,15 @@ namespace Gameflow.Api.Controllers
 
         // Get the status of a round
         [HttpGet("{competitieId}/rondes/{nummer}/status")]
-        public IActionResult GetRondeStatus(
-            int competitieId, int nummer)
+        public async Task<IActionResult> GetRondeStatus(
+            int competitieId, int nummer, CancellationToken ct)
         {
             // Find the selected round
-            var ronde = SpelGegevens.Rondes
-                .FirstOrDefault(r =>
+            var ronde = await _db.Rondes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(r =>
                     r.CompetitieId == competitieId &&
-                    r.Nummer == nummer);
+                    r.Nummer == nummer, ct);
 
             if (ronde == null)
             {

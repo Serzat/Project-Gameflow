@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Gameflow.Api.Models;
 using Gameflow.Api.Data;
 
@@ -8,51 +9,62 @@ namespace Gameflow.Api.Controllers
     [Route("api/competities/{competitieId}/teams")]
     public class TeamsController : ControllerBase
     {
+        private readonly GameflowDb _db;
+
+        public TeamsController(GameflowDb db)
+        {
+            _db = db;
+        }
+
         // Get all teams from a competition
         [HttpGet]
-        public IActionResult GetTeams(int competitieId)
+        public async Task<IActionResult> GetTeams(int competitieId, CancellationToken ct)
         {
-            var competitie = SpelGegevens.Competities
-                .FirstOrDefault(c => c.Id == competitieId);
+            bool bestaat = await _db.Competities.AnyAsync(c => c.Id == competitieId, ct);
 
-            if (competitie == null)
+            if (!bestaat)
             {
                 return NotFound("De competitie bestaat niet.");
             }
 
-            var teams = SpelGegevens.Teams
+            // Include: laad het startprofiel mee, zodat Startwaarden gevuld is
+            var teams = await _db.Teams
+                .AsNoTracking()
+                .Include(t => t.Startprofiel)
                 .Where(t => t.CompetitieId == competitieId)
-                .ToList();
+                .OrderBy(t => t.Id)
+                .ToListAsync(ct);
 
             return Ok(teams);
         }
 
         // Get the starting profile of a team
         [HttpGet("{teamId}/startprofiel")]
-        public IActionResult GetTeamStartprofiel(
-            int competitieId, int teamId)
+        public async Task<IActionResult> GetTeamStartprofiel(
+            int competitieId, int teamId, CancellationToken ct)
         {
             // Check if the competition exists
-            var competitie = SpelGegevens.Competities
-                .FirstOrDefault(c => c.Id == competitieId);
+            bool bestaat = await _db.Competities.AnyAsync(c => c.Id == competitieId, ct);
 
-            if (competitie == null)
+            if (!bestaat)
             {
                 return NotFound("De competitie bestaat niet.");
             }
 
             // Find the team in the selected competition
-            var team = SpelGegevens.Teams
-                .FirstOrDefault(t =>
+            var team = await _db.Teams
+                .AsNoTracking()
+                .Include(t => t.Startprofiel)
+                .FirstOrDefaultAsync(t =>
                     t.Id == teamId &&
-                    t.CompetitieId == competitieId);
+                    t.CompetitieId == competitieId, ct);
 
             if (team == null)
             {
                 return NotFound("Het team bestaat niet.");
             }
 
-            // The starting values were copied when the competition was created
+            // The starting values come from the linked starting profile
             if (team.Startwaarden == null)
             {
                 return BadRequest(

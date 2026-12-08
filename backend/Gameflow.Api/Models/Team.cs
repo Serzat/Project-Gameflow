@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 using Gameflow.Api.Dtos;
 
 namespace Gameflow.Api.Models
@@ -16,11 +17,19 @@ namespace Gameflow.Api.Models
 
         // Het startprofiel waarmee dit team begint (verwijst naar een rij in ResortStartprofielen)
         public int StartprofielId { get; set; }
+
+        // JsonIgnore: de API stuurt de startwaarden hieronder al mee, niet nog een keer de hele entity
+        [JsonIgnore]
         public ResortStartprofiel? Startprofiel { get; set; }
 
-        // Tijdelijk: de controllers gebruiken dit nog zolang de competities in het geheugen staan.
-        // NotMapped = EF Core maakt hier geen kolom voor. Verdwijnt in een volgende stap.
+        // De startwaarden als DTO, gemaakt uit het startprofiel.
+        // Alleen gevuld als het startprofiel is meegeladen met .Include(t => t.Startprofiel).
+        // NotMapped = EF Core maakt hier geen kolom voor.
         [NotMapped]
-        public StartprofielResponse? Startwaarden { get; set; }
+        public StartprofielResponse? Startwaarden => Startprofiel is null ? null : new(
+            Startprofiel.ResortType, Startprofiel.Locatie, Startprofiel.Startbudget,
+            Startprofiel.AantalKamers, Startprofiel.AantalMedewerkers, Startprofiel.Bezettingsgraad,
+            Startprofiel.Kamerprijs, Startprofiel.Gasttevredenheid, Startprofiel.Personeelstevredenheid,
+            Startprofiel.Duurzaamheidsscore, Startprofiel.Marktaandeel);
     }
 }

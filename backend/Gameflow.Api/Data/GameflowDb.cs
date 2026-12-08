@@ -76,6 +76,14 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
             .HasIndex(r => new { r.CompetitieId, r.Nummer })
             .IsUnique();
 
+        // SQL Server bewaart bij datetime2 niet dat het UTC is. Bij het teruglezen zetten we
+        // dat er weer bij, anders mist de JSON de "Z" en rekent de browser in lokale tijd.
+        modelBuilder.Entity<Ronde>()
+            .Property(r => r.GestartOpUtc)
+            .HasConversion(
+                v => v,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
+
         // ===== Teamstanden per ronde =====
 
         modelBuilder.Entity<TeamStand>()

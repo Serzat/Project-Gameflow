@@ -4,16 +4,17 @@ using Gameflow.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Gameflow.Api.Controllers;
 
 [ApiController]
 [Authorize]
 [Route("api/spelstatus")]
-public class SpelstatusController(UserManager<User> userManager) : ControllerBase
+public class SpelstatusController(UserManager<User> userManager, GameflowDb db) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetSpelstatus([FromQuery] int? competitieId)
+    public async Task<IActionResult> GetSpelstatus([FromQuery] int? competitieId, CancellationToken ct)
     {
         var gebruiker = await userManager.GetUserAsync(User);
         if (gebruiker is null) return Unauthorized();
@@ -25,18 +26,18 @@ public class SpelstatusController(UserManager<User> userManager) : ControllerBas
         if (isSpelbegeleider)
         {
             // De begeleider kan de status van de geselecteerde competitie opvragen.
-            competitie = SpelGegevens.Competities.FirstOrDefault(c => c.Id == competitieId);
+            competitie = await db.Competities.AsNoTracking().FirstOrDefaultAsync(c => c.Id == competitieId, ct);
             if (competitieId.HasValue && competitie is null) return NotFound();
         }
         else
         {
             if (!User.IsInRole(Roles.Speler)) return Forbid();
             // Een speler gebruikt zijn eigen resorttype, nooit een team uit de URL.
-            competitie = Spelronde.VindCompetitieVoorTeam(gebruiker.Team);
+            competitie = await Spelronde.VindCompetitieVoorTeamAsync(db, gebruiker.Team, ct);
             if (competitie is not null)
             {
-                team = SpelGegevens.Teams.FirstOrDefault(t =>
-                    t.CompetitieId == competitie.Id && t.ResortType == gebruiker.Team);
+                team = await db.Teams.AsNoTracking().FirstOrDefaultAsync(t =>
+                    t.CompetitieId == competitie.Id && t.ResortType == gebruiker.Team, ct);
             }
         }
 
@@ -46,8 +47,9 @@ public class SpelstatusController(UserManager<User> userManager) : ControllerBas
             return Ok(new { IsSpelbegeleider = isSpelbegeleider, Status = "Geen competitie", ServerTijdUtc = nu });
         }
 
-        var rondes = SpelGegevens.Rondes.Where(r => r.CompetitieId == competitie.Id)
-            .OrderBy(r => r.Nummer).ToList();
+        var rondes = await db.Rondes.AsNoTracking()
+            .Where(r => r.CompetitieId == competitie.Id)
+            .OrderBy(r => r.Nummer).ToListAsync(ct);
         var ronde = rondes.LastOrDefault(r => r.GestartOpUtc.HasValue);
         DateTime? eindtijd = ronde?.GestartOpUtc?.AddMinutes(ronde.DuurMinuten);
         string status = "Wachten";
