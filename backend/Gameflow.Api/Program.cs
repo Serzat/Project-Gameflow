@@ -1,4 +1,3 @@
-
 using Gameflow.Api.Accounts;
 using Gameflow.Api.Data;
 using Microsoft.AspNetCore.Identity;
@@ -80,8 +79,8 @@ app.UseAuthorization();
 // Standaardroutes van Identity
 app.MapGroup("/api/auth").MapIdentityApi<User>();
 
-// Eigen routes voor accounts
-app.MapControllers();
+// Eigen routes voor accounts (Minimal API in Accounts/AccountEndpoints.cs)
+app.MapAccounts();
 
 // Controllers voor het Resort Manager-spel
 app.MapControllers();
