@@ -49,7 +49,16 @@ public class BeslissingenService {
             beslissingen = new Beslissingen() {
                 CompetitieId = competitieId,
                 ResortType = resortType,
-                RondeNummer = ronde
+                RondeNummer = ronde,
+                Kamerprijs = dto.Kamerprijs,
+                MarketingBudget = dto.MarketingBudget,
+                MarketingFocus = dto.MarketingFocus,
+                AantalMedewerkers = dto.AantalMedewerkers,
+                TypeInvestering = dto.TypeInvestering,
+                InvesteringKosten = dto.InvesteringKosten,
+                DuurzaamheidMaatregel = dto.DuurzaamheidMaatregel,
+                DuurzaamheidKosten = dto.DuurzaamheidKosten,
+                OnderhoudsNiveau = dto.OnderhoudsNiveau
             };
 
             _context.beslissingen.Add(beslissingen);

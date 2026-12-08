@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { getGekozenModus, getStartprofielen, kiesModus } from "../api/startprofielen";
 import "./startprofiel.css";
 
@@ -34,12 +35,14 @@ const PROFIELEN = {
   },
 };
 
+// Menu van de spelbegeleider (zelfde volgorde als op Competitie en Spelers).
+// Beslissingen en Feedback horen bij de spelers, niet bij de begeleider.
 const MENU_ITEMS = [
   { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
-  { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
+  { label: "Competitie", href: "/competitie", icoon: "host" },
+  { label: "Spelers", href: "/host", icoon: "host" },
+  { label: "Beslissingen", href: "/beslissingen-overzicht", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
-  { label: "Host", href: "/host", icoon: "host" },
-  { label: "Feedback", href: "/feedback", icoon: "feedback" },
   { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
@@ -400,6 +403,23 @@ function Startprofiel() {
                 />
               ))}
             </div>
+          )}
+
+          {/* VOLGENDE STAP: door naar de competitie */}
+          {status === "klaar" && actieveModus && (
+            <section className="sp-volgende">
+              <div className="sp-volgende-tekst">
+                <span className="sp-volgende-label">VOLGENDE STAP</span>
+                <h2>Competitie instellen</h2>
+                <p>
+                  De resorts starten met het <strong>{PROFIELEN[actieveModus].label.toLowerCase()}</strong>.
+                  Kies nu de teams en rondes van de competitie.
+                </p>
+              </div>
+              <Link to="/competitie" className="sp-volgende-knop">
+                Naar competitie →
+              </Link>
+            </section>
           )}
         </main>
       </div>

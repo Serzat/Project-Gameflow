@@ -1,266 +1,167 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Layout from "../components/layout";
+import { getMe } from "../api/auth";
+import { getGekozenModus } from "../api/startprofielen";
+import { getCompetitieOpties, getCompetities, maakCompetitie, getRondes, getTeams, startRonde } from "../api/competities";
 import "./competitie.css";
+import { RondeTimer, useSpelstatus } from "../components/spelstatus";
 
-// Het competitiescherm is bedoeld voor de spelbegeleider.
-// De autorisatie op basis van de ingelogde rol wordt later gekoppeld.
 const HOST_MENU = [
-  { label: "Startprofiel", href: "/startprofiel", icoon: "overzicht" },
+  { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
   { label: "Competitie", href: "/competitie", icoon: "host" },
-  { label: "Overzicht", href: "/overzicht", icoon: "overzicht" },
-  { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
+  { label: "Spelers", href: "/host", icoon: "host" },
+  { label: "Beslissingen", href: "/beslissingen-overzicht", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
-  { label: "Feedback", href: "/feedback", icoon: "feedback" },
   { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
+const TEAM_NAMEN = { beach: "Beach resort", winter: "Winter resort", cruise: "Cruise resort", city: "City resort" };
 
-// Dezelfde vier resorttypes als op het Startprofiel-scherm.
-const RESORT_TYPES = [
-  { waarde: "beach", label: "Beach resort" },
-  { waarde: "winter", label: "Winter resort" },
-  { waarde: "cruise", label: "Cruise resort" },
-  { waarde: "city", label: "City resort" },
-];
+function rondeStatus(ronde, nu) {
+  if (!ronde.gestartOpUtc) return "Nog niet gestart";
+  const einde = Date.parse(ronde.gestartOpUtc) + ronde.duurMinuten * 60000;
+  return nu >= einde ? "Afgelopen" : "Actief";
+}
 
-const RONDE_DUREN = [15, 30, 45];
-
-// Tijdelijke vertaling voor de bestaande backend.
-// Daar worden de resorttypes intern nog met A, B, C of D opgeslagen.
-// Dit moet later ook in Gameflow.Api worden omgezet naar resorttypes.
-const BACKEND_PROFIEL_CODE = {
-  beach: "A",
-  winter: "B",
-  city: "C",
-  cruise: "D",
-};
+function foutTekst(err) {
+  if (err.status === 401) return "Log eerst in als spelbegeleider.";
+  if (err.status === 403) return "Alleen de spelbegeleider heeft toegang.";
+  return typeof err.details === "string" ? err.details : err.details?.title || "De aanvraag is mislukt. Controleer de backend.";
+}
 
 export default function Competitie() {
+  const [user, setUser] = useState(null);
+  const [opties, setOpties] = useState(null);
+  const [modus, setModus] = useState("");
   const [naam, setNaam] = useState("");
-  const [aantalTeams, setAantalTeams] = useState(2);
-  const [teams, setTeams] = useState([
-    { naam: "", resorttype: "" },
-    { naam: "", resorttype: "" },
-  ]);
-  const [rondes, setRondes] = useState([30, 30, 30, 30]);
-
-  // De spelbegeleider kiest Standaard of Custom op de Startprofiel-pagina.
-  const [modus] = useState(() =>
-    window.sessionStorage.getItem("resortStartmodus") === "custom"
-      ? "custom"
-      : "standaard"
-  );
-
+  const [teams, setTeams] = useState([]);
+  const [duren, setDuren] = useState([]);
+  const [competities, setCompetities] = useState([]);
+  const [actief, setActief] = useState(null);
+  const [actieveTeams, setActieveTeams] = useState([]);
+  const [rondes, setRondes] = useState([]);
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState("");
-  const [resultaat, setResultaat] = useState(null);
+  const [melding, setMelding] = useState("");
+  const { spelstatus, fout: statusFout } = useSpelstatus(actief?.id ?? null, !!actief);
+  const actueleRondes = spelstatus?.rondes ?? rondes;
+  const nu = spelstatus?.nu ?? Date.now();
 
-  function wijzigAantalTeams(waarde) {
-    const aantal = Number(waarde);
-    setAantalTeams(aantal);
-    setTeams((vorige) =>
-      Array.from({ length: aantal }, (_, index) =>
-        vorige[index] || { naam: "", resorttype: "" }
-      )
-    );
-    setResultaat(null);
-  }
-
-  function wijzigTeam(index, veld, waarde) {
-    setTeams((vorige) =>
-      vorige.map((team, nummer) =>
-        nummer === index ? { ...team, [veld]: waarde } : team
-      )
-    );
-    setResultaat(null);
-  }
-
-  function wijzigRonde(index, duur) {
-    setRondes((vorige) =>
-      vorige.map((waarde, nummer) =>
-        nummer === index ? Number(duur) : waarde
-      )
-    );
-    setResultaat(null);
-  }
-
-  async function leesAntwoord(antwoord) {
-    const tekst = await antwoord.text();
-    try {
-      return tekst ? JSON.parse(tekst) : null;
-    } catch {
-      return tekst;
+  // Controleer de rol en laad de actuele instellingen uit de backend.
+  useEffect(() => {
+    let gestopt = false;
+    async function laad() {
+      try {
+        const account = await getMe();
+        if (!account.roles.includes("Spelbegeleider")) {
+          if (!gestopt) setFout("Alleen de spelbegeleider heeft toegang.");
+          return;
+        }
+        const [instellingen, gekozenModus, lijst] = await Promise.all([
+          getCompetitieOpties(), getGekozenModus(), getCompetities(),
+        ]);
+        if (gestopt) return;
+        setUser(account);
+        setOpties(instellingen);
+        setModus(gekozenModus.modus);
+        setCompetities(lijst);
+        setTeams(instellingen.resortTypes.slice(0, 2));
+        setDuren(Array(instellingen.aantalRondes).fill(5));
+        // Bij terugkeer naar dit scherm de laatst aangemaakte competitie openen.
+        if (lijst.length > 0) await openCompetitie(lijst[lijst.length - 1]);
+      } catch (err) { if (!gestopt) setFout(foutTekst(err)); }
     }
+    laad();
+    return () => { gestopt = true; };
+  }, []);
+
+  function wijzigAantal(aantal) {
+    setTeams(vorige => {
+      const nieuw = vorige.slice(0, aantal);
+      while (nieuw.length < aantal) {
+        nieuw.push(opties.resortTypes.find(type => !nieuw.includes(type)));
+      }
+      return nieuw;
+    });
   }
 
-  function foutmelding(gegevens, standaardMelding) {
-    if (typeof gegevens === "string") return gegevens;
-    return gegevens?.title || standaardMelding;
+  async function openCompetitie(competitie) {
+    const [teamLijst, rondeLijst] = await Promise.all([getTeams(competitie.id), getRondes(competitie.id)]);
+    setActief(competitie);
+    setActieveTeams(teamLijst);
+    setRondes(rondeLijst);
   }
 
-  async function maakCompetitie(event) {
+  async function selecteerCompetitie(id) {
+    setBezig(true); setFout(""); setMelding("");
+    try { await openCompetitie(competities.find(c => c.id === Number(id))); }
+    catch (err) { setFout(foutTekst(err)); }
+    finally { setBezig(false); }
+  }
+
+  async function opslaan(event) {
     event.preventDefault();
-    setFout("");
-    setResultaat(null);
-
-    if (!naam.trim() || teams.some((team) => !team.naam.trim() || !team.resorttype)) {
-      setFout("Vul een competitienaam in en geef elk team een naam en een resorttype.");
-      return;
-    }
-
-    setBezig(true);
-
+    setBezig(true); setFout(""); setMelding("");
     try {
-      // De backend stelt eerst de startwaarden voor de gekozen modus in.
-      const modusAntwoord = await fetch("/api/startprofielen/modus", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ modus: modus === "custom" ? "Custom" : "Standaard" }),
+      const competitie = await maakCompetitie({
+        naam: naam.trim(), aantalTeams: teams.length,
+        teams: teams.map(resortType => ({ naam: TEAM_NAMEN[resortType], resortType })),
+        rondes: duren.map(duurMinuten => ({ duurMinuten })),
       });
-      const modusGegevens = await leesAntwoord(modusAntwoord);
-
-      if (!modusAntwoord.ok) {
-        setFout(foutmelding(modusGegevens, "De startprofielmodus kon niet worden opgeslagen."));
-        return;
-      }
-
-      const antwoord = await fetch("/api/competities", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          naam: naam.trim(),
-          aantalTeams,
-          teams: teams.map((team) => ({
-            naam: team.naam.trim(),
-            profiel: BACKEND_PROFIEL_CODE[team.resorttype],
-          })),
-          rondes: rondes.map((duurMinuten) => ({ duurMinuten })),
-        }),
-      });
-
-      const gegevens = await leesAntwoord(antwoord);
-      if (!antwoord.ok) {
-        setFout(foutmelding(gegevens, "De competitie kon niet worden aangemaakt."));
-        return;
-      }
-
-      setResultaat(gegevens);
-    } catch {
-      setFout("De backend is niet bereikbaar. Controleer of Gameflow.Api draait.");
-    } finally {
-      setBezig(false);
-    }
+      setCompetities(vorige => [...vorige, competitie]);
+      setMelding("Competitie aangemaakt. Start ronde 1 pas wanneer alle spelers klaar zijn.");
+      await openCompetitie(competitie);
+    } catch (err) { setFout(foutTekst(err)); }
+    finally { setBezig(false); }
   }
+
+  async function starten(nummer) {
+    setBezig(true); setFout(""); setMelding("");
+    try {
+      await startRonde(actief.id, nummer);
+      setRondes(await getRondes(actief.id));
+      setMelding(`Ronde ${nummer} is gestart.`);
+    } catch (err) { setFout(foutTekst(err)); }
+    finally { setBezig(false); }
+  }
+
+  if (!user || !opties) return (
+    <Layout menuItems={[]} gebruiker={{ naam: "", rol: "" }} kruimel={["Competitie"]}>
+      <div className="competitie-page"><h1>Competitie</h1><p role="status">{fout || "Gegevens laden..."}</p>{fout && <a href="/">Naar inloggen</a>}</div>
+    </Layout>
+  );
+
+  const volgende = actueleRondes.findIndex(ronde => !ronde.gestartOpUtc);
+  const magStarten = !!spelstatus && volgende >= 0 && (volgende === 0 || rondeStatus(actueleRondes[volgende - 1], nu) === "Afgelopen");
 
   return (
-    <Layout
-      menuItems={HOST_MENU}
-      gebruiker={{ naam: "Spelbegeleider", rol: "Host" }}
-      kruimel={["Host", "Competitie"]}
-    >
+    <Layout menuItems={HOST_MENU} gebruiker={{ naam: user.username, rol: "Spelbegeleider" }} kruimel={["Spelopzet", "Competitie"]}>
       <div className="competitie-page">
-        <div className="competitie-intro">
-          <h1>Competitie instellen</h1>
-          <p>Stel de teams en rondes in voordat het spel begint.</p>
-        </div>
-
-        <form onSubmit={maakCompetitie}>
-          <h2 className="competitie-sectie-kop">Ronde-instellingen</h2>
-          <div className="competitie-instellingen">
-            <div className="competitie-basis">
-              <label htmlFor="competitie-naam">Naam competitie</label>
-              <input
-                id="competitie-naam"
-                type="text"
-                value={naam}
-                onChange={(event) => { setNaam(event.target.value); setResultaat(null); }}
-                placeholder="Naam van de competitie"
-                maxLength={100}
-                required
-              />
-
-              <label htmlFor="competitie-aantal">Aantal teams</label>
-              <select
-                id="competitie-aantal"
-                value={aantalTeams}
-                onChange={(event) => wijzigAantalTeams(event.target.value)}
-              >
-                {[2, 3, 4].map((aantal) => (
-                  <option key={aantal} value={aantal}>{aantal}</option>
-                ))}
-              </select>
+        <header className="cp-kop"><span>✦ SPELOPZET ✦</span><h1>Competitie instellen</h1><p>Stel de deelnemende teams en rondes in voordat het spel begint.</p></header>
+        <form onSubmit={opslaan}>
+          <fieldset className="cp-kaart" disabled={bezig}>
+            <legend>Competitiegegevens</legend>
+            <div className="cp-basis">
+              <label>Naam competitie<input required maxLength={100} value={naam} onChange={e => setNaam(e.target.value)} placeholder="Naam van de competitie" /></label>
+              <label>Aantal teams<select value={teams.length} onChange={e => wijzigAantal(Number(e.target.value))}>{[2, 3, 4].map(n => <option key={n}>{n}</option>)}</select></label>
             </div>
-
-            <div className="competitie-rondes-wrap">
-              <p>Hoelang duurt elke ronde? Kies 15, 30 of 45 minuten.</p>
-              <div className="competitie-rondes">
-                {rondes.map((duur, index) => (
-                  <label className="competitie-ronde-kaart" key={index}>
-                    <span>Ronde {index + 1}</span>
-                    <select
-                      value={duur}
-                      onChange={(event) => wijzigRonde(index, event.target.value)}
-                      aria-label={`Duur van ronde ${index + 1}`}
-                    >
-                      {RONDE_DUREN.map((minuten) => (
-                        <option key={minuten} value={minuten}>{minuten} minuten</option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <h2 className="competitie-sectie-kop">Teams en startprofielen</h2>
-          <div className="competitie-modus">
-            <span>
-              Gekozen modus: <strong>{modus === "custom" ? "Custom" : "Standaard"}</strong>
-            </span>
-            <a href="/startprofiel">Wijzig via Startprofiel</a>
-          </div>
-
-          <div className="competitie-teamlijst">
-            <div className="competitie-team-koppen" aria-hidden="true">
-              <span>Team</span><span>Naam</span><span>Resorttype</span>
-            </div>
-            {teams.map((team, index) => (
-              <div className="competitie-team-rij" key={index}>
-                <strong>Team {index + 1}</strong>
-                <input
-                  type="text"
-                  placeholder={`Naam team ${index + 1}`}
-                  aria-label={`Naam team ${index + 1}`}
-                  value={team.naam}
-                  onChange={(event) => wijzigTeam(index, "naam", event.target.value)}
-                  required
-                />
-                <select
-                  aria-label={`Resorttype team ${index + 1}`}
-                  value={team.resorttype}
-                  onChange={(event) => wijzigTeam(index, "resorttype", event.target.value)}
-                  required
-                >
-                  <option value="">Kies resorttype</option>
-                  {RESORT_TYPES.map((type) => (
-                    <option key={type.waarde} value={type.waarde}>{type.label}</option>
-                  ))}
-                </select>
-              </div>
-            ))}
-          </div>
-
-          {fout && <p className="competitie-bericht competitie-fout" role="alert">{fout}</p>}
-          {resultaat && (
-            <p className="competitie-bericht competitie-succes" role="status">
-              Competitie "{resultaat.naam}" aangemaakt (ID: {resultaat.id}).
-              De rondes zijn nog niet gestart.
-            </p>
-          )}
-
-          <button className="competitie-aanmaken" type="submit" disabled={bezig}>
-            {bezig ? "Competitie aanmaken..." : "Competitie aanmaken"}
-          </button>
+            <div className="cp-modus"><span>Actief startprofiel: <strong>{modus === "custom" ? "Custom" : "Standaard"}</strong></span><a href="/startprofiel">Wijzig startprofiel</a></div>
+            <h2>Deelnemende teams</h2>
+            <div className="cp-grid">{teams.map((type, i) => <label key={i}>Team {i + 1}<select value={type} onChange={e => setTeams(vorige => vorige.map((t, j) => j === i ? e.target.value : t))}>{opties.resortTypes.map(t => <option key={t} value={t} disabled={t !== type && teams.includes(t)}>{TEAM_NAMEN[t]}</option>)}</select></label>)}</div>
+          </fieldset>
+          <fieldset className="cp-kaart" disabled={bezig}>
+            <legend>Ronde-instellingen</legend><p>Kies per ronde een speelduur.</p>
+            <div className="cp-grid">{duren.map((duur, i) => <label key={i}>Ronde {i + 1}<select value={duur} onChange={e => setDuren(vorige => vorige.map((d, j) => i === j ? Number(e.target.value) : d))}>{opties.rondeDuren.map(d => <option key={d} value={d}>{d} minuten</option>)}</select></label>)}</div>
+            <p>Totale speeltijd: <strong>{duren.reduce((a, b) => a + b, 0)} minuten</strong></p>
+          </fieldset>
+          <button className="cp-knop" disabled={bezig} type="submit">Competitie aanmaken</button>
         </form>
+        {competities.length > 0 && <section className="cp-kaart cp-beheer">
+          <h2>Competitie beheren</h2>
+          <label>Kies een competitie<select value={actief?.id ?? ""} disabled={bezig} onChange={e => selecteerCompetitie(e.target.value)}><option value="" disabled>Selecteer competitie</option>{competities.map(c => <option key={c.id} value={c.id}>{c.naam} (#{c.id})</option>)}</select></label>
+          {actief && <><p>Teams: {actieveTeams.map(t => t.naam).join(", ")}</p><p>Startprofiel: {actief.modus}</p><RondeTimer spelstatus={spelstatus} />{statusFout && <p role="alert">Spelstatus niet beschikbaar. Opnieuw verbinden…</p>}<div className="cp-grid">{actueleRondes.map((r, i) => <div className="cp-ronde" key={r.id}><strong>Ronde {r.nummer}</strong><span>{r.duurMinuten} minuten</span><span>{rondeStatus(r, nu)}</span>{i === volgende && <button className="cp-knop" disabled={bezig || !magStarten} onClick={() => starten(r.nummer)}>Start ronde {r.nummer}</button>}</div>)}</div></>}
+        </section>}
+        {melding && <p className="cp-melding" role="status">{melding}</p>}
+        {fout && <p className="cp-fout" role="alert">{fout}</p>}
       </div>
     </Layout>
   );
