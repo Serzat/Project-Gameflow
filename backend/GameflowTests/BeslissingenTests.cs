@@ -20,7 +20,7 @@ public class BeslissingenTests {
         MarketingBudget = 50m,
         MarketingFocus = "Alle Doelgroepen",
         AantalMedewerkers = aantalMedewerkers,
-        TypeInvestering = "Spa & Welness",
+        TypeInvestering = "Spa & Wellness",
         InvesteringKosten = 50m,
         DuurzaamheidMaatregel = "Zonnepanelen installeren",
         DuurzaamheidKosten = 50m,

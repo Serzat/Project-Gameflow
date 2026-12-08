@@ -9,3 +9,6 @@
 # Tijdelijke gebruikersbestanden
 *.user
 *.suo
+
+# IDE-instellingen (persoonlijk per ontwikkelaar)
+.idea/
