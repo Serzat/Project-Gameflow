@@ -20,6 +20,8 @@ public class LoginTests {
             {
                 o.User.RequireUniqueEmail = true;
                 o.Password.RequiredLength = 8;
+                o.Password.RequireDigit = false;
+                o.Password.RequireLowercase = false;
                 o.Password.RequireUppercase = false;
                 o.Password.RequireNonAlphanumeric = false;
             })
@@ -89,10 +91,13 @@ public class LoginTests {
         };
 
         //Act
-
-        await Signup(signup, userManager);
-
-
+        var getSignUp = await Signup(signup, userManager);
+        
         //Assert
+        var ok = Assert.IsType<Ok<AccountResponse>>(getSignUp, exactMatch: false);
+        Assert.NotNull(ok.Value);
+        Assert.Equal("TestUser", ok.Value.Username);
+        Assert.Equal("testuser@gmail.com", ok.Value.Email);
+
     }
 }
