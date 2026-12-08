@@ -147,23 +147,27 @@ namespace Gameflow.Api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("DuurzaamheidKosten")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<string>("DuurzaamheidMaatregel")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("InvesteringKosten")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<decimal>("Kamerprijs")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<int?>("Korting")
                         .HasColumnType("int");
 
                     b.Property<decimal>("MarketingBudget")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<string>("MarketingFocus")
                         .IsRequired()
@@ -591,7 +595,8 @@ namespace Gameflow.Api.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("HuidigBudget")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<string>("Locatie")
                         .IsRequired()
