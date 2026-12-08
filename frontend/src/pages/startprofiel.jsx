@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { logout } from "../api/auth";
 import { getGekozenModus, getStartprofielen, kiesModus } from "../api/startprofielen";
 import "./startprofiel.css";
 
@@ -218,6 +219,7 @@ function Startprofiel() {
   const [status, setStatus] = useState("laden"); // "laden", "klaar" of "fout"
   const [melding, setMelding] = useState(null); // { tekst, fout }
   const [bezig, setBezig] = useState(false);
+  const navigate = useNavigate();
 
   // Bij het openen: beide profielen en de gekozen modus ophalen
   useEffect(() => {
@@ -262,6 +264,18 @@ function Startprofiel() {
     }
   };
 
+  // Uitloggen: eerst de backend de cookie laten verwijderen, daarna naar het inlogscherm.
+  // preventDefault stopt de gewone link, anders laadt de browser "/" voordat logout klaar is.
+  const handleUitloggen = async (e) => {
+    e.preventDefault();
+    try {
+      await logout();
+    } catch {
+      // Al uitgelogd (bijv. 401)? Dan gewoon door naar het inlogscherm.
+    }
+    navigate("/", { replace: true });
+  };
+
   const huidigPad = window.location.pathname;
 
   return (
@@ -296,7 +310,7 @@ function Startprofiel() {
             <Icoon naam="settings" />
             <span>Settings</span>
           </a>
-          <a href="/" className="dash-link">
+          <a href="/" className="dash-link" onClick={handleUitloggen}>
             <Icoon naam="logout" />
             <span>Logout</span>
           </a>
