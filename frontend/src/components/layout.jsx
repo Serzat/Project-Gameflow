@@ -1,4 +1,3 @@
-
 import { Link, useLocation } from "react-router";
 import Icoon from "./icoon";
 import "./layout.css";
@@ -12,12 +11,15 @@ import { RondeTimer, useSpelstatusContext } from "./spelstatus";
 function Layout({ menuItems, gebruiker, kruimel = [], children }) {
   const huidigPad = useLocation().pathname;
   const spelstatus = useSpelstatusContext();
+  // De ranglijst en het woordspel staan altijd in het menu van de speler
+  const altijdZichtbaar = ["/ranglijst", "/woordspel"];
   const zichtbareItems = !spelstatus || spelstatus.isSpelbegeleider ? menuItems : menuItems.filter(item =>
-    spelstatus.status === "Actief"
-      ? ["/overzicht", "/beslissingen", "/extra-beslissingen", "/ranglijst"].includes(item.href)
-      : ["Afgelopen", "Voltooid"].includes(spelstatus.status)
-        ? ["/feedback", "/ranglijst"].includes(item.href)
-        : item.href === "/ranglijst");
+    altijdZichtbaar.includes(item.href) || (
+      spelstatus.status === "Actief"
+        ? ["/overzicht", "/beslissingen", "/extra-beslissingen"].includes(item.href)
+        : ["Afgelopen", "Voltooid"].includes(spelstatus.status)
+          ? ["/feedback", "/overzicht"].includes(item.href)
+          : false));
   const huidigeKruimel = spelstatus?.rondeNummer && kruimel.length > 1
     ? [`Ronde ${spelstatus.rondeNummer}`, ...kruimel.slice(1)] : kruimel;
 

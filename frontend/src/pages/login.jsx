@@ -47,33 +47,33 @@ function Login() {
           <div className="login-brand">
             <h1>RESORT<br />MANAGEMENT</h1>
             <span className="brand-subtitle">
-              YOUR PARADISE AWAITS
+              DE MANAGEMENTSIMULATIE
             </span>
           </div>
 
           <div className="login-welcome">
             <div className="retro-sun">☀</div>
-            <h2>Welcome Back!</h2>
-            <p>Ready for another day in paradise?</p>
+            <h2>Welkom terug, manager!</h2>
+            <p>Log in en ga verder met het spel van jouw team.</p>
           </div>
 
           <form onSubmit={handleLogin} className="login-form">
-            <label htmlFor="email">EMAIL ADDRESS</label>
+            <label htmlFor="email">E-MAILADRES</label>
             <input
               id="email"
               type="email"
-              placeholder="you@example.com"
+              placeholder="jij@voorbeeld.nl"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
 
-            <label htmlFor="password">PASSWORD</label>
+            <label htmlFor="password">WACHTWOORD</label>
             <div className="password-field">
               <input
                 id="password"
                 type={showPassword ? "text" : "password"}
-                placeholder="Enter your password"
+                placeholder="Vul je wachtwoord in"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -83,13 +83,9 @@ function Login() {
                 className="show-password"
                 onClick={() => setShowPassword(!showPassword)}
               >
-                {showPassword ? "Hide" : "Show"}
+                {showPassword ? "Verberg" : "Toon"}
               </button>
             </div>
-
-            <a href="/forgot-password" className="forgot-link">
-              Forgot password?
-            </a>
 
             {error && (
               <p className="login-error" role="alert">
@@ -98,19 +94,19 @@ function Login() {
             )}
 
             <button type="submit" className="login-button" disabled={loading}>
-              {loading ? "LOGGING IN..." : "LOG IN →"}
+              {loading ? "BEZIG MET INLOGGEN..." : "INLOGGEN →"}
             </button>
           </form>
 
           <p className="register-link">
-            New to paradise? <Link to="/register">Sign up</Link>
+            Nog geen account? <Link to="/register">Doe mee aan het spel</Link>
           </p>
         </div>
       </section>
 
       <section className="login-right">
         <div className="image-overlay">
-          <span>WELCOME TO PARADISE</span>
+          <span>BEHEER JE EIGEN RESORT</span>
         </div>
       </section>
     </div>

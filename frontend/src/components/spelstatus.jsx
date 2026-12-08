@@ -92,7 +92,7 @@ function SpelersScherm({ children, pad, search }) {
   // De ranglijst blijft op elk moment toegankelijk voor ingelogde gebruikers.
   if (spelstatus && !spelstatus.isSpelbegeleider && pad !== "/ranglijst") {
     if (spelstatus.status === "Actief" && !ACTIEVE_PAGINAS.includes(pad)) bestemming = "/overzicht";
-    if (["Afgelopen", "Voltooid"].includes(spelstatus.status)) {
+    if (["Afgelopen", "Voltooid"].includes(spelstatus.status) && pad !== "/overzicht") {
       if (pad !== "/feedback" || zoek.get("competitie") !== String(spelstatus.competitieId) ||
           zoek.get("team") !== String(spelstatus.teamId) || zoek.get("ronde") !== String(spelstatus.rondeNummer)) {
         bestemming = `/feedback?competitie=${spelstatus.competitieId}&team=${spelstatus.teamId}&ronde=${spelstatus.rondeNummer}`;
