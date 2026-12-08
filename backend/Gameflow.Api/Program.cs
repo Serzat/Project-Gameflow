@@ -81,7 +81,7 @@ app.UseAuthorization();
 app.MapGroup("/api/auth").MapIdentityApi<User>();
 
 // Eigen routes voor accounts
-app.MapAccounts();
+app.MapControllers();
 
 // Controllers voor het Resort Manager-spel
 app.MapControllers();
