@@ -24,6 +24,10 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
     public DbSet<Doel> Doelen => Set<Doel>();
     public DbSet<BehaaldDoel> BehaaldeDoelen => Set<BehaaldDoel>();
 
+    public DbSet<Competitie> Competities => Set<Competitie>();
+    public DbSet<Team> Teams => Set<Team>();
+    public DbSet<Ronde> Rondes => Set<Ronde>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Nodig voor de tabellen van Identity. Niet weghalen!
@@ -43,10 +47,48 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
         modelBuilder.Entity<Spelinstelling>().Property(s => s.KansGlobaal).HasPrecision(3, 2);
         modelBuilder.Entity<Spelinstelling>().Property(s => s.KansIndividueel).HasPrecision(3, 2);
 
+        // ===== Competities, teams en rondes =====
+
+        // Een team en een ronde horen bij één competitie
+        modelBuilder.Entity<Team>()
+            .HasOne<Competitie>()
+            .WithMany()
+            .HasForeignKey(t => t.CompetitieId);
+
+        modelBuilder.Entity<Ronde>()
+            .HasOne<Competitie>()
+            .WithMany()
+            .HasForeignKey(r => r.CompetitieId);
+
+        // Een startprofiel mag niet verdwijnen zolang een team het gebruikt
+        modelBuilder.Entity<Team>()
+            .HasOne(t => t.Startprofiel)
+            .WithMany()
+            .HasForeignKey(t => t.StartprofielId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Elk resorttype één keer per competitie, elk rondenummer één keer per competitie
+        modelBuilder.Entity<Team>()
+            .HasIndex(t => new { t.CompetitieId, t.ResortType })
+            .IsUnique();
+
+        modelBuilder.Entity<Ronde>()
+            .HasIndex(r => new { r.CompetitieId, r.Nummer })
+            .IsUnique();
+
+        // SQL Server bewaart bij datetime2 niet dat het UTC is. Bij het teruglezen zetten we
+        // dat er weer bij, anders mist de JSON de "Z" en rekent de browser in lokale tijd.
+        modelBuilder.Entity<Ronde>()
+            .Property(r => r.GestartOpUtc)
+            .HasConversion(
+                v => v,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
+
         // ===== Teamstanden per ronde =====
 
+        // Eén stand per team per ronde per competitie
         modelBuilder.Entity<TeamStand>()
-            .HasIndex(t => new { t.ResortType, t.RondeNummer })
+            .HasIndex(t => new { t.CompetitieId, t.ResortType, t.RondeNummer })
             .IsUnique();
 
         // ===== Beslissingen =====
@@ -82,9 +124,9 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
 
         // ===== Lotingen per ronde =====
 
-        // Per ronde maar één loting per doel ("alle" of een resorttype)
+        // Eén loting per ronde per doel ("alle" of een resorttype) per competitie
         modelBuilder.Entity<RondeTrekking>()
-            .HasIndex(r => new { r.RondeNummer, r.Doel })
+            .HasIndex(r => new { r.CompetitieId, r.RondeNummer, r.Doel })
             .IsUnique();
 
         // Wordt een event uit events.json gehaald? Dan blijft de loting bestaan, zonder event
@@ -105,9 +147,9 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
 
         // ===== Behaalde doelen =====
 
-        // Elk doel kan een team maar één keer halen
+        // Een doel kan per team per competitie één keer gehaald worden
         modelBuilder.Entity<BehaaldDoel>()
-            .HasIndex(b => new { b.ResortType, b.DoelId })
+            .HasIndex(b => new { b.CompetitieId, b.ResortType, b.DoelId })
             .IsUnique();
 
         // Wordt een doel uit doelen.json gehaald? Dan verdwijnt het "behaald" ook

@@ -13,19 +13,21 @@ public class BeslissingenService {
     }
 
     // De competitie waar het team nu in speelt (0 als er nog geen competitie is)
-    public int HuidigeCompetitieId(string resortType) {
-        return Spelronde.VindCompetitieVoorTeam(resortType)?.Id ?? 0;
+    public async Task<int> HuidigeCompetitieIdAsync(string resortType) {
+        var competitie = await Spelronde.VindCompetitieVoorTeamAsync(_context, resortType);
+        return competitie?.Id ?? 0;
     }
 
     // De competitie die de begeleider standaard ziet: de nieuwste (0 als er geen is)
-    public int NieuwsteCompetitieId() {
-        return SpelGegevens.Competities.OrderByDescending(c => c.Id).FirstOrDefault()?.Id ?? 0;
+    public async Task<int> NieuwsteCompetitieIdAsync() {
+        var competitie = await Spelronde.NieuwsteCompetitieAsync(_context);
+        return competitie?.Id ?? 0;
     }
 
     // De huidige ronde van een team. Zelfde regel als op het overzicht:
     // eerst de competitie, anders de laatste TeamStand, anders ronde 1.
     public async Task<int> HuidigeRondeAsync(string resortType) {
-        var ronde = Spelronde.HuidigeRondeVoorTeam(resortType);
+        var ronde = await Spelronde.HuidigeRondeVoorTeamAsync(_context, resortType);
         if (ronde.HasValue) {
             return ronde.Value;
         }
@@ -84,7 +86,10 @@ public class BeslissingenService {
             .Where(b => b.CompetitieId == competitieId && b.RondeNummer == ronde)
             .ToListAsync();
 
-        var competitieNaam = SpelGegevens.Competities.FirstOrDefault(c => c.Id == competitieId)?.Naam;
+        var competitieNaam = await _context.Competities
+            .Where(c => c.Id == competitieId)
+            .Select(c => c.Naam)
+            .FirstOrDefaultAsync();
 
         var teams = Spelopties.ResortTypes
             .Select(type => {

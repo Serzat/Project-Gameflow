@@ -7,3 +7,4 @@ export const maakCompetitie = (body) => apiRequest("/competities", { method: "PO
 export const getRondes = (id) => apiRequest(`/competities/${id}/rondes`);
 export const getTeams = (id) => apiRequest(`/competities/${id}/teams`);
 export const startRonde = (id, nummer) => apiRequest(`/competities/${id}/rondes/${nummer}/start`, { method: "POST" });
+export const sluitCompetitieAf = (id) => apiRequest(`/competities/${id}/afsluiten`, { method: "POST" });

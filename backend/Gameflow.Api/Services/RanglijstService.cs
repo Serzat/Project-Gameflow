@@ -11,10 +11,13 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
     {
         // De speler ziet zijn eigen competitie; de begeleider ziet de nieuwste competitie.
         var competitie = eigenResort is null
-            ? SpelGegevens.Competities.OrderByDescending(c => c.Id).FirstOrDefault()
-            : Spelronde.VindCompetitieVoorTeam(eigenResort);
-        var deelnemers = competitie is null ? null : SpelGegevens.Teams
-            .Where(t => t.CompetitieId == competitie.Id).ToList();
+            ? await Spelronde.NieuwsteCompetitieAsync(db, ct)
+            : await Spelronde.VindCompetitieVoorTeamAsync(db, eigenResort, ct);
+        var deelnemers = competitie is null ? null : await db.Teams
+            .AsNoTracking()
+            .Include(t => t.Startprofiel)
+            .Where(t => t.CompetitieId == competitie.Id)
+            .ToListAsync(ct);
         var resortTypes = deelnemers is null ? Spelopties.ResortTypes : deelnemers.Select(t => t.ResortType).ToArray();
 
         // Alle standen van de deelnemende teams, oudste ronde eerst

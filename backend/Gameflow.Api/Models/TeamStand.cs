@@ -4,6 +4,9 @@ public class TeamStand
 {
     public int Id { get; set; }
 
+    // De competitie waarin dit gebeurde (0 = er liep nog geen competitie, net als bij Beslissingen)
+    public int CompetitieId { get; set; }
+
     public required string ResortType { get; set; }   // "beach", "winter", "cruise" of "city"
 
     public int RondeNummer { get; set; }
