@@ -86,8 +86,9 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
 
         // ===== Teamstanden per ronde =====
 
+        // Eén stand per team per ronde per competitie
         modelBuilder.Entity<TeamStand>()
-            .HasIndex(t => new { t.ResortType, t.RondeNummer })
+            .HasIndex(t => new { t.CompetitieId, t.ResortType, t.RondeNummer })
             .IsUnique();
 
         // ===== Beslissingen =====
@@ -123,9 +124,9 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
 
         // ===== Lotingen per ronde =====
 
-        // Per ronde maar één loting per doel ("alle" of een resorttype)
+        // Eén loting per ronde per doel ("alle" of een resorttype) per competitie
         modelBuilder.Entity<RondeTrekking>()
-            .HasIndex(r => new { r.RondeNummer, r.Doel })
+            .HasIndex(r => new { r.CompetitieId, r.RondeNummer, r.Doel })
             .IsUnique();
 
         // Wordt een event uit events.json gehaald? Dan blijft de loting bestaan, zonder event
@@ -146,9 +147,9 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
 
         // ===== Behaalde doelen =====
 
-        // Elk doel kan een team maar één keer halen
+        // Een doel kan per team per competitie één keer gehaald worden
         modelBuilder.Entity<BehaaldDoel>()
-            .HasIndex(b => new { b.ResortType, b.DoelId })
+            .HasIndex(b => new { b.CompetitieId, b.ResortType, b.DoelId })
             .IsUnique();
 
         // Wordt een doel uit doelen.json gehaald? Dan verdwijnt het "behaald" ook
