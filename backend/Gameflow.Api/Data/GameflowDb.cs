@@ -46,7 +46,7 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
         // ===== Teamstanden per ronde =====
 
         modelBuilder.Entity<TeamStand>()
-            .HasIndex(t => new { t.ResortType, t.RondeNummer })
+            .HasIndex(t => new { t.CompetitieId, t.ResortType, t.RondeNummer })
             .IsUnique();
 
         // ===== Beslissingen =====
@@ -59,6 +59,11 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
         modelBuilder.Entity<TeamStand>().Property(t => t.Budget).HasPrecision(12, 2);
         modelBuilder.Entity<TeamStand>().Property(t => t.Kamerprijs).HasPrecision(10, 2);
         modelBuilder.Entity<TeamStand>().Property(t => t.Winst).HasPrecision(12, 2);
+
+        modelBuilder.Entity<TeamStand>().Property(t => t.Marktaandeel).HasPrecision(5, 2);
+        modelBuilder.Entity<TeamStand>().Property(t => t.Omzet).HasPrecision(12, 2);
+        modelBuilder.Entity<TeamStand>().Property(t => t.Kosten).HasPrecision(12, 2);
+        modelBuilder.Entity<TeamStand>().Property(t => t.Rondescore).HasPrecision(5, 1);
 
         // ===== Events en hun effecten =====
 
@@ -84,7 +89,7 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
 
         // Per ronde maar één loting per doel ("alle" of een resorttype)
         modelBuilder.Entity<RondeTrekking>()
-            .HasIndex(r => new { r.RondeNummer, r.Doel })
+            .HasIndex(r => new { r.CompetitieId, r.RondeNummer, r.Doel })
             .IsUnique();
 
         // Wordt een event uit events.json gehaald? Dan blijft de loting bestaan, zonder event
@@ -107,7 +112,7 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
 
         // Elk doel kan een team maar één keer halen
         modelBuilder.Entity<BehaaldDoel>()
-            .HasIndex(b => new { b.ResortType, b.DoelId })
+            .HasIndex(b => new { b.CompetitieId, b.ResortType, b.DoelId })
             .IsUnique();
 
         // Wordt een doel uit doelen.json gehaald? Dan verdwijnt het "behaald" ook

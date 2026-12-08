@@ -52,7 +52,8 @@ export function useSpelstatus(competitieId = null, ingeschakeld = true) {
     ? Math.max(0, Math.ceil((Date.parse(data.eindtijdUtc) - nu) / 1000)) : 0;
   let status = data.status;
   if (status === "Actief" && seconden === 0) {
-    status = data.rondeNummer === data.totaalRondes ? "Voltooid" : "Afgelopen";
+    // Wacht op de backend: resultaten moeten eerst worden opgeslagen.
+    status = "Actief";
   }
   return { spelstatus: { ...data, status, seconden, nu }, fout: null };
 }

@@ -9,69 +9,30 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
 {
     public async Task<RanglijstResponse> GetRanglijstAsync(string? eigenResort, CancellationToken ct)
     {
-        // De speler ziet zijn eigen competitie; de begeleider ziet de nieuwste competitie.
-        var competitie = eigenResort is null
-            ? SpelGegevens.Competities.OrderByDescending(c => c.Id).FirstOrDefault()
+        var competitie = eigenResort is null ? SpelGegevens.Competities.OrderByDescending(c => c.Id).FirstOrDefault()
             : Spelronde.VindCompetitieVoorTeam(eigenResort);
-        var deelnemers = competitie is null ? null : SpelGegevens.Teams
-            .Where(t => t.CompetitieId == competitie.Id).ToList();
-        var resortTypes = deelnemers is null ? Spelopties.ResortTypes : deelnemers.Select(t => t.ResortType).ToArray();
-
-        // Alle standen van de deelnemende teams, oudste ronde eerst
-        var standen = await db.TeamStanden
-            .AsNoTracking()
-            .Where(t => resortTypes.Contains(t.ResortType))
-            .OrderBy(t => t.RondeNummer)
-            .ToListAsync(ct);
-
-        // De huidige ronde is de hoogste ronde die al berekend is
-        int ronde = standen.Count == 0 ? 1 : standen.Max(t => t.RondeNummer);
-
+        if (competitie is null) return new RanglijstResponse(0, Spelopties.AantalRondes, []);
+        var deelnemers = SpelGegevens.Teams.Where(t => t.CompetitieId == competitie.Id).ToList();
+        var standen = await db.TeamStanden.AsNoTracking().Where(t => t.CompetitieId == competitie.Id).OrderBy(t => t.RondeNummer).ToListAsync(ct);
+        int ronde = standen.Count == 0 ? 0 : standen.Max(t => t.RondeNummer);
+        var doelen = await db.Doelen.AsNoTracking().Where(d => d.Modus == competitie.Modus).ToListAsync(ct);
+        var behaald = await db.BehaaldeDoelen.AsNoTracking().Where(b => b.CompetitieId == competitie.Id).ToListAsync(ct);
         var teams = new List<RanglijstTeam>();
-
-        foreach (var type in resortTypes)
+        foreach (var team in deelnemers)
         {
-            var deelnemer = deelnemers?.FirstOrDefault(t => t.ResortType == type);
-            var profiel = deelnemer?.Startwaarden ?? await startprofielService.GetProfielAsync(type, ct);
-            var eigenStanden = standen.Where(t => t.ResortType == type).ToList();
-
-            // Cijfers van nu: de laatste stand, of de startwaarden als er nog niets is gespeeld
-            var standNu = eigenStanden.LastOrDefault();
-            var nu = standNu is not null ? Cijfers.Van(standNu)
-                   : profiel is not null ? Cijfers.Van(profiel)
-                   : new Cijfers(0, 0, 0);
-
-            // Cijfers van de vorige ronde, voor de trend
-            var standVorige = standNu is null ? null : eigenStanden.LastOrDefault(t => t.RondeNummer < standNu.RondeNummer);
-            var vorige = standVorige is not null ? Cijfers.Van(standVorige)
-                       : standNu is not null && profiel is not null ? Cijfers.Van(profiel)
-                       : nu;
-
-            teams.Add(new RanglijstTeam(
-                Naam: deelnemer?.Naam ?? (char.ToUpper(type[0]) + type[1..] + " Resort"),
-                Score: nu.Score,
-                Bezetting: nu.Bezetting,
-                Gast: nu.Gast,
-                Duurzaam: nu.Duurzaam,
-                Trend: nu.Score - vorige.Score,
-                Eigen: type == eigenResort));
+            var p = team.Startwaarden ?? await startprofielService.GetProfielAsync(team.ResortType, ct);
+            if (p is null) continue;
+            var eigen = standen.Where(t => t.ResortType == team.ResortType).ToList();
+            var nu = eigen.LastOrDefault() ?? SimulatieBerekening.Start(p, competitie.Id);
+            var ids = doelen.Where(d => d.ResortType == (competitie.Modus == "standaard" ? "alle" : team.ResortType)).Select(d => d.Id).ToHashSet();
+            int Aantal(int r) => behaald.Count(b => b.ResortType == team.ResortType && ids.Contains(b.DoelId) && b.RondeNummer <= r);
+            decimal Gemiddelde(int r) => eigen.Where(t => t.RondeNummer <= r).Select(t => t.Rondescore).DefaultIfEmpty(0).Average();
+            decimal Score(int r) => ScoreBerekening.Totaal(Gemiddelde(r), Aantal(r), ids.Count);
+            teams.Add(new RanglijstTeam(team.Naam, Score(ronde), nu.Bezettingsgraad, nu.Gasttevredenheid, nu.Duurzaamheidsscore,
+                Score(ronde) - Score(ronde - 1), team.ResortType == eigenResort, Aantal(ronde), ids.Count,
+                Math.Round(Gemiddelde(ronde), 1), team.ResortType));
         }
-
-        // Hoogste score bovenaan
-        var gesorteerd = teams.OrderByDescending(t => t.Score).ToList();
-
-        return new RanglijstResponse(ronde, Spelopties.AantalRondes, gesorteerd);
-    }
-
-    // De drie KPI's waar de score uit bestaat
-    private record Cijfers(int Bezetting, int Gast, int Duurzaam)
-    {
-        public int Score => ScoreBerekening.Bereken(Bezetting, Gast, Duurzaam);
-
-        public static Cijfers Van(TeamStand t) =>
-            new(t.Bezettingsgraad, t.Gasttevredenheid, t.Duurzaamheidsscore);
-
-        public static Cijfers Van(StartprofielResponse p) =>
-            new(p.Bezettingsgraad, p.Gasttevredenheid, p.Duurzaamheidsscore);
+        return new RanglijstResponse(ronde, Spelopties.AantalRondes, teams.OrderByDescending(t => t.Score)
+            .ThenByDescending(t => t.BehaaldeDoelen).ThenByDescending(t => t.GemiddeldeKpi).ThenBy(t => t.Naam).ToList());
     }
 }

@@ -106,6 +106,9 @@ namespace Gameflow.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CompetitieId")
+                        .HasColumnType("int");
+
                     b.Property<int>("DoelId")
                         .HasColumnType("int");
 
@@ -120,7 +123,7 @@ namespace Gameflow.Api.Migrations
 
                     b.HasIndex("DoelId");
 
-                    b.HasIndex("ResortType", "DoelId")
+                    b.HasIndex("CompetitieId", "ResortType", "DoelId")
                         .IsUnique();
 
                     b.ToTable("BehaaldeDoelen");
@@ -302,6 +305,9 @@ namespace Gameflow.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CompetitieId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Doel")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -316,7 +322,7 @@ namespace Gameflow.Api.Migrations
 
                     b.HasIndex("SpelEventId");
 
-                    b.HasIndex("RondeNummer", "Doel")
+                    b.HasIndex("CompetitieId", "RondeNummer", "Doel")
                         .IsUnique();
 
                     b.ToTable("RondeTrekkingen");
@@ -442,6 +448,9 @@ namespace Gameflow.Api.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<int>("CompetitieId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Duurzaamheidsscore")
                         .HasColumnType("int");
 
@@ -452,8 +461,17 @@ namespace Gameflow.Api.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
-                    b.Property<int>("Marktaandeel")
-                        .HasColumnType("int");
+                    b.Property<decimal>("Kosten")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("Marktaandeel")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("Omzet")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<int>("Personeelstevredenheid")
                         .HasColumnType("int");
@@ -465,13 +483,17 @@ namespace Gameflow.Api.Migrations
                     b.Property<int>("RondeNummer")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("Rondescore")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("decimal(5,1)");
+
                     b.Property<decimal>("Winst")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ResortType", "RondeNummer")
+                    b.HasIndex("CompetitieId", "ResortType", "RondeNummer")
                         .IsUnique();
 
                     b.ToTable("TeamStanden");

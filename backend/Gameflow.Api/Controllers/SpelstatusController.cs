@@ -1,6 +1,7 @@
 using Gameflow.Api.Accounts;
 using Gameflow.Api.Data;
 using Gameflow.Api.Models;
+using Gameflow.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -10,11 +11,12 @@ namespace Gameflow.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/spelstatus")]
-public class SpelstatusController(UserManager<User> userManager) : ControllerBase
+public class SpelstatusController(UserManager<User> userManager, SimulatieService simulatie) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetSpelstatus([FromQuery] int? competitieId)
+    public async Task<IActionResult> GetSpelstatus([FromQuery] int? competitieId, CancellationToken ct)
     {
+        using var slot = await RondeSlot.NeemAsync(ct);
         var gebruiker = await userManager.GetUserAsync(User);
         if (gebruiker is null) return Unauthorized();
 
@@ -25,7 +27,7 @@ public class SpelstatusController(UserManager<User> userManager) : ControllerBas
         if (isSpelbegeleider)
         {
             // De begeleider kan de status van de geselecteerde competitie opvragen.
-            competitie = SpelGegevens.Competities.FirstOrDefault(c => c.Id == competitieId);
+            competitie = competitieId.HasValue ? SpelGegevens.Competities.FirstOrDefault(c => c.Id == competitieId) : SpelGegevens.Competities.OrderByDescending(c => c.Id).FirstOrDefault();
             if (competitieId.HasValue && competitie is null) return NotFound();
         }
         else
@@ -54,7 +56,11 @@ public class SpelstatusController(UserManager<User> userManager) : ControllerBas
         if (ronde is not null && eindtijd.HasValue)
         {
             if (nu < eindtijd.Value) status = "Actief";
-            else status = ronde.Nummer == rondes.Count ? "Voltooid" : "Afgelopen";
+            else
+            {
+                await simulatie.VerwerkAfgelopenRondesAsync(competitie.Id, ct);
+                status = ronde.Nummer == rondes.Count ? "Voltooid" : "Afgelopen";
+            }
         }
 
         return Ok(new

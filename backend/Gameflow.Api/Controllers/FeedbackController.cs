@@ -1,6 +1,8 @@
 using Gameflow.Api.Accounts;
 using Gameflow.Api.Dtos;
 using Gameflow.Api.Services;
+using Gameflow.Api.Models;
+using Gameflow.Api.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +12,7 @@ namespace Gameflow.Api.Controllers;
 [ApiController]
 [Route("api/feedback")]
 [Authorize]
-public class FeedbackController(IFeedbackService feedbackService, UserManager<User> userManager) : ControllerBase
+public class FeedbackController(IFeedbackService feedbackService, UserManager<User> userManager, SimulatieService simulatie) : ControllerBase
 {
     // GET /api/feedback: feedback over de laatste ronde van het team van de ingelogde speler
     [HttpGet]
@@ -27,6 +29,9 @@ public class FeedbackController(IFeedbackService feedbackService, UserManager<Us
             return BadRequest("Je hoort nog niet bij een team.");
         }
 
+        using var slot = await RondeSlot.NeemAsync(ct);
+        var competitie = Spelronde.VindCompetitieVoorTeam(gebruiker.Team);
+        if (competitie is not null) await simulatie.VerwerkAfgelopenRondesAsync(competitie.Id, ct);
         var feedback = await feedbackService.GetFeedbackAsync(gebruiker.Team, ct);
         if (feedback is null)
         {

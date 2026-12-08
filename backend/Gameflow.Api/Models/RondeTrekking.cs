@@ -5,6 +5,9 @@ public class RondeTrekking
 {
     public int Id { get; set; }
 
+    // NIEUW: resultaten horen bij één competitie.
+    public int CompetitieId { get; set; }
+
     public int RondeNummer { get; set; }
 
     // "alle" voor de globale loting, of een resorttype voor de loting van één team

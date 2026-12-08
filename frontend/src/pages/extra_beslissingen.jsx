@@ -145,9 +145,9 @@ export default function ExtraBeslissingen() {
                             <label>Keuze</label><br />
                             <select value={personeelTraining} onChange={(e) => setPersoneelTraining(e.target.value)}>
                                 <option value="Geen">Geen</option>
-                                <option value="Basis">Basis</option>
-                                <option value="Gemiddeld">Gemiddeld</option>
-                                <option value="Hoog">Hoog</option>
+                                <option value="Basis">Basis (€ 50)</option>
+                                <option value="Gemiddeld">Gemiddeld (€ 100)</option>
+                                <option value="Hoog">Hoog (€ 200)</option>
                             </select>
                         </div>
                     </div>
@@ -172,7 +172,7 @@ export default function ExtraBeslissingen() {
                 </div>
 
                 <div className="info-card-extra-beslissingen-container">
-                    <h3>Deze extra beslissingen zijn optioneel.</h3>
+                    <h3>Deze extra beslissingen zijn optioneel. Marketingkanalen werken alleen met een marketingbudget. Instagram past bij jong volwassenen, Facebook bij ouderen of gezinnen, X bij particulieren en Threads bij studenten.</h3>
                     <p>Ze kunnen invloed hebben op bezettingsgraad, gasttevredenheid, personeelsresultaten en winst.</p>
                 </div>
 

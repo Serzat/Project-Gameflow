@@ -11,11 +11,11 @@ public class DoelService(GameflowDb db) : IDoelService
         string resortType,
         int huidigeRonde,
         IReadOnlyDictionary<string, decimal> huidigeWaarden,
-        CancellationToken ct)
+        CancellationToken ct, int competitieId = 0, bool verwerken = false)
     {
         // 1. Welke doelen gelden? Standaard: dezelfde voor iedereen ("alle"), custom: per resorttype
         var instelling = await db.Spelinstellingen.AsNoTracking().FirstAsync(ct);
-        var modus = instelling.GekozenModus;
+        var modus = SpelGegevens.Competities.FirstOrDefault(c => c.Id == competitieId)?.Modus ?? instelling.GekozenModus;
         var doelType = modus == "standaard" ? "alle" : resortType;
 
         var alleDoelen = await db.Doelen
@@ -34,7 +34,7 @@ public class DoelService(GameflowDb db) : IDoelService
         // 2. Welke doelen heeft dit team al eerder gehaald? (DoelId -> ronde)
         var behaald = await db.BehaaldeDoelen
             .AsNoTracking()
-            .Where(b => b.ResortType == resortType)
+            .Where(b => b.CompetitieId == competitieId && b.ResortType == resortType)
             .ToDictionaryAsync(b => b.DoelId, b => b.RondeNummer, ct);
 
         // 3. Level voor level kijken: zijn alle doelen gehaald, dan door naar het volgende level
@@ -57,11 +57,12 @@ public class DoelService(GameflowDb db) : IDoelService
                 }
 
                 var waarde = huidigeWaarden.GetValueOrDefault(doel.Kpi);
-                if (waarde >= doel.Doelwaarde)
+                if (verwerken && waarde >= doel.Doelwaarde)
                 {
                     behaald[doel.Id] = huidigeRonde;
                     nieuwBehaald.Add(new BehaaldDoel
                     {
+                        CompetitieId = competitieId,
                         ResortType = resortType,
                         DoelId = doel.Id,
                         RondeNummer = huidigeRonde
@@ -84,15 +85,7 @@ public class DoelService(GameflowDb db) : IDoelService
         if (nieuwBehaald.Count > 0)
         {
             db.BehaaldeDoelen.AddRange(nieuwBehaald);
-            try
-            {
-                await db.SaveChangesAsync(ct);
-            }
-            catch (DbUpdateException)
-            {
-                // Tegelijk opgeslagen door een ander verzoek (unieke index): niet erg
-                db.ChangeTracker.Clear();
-            }
+            await db.SaveChangesAsync(ct);
         }
 
         // 5. De doelen van het huidige level teruggeven

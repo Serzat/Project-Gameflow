@@ -4,6 +4,7 @@ using Gameflow.Api.Accounts;
 using Gameflow.Api.Models;
 using Gameflow.Api.Data;
 using Gameflow.Api.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Gameflow.Api.Controllers
 {
@@ -12,10 +13,14 @@ namespace Gameflow.Api.Controllers
     public class CompetitiesController : ControllerBase
     {
         private readonly IStartprofielService _startprofielService;
+        private readonly GameflowDb _db;
+        private readonly SimulatieService _simulatie;
 
-        public CompetitiesController(IStartprofielService startprofielService)
+        public CompetitiesController(IStartprofielService startprofielService, GameflowDb db, SimulatieService simulatie)
         {
             _startprofielService = startprofielService;
+            _db = db;
+            _simulatie = simulatie;
         }
 
         // Instellingen die de frontend gebruikt.
@@ -39,6 +44,7 @@ namespace Gameflow.Api.Controllers
         public async Task<IActionResult> MaakCompetitie(
             [FromBody] CompetitieAanmakenVerzoek verzoek, CancellationToken ct)
         {
+            using var slot = await RondeSlot.NeemAsync(ct);
             // Check the request
             if (verzoek == null)
             {
@@ -119,9 +125,13 @@ namespace Gameflow.Api.Controllers
             }
 
             // Generate a new competition ID
-            int competitieId = SpelGegevens.Competities.Count == 0
-                ? 1
-                : SpelGegevens.Competities.Max(c => c.Id) + 1;
+            int competitieId = new[] {
+                SpelGegevens.Competities.Select(c => c.Id).DefaultIfEmpty(0).Max(),
+                await _db.beslissingen.Select(b => (int?)b.CompetitieId).MaxAsync(ct) ?? 0,
+                await _db.TeamStanden.Select(t => (int?)t.CompetitieId).MaxAsync(ct) ?? 0,
+                await _db.RondeTrekkingen.Select(t => (int?)t.CompetitieId).MaxAsync(ct) ?? 0,
+                await _db.BehaaldeDoelen.Select(t => (int?)t.CompetitieId).MaxAsync(ct) ?? 0
+            }.Max() + 1;
 
             // Create the competition with the selected mode
             var competitie = new Competitie
@@ -206,9 +216,10 @@ namespace Gameflow.Api.Controllers
         // Start a round manually
         [HttpPost("{competitieId}/rondes/{nummer}/start")]
         [Authorize(Roles = Roles.Spelbegeleider)]
-        public IActionResult StartRonde(
-            int competitieId, int nummer)
+        public async Task<IActionResult> StartRonde(
+            int competitieId, int nummer, CancellationToken ct)
         {
+            using var slot = await RondeSlot.NeemAsync(ct);
             // Find the competition
             var competitie = SpelGegevens.Competities
                 .FirstOrDefault(c => c.Id == competitieId);
@@ -280,6 +291,9 @@ namespace Gameflow.Api.Controllers
                 }
             }
 
+            // NIEUW: verwerk vorige resultaten voordat de nieuwe ronde start.
+            await _simulatie.VerwerkAfgelopenRondesAsync(competitieId, ct);
+
             // Save the start time in UTC
             ronde.GestartOpUtc = DateTime.UtcNow;
             competitie.IsGestart = true;
@@ -294,8 +308,8 @@ namespace Gameflow.Api.Controllers
 
         // Get the status of a round
         [HttpGet("{competitieId}/rondes/{nummer}/status")]
-        public IActionResult GetRondeStatus(
-            int competitieId, int nummer)
+        public async Task<IActionResult> GetRondeStatus(
+            int competitieId, int nummer, CancellationToken ct)
         {
             // Find the selected round
             var ronde = SpelGegevens.Rondes
@@ -328,6 +342,8 @@ namespace Gameflow.Api.Controllers
             // Automatically consider the round finished
             if (DateTime.UtcNow >= eindtijd)
             {
+                using var slot = await RondeSlot.NeemAsync(ct);
+                await _simulatie.VerwerkAfgelopenRondesAsync(competitieId, ct);
                 status = "Afgelopen";
             }
 

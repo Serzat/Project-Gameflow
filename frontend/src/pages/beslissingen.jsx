@@ -6,6 +6,9 @@ import TeamStats from '../components/teamstats';
 import { RESORT_NAMEN } from '../components/resorts';
 import { getOverzicht } from '../api/overzicht';
 import { slaBeslissingenOp } from '../api/beslissingen';
+// NIEUW: vaste prijzen; de backend valideert en berekent de werkelijke kosten.
+const INVESTERINGEN = { Geen: 0, Bar: 300, Gym: 400, "Spa & Wellness": 800, Casino: 1000 };
+const MAATREGELEN = { Geen: 0, "Slimme aansturing en verlichting": 150, "Ventilatie en waterbesparing": 250, Isolatie: 400, "Zonnepanelen installeren": 600 };
 const TEAM_MENU = [
   { label: "Overzicht", href: "/overzicht", icoon: "overzicht" },
   { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
@@ -18,14 +21,12 @@ const TEAM_MENU = [
 export default function Beslissingen() {
 
     const [opslaanTekst, setOpslaanTekst] = useState("► Beslissingen opslaan");
-    const [kamerprijs, setKamerprijs] = useState("40");
-    const [marketingBudget, setMarketingBudget] = useState("5000");
+    const [kamerprijs, setKamerprijs] = useState("");
+    const [marketingBudget, setMarketingBudget] = useState("0");
     const [marketingFocus, setMarketingFocus] = useState("Alle doelgroepen");
-    const [aantalMedewerkers, setAantalMedewerkers] = useState("10");
-    const [typeInvestering, setTypeInvestering] = useState("Spa & Welness");
-    const [investeringKosten, setInvesteringKosten] = useState("100000");
-    const [duurzaamheidMaatregel, setDuurzaamheidMaatregel] = useState("Zonnepanelen installeren");
-    const [duurzaamheidKosten, setDuurzaamheidKosten] = useState("150000");
+    const [aantalMedewerkers, setAantalMedewerkers] = useState("2");
+    const [typeInvestering, setTypeInvestering] = useState("Geen");
+    const [duurzaamheidMaatregel, setDuurzaamheidMaatregel] = useState("Geen");
     const [onderhoudsNiveau, setOnderhoudsNiveau] = useState("Minimaal");
 
     const navigate = useNavigate();
@@ -38,23 +39,28 @@ export default function Beslissingen() {
     useEffect(() => {
         const controller = new AbortController();
         getOverzicht(controller.signal)
-            .then(setOverzicht)
+            .then((data) => {
+                setOverzicht(data);
+                setKamerprijs(String(data.kpis.find(k => k.key === "kamerprijs")?.waarde ?? data.team.startprijs));
+                setAantalMedewerkers(String(data.team.aantalMedewerkers));
+            })
             .catch((err) => {
                 if (err.name !== "AbortError") setLaadFout(err.message);
             });
         return () => controller.abort();
     }, []);
 
+    const startprijs = overzicht?.team.startprijs ?? 45;
+    const prijzen = [-5, 0, 5, 10].map(verschil => startprijs + verschil);
+
     const handleReset = (e) => {
         e.preventDefault();
-        setKamerprijs("40");
-        setMarketingBudget("5000");
+        setKamerprijs(String(overzicht?.team.startprijs ?? 45));
+        setMarketingBudget("0");
         setMarketingFocus("Alle doelgroepen");
-        setAantalMedewerkers("10");
-        setTypeInvestering("Spa & Welness");
-        setInvesteringKosten("100000");
-        setDuurzaamheidMaatregel("Zonnepanelen installeren");
-        setDuurzaamheidKosten("150000");
+        setAantalMedewerkers(String(overzicht?.team.aantalMedewerkers ?? 2));
+        setTypeInvestering("Geen");
+        setDuurzaamheidMaatregel("Geen");
         setOnderhoudsNiveau("Minimaal");
     };
 
@@ -67,9 +73,9 @@ export default function Beslissingen() {
             marketingFocus: marketingFocus,
             aantalMedewerkers: parseInt(aantalMedewerkers) || 0,
             typeInvestering: typeInvestering,
-            investeringKosten: parseFloat(investeringKosten) || 0,
+            investeringKosten: INVESTERINGEN[typeInvestering],
             duurzaamheidMaatregel: duurzaamheidMaatregel,
-            duurzaamheidKosten: parseFloat(duurzaamheidKosten) || 0,
+            duurzaamheidKosten: MAATREGELEN[duurzaamheidMaatregel],
             onderhoudsNiveau: onderhoudsNiveau
         };
 
@@ -107,7 +113,7 @@ export default function Beslissingen() {
                     </div>
                     <div className="ronde-card">
                         <h2>Ronde {overzicht ? `${overzicht.ronde.huidig}/${overzicht.ronde.totaal}` : "-"}</h2>
-                        <p>Deadline: nog niet ingesteld</p>
+                        <p>Beslissingen kunnen alleen tijdens de actieve ronde worden opgeslagen.</p>
                     </div>
                 </div>
 
@@ -124,9 +130,7 @@ export default function Beslissingen() {
                         <div>
                             <label>Prijs per nacht (€)</label><br />
                             <select value={kamerprijs} onChange={(e) => setKamerprijs(e.target.value)}>
-                                <option value="40">40</option>
-                                <option value="80">80</option>
-                                <option value="120">120</option>
+                                {prijzen.map(prijs => <option key={prijs} value={prijs}>€ {prijs}</option>)}
                             </select>
                         </div>
                     </div>
@@ -141,10 +145,7 @@ export default function Beslissingen() {
                             <div>
                                 <label>Marketingbudget (€)</label><br />
                                 <select value={marketingBudget} onChange={(e) => setMarketingBudget(e.target.value)}>
-                                    <option value="5000">5000</option>
-                                    <option value="10000">10000</option>
-                                    <option value="15000">15000</option>
-                                    <option value="20000">20000</option>
+                                    {[0, 100, 200, 300].map(budget => <option key={budget} value={budget}>€ {budget}</option>)}
                                 </select>
                             </div>
                             <div>
@@ -166,11 +167,9 @@ export default function Beslissingen() {
                         </div><br />
                         <div>
                             <label>Aantal medewerkers.</label><br />
-                            <input
-                                type="text"
-                                value={aantalMedewerkers}
-                                onChange={(e) => setAantalMedewerkers(e.target.value)}
-                            />
+                            <select value={aantalMedewerkers} onChange={(e) => setAantalMedewerkers(e.target.value)}>
+                                {[1, 2, 3, 4, 5, 6].map(aantal => <option key={aantal} value={aantal}>{aantal}</option>)}
+                            </select>
                         </div>
                     </div>
 
@@ -184,19 +183,12 @@ export default function Beslissingen() {
                             <div>
                                 <label>Type investering</label><br />
                                 <select value={typeInvestering} onChange={(e) => setTypeInvestering(e.target.value)}>
-                                    <option value="Spa & Welness">Spa & Welness</option>
-                                    <option value="Bar">Bar</option>
-                                    <option value="Casino">Casino</option>
-                                    <option value="Gym">Gym</option>
+                                    {Object.entries(INVESTERINGEN).map(([naam, kosten]) => <option key={naam} value={naam}>{naam} (€ {kosten})</option>)}
                                 </select>
                             </div>
                             <div>
                                 <label>Kosten (€)</label><br />
-                                <input
-                                    type="text"
-                                    value={investeringKosten}
-                                    onChange={(e) => setInvesteringKosten(e.target.value)}
-                                />
+                                <p>€ {INVESTERINGEN[typeInvestering]} (eenmalig)</p><small>Eerder gekozen? Dan € 0.</small>
                             </div>
                         </div>
                     </div>
@@ -211,19 +203,12 @@ export default function Beslissingen() {
                             <div>
                                 <label>Maatregel</label><br />
                                 <select value={duurzaamheidMaatregel} onChange={(e) => setDuurzaamheidMaatregel(e.target.value)}>
-                                    <option value="Zonnepanelen installeren">Zonnepanelen installeren</option>
-                                    <option value="Isolatie">Isolatie</option>
-                                    <option value="Slimme aansturing en verlichting">Slimme aansturing en verlichting</option>
-                                    <option value="Ventilatie en waterbesparing">Ventilatie en waterbesparing</option>
+                                    {Object.entries(MAATREGELEN).map(([naam, kosten]) => <option key={naam} value={naam}>{naam} (€ {kosten})</option>)}
                                 </select>
                             </div>
                             <div>
                                 <label>Kosten (€)</label><br />
-                                <input
-                                    type="text"
-                                    value={duurzaamheidKosten}
-                                    onChange={(e) => setDuurzaamheidKosten(e.target.value)}
-                                />
+                                <p>€ {MAATREGELEN[duurzaamheidMaatregel]} (eenmalig)</p><small>Eerder gekozen? Dan € 0.</small>
                             </div>
                         </div>
                     </div>
@@ -237,9 +222,9 @@ export default function Beslissingen() {
                         <div>
                             <label>Onderhoudsniveau</label><br />
                             <select value={onderhoudsNiveau} onChange={(e) => setOnderhoudsNiveau(e.target.value)}>
-                                <option value="Minimaal">Minimaal</option>
-                                <option value="Normaal">Normaal</option>
-                                <option value="Maximaal">Maximaal</option>
+                                <option value="Minimaal">Minimaal (€ 50)</option>
+                                <option value="Normaal">Normaal (€ 100)</option>
+                                <option value="Maximaal">Maximaal (€ 200)</option>
                             </select>
                         </div>
                     </div>
@@ -253,7 +238,7 @@ export default function Beslissingen() {
 
                 <div className="button-container">
                     <button data-card="resetten" onClick={handleReset}>Resetten</button>
-                    <button data-card="beslissingen-opslaan" onClick={handleOpslaan}>{opslaanTekst}</button>
+                    <button data-card="beslissingen-opslaan" onClick={handleOpslaan} disabled={!overzicht}>{opslaanTekst}</button>
                     <button data-card="meer-beslissingen" onClick={() => navigate("/extra-beslissingen")}>Meer beslissingen ➜</button>
                 </div>
             </div>
