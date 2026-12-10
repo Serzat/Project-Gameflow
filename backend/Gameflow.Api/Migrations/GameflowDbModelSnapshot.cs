@@ -555,17 +555,8 @@ namespace Gameflow.Api.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
-                    b.Property<decimal>("Kosten")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("decimal(12,2)");
-
-                    b.Property<decimal>("Marktaandeel")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<decimal>("Omzet")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("decimal(12,2)");
+                    b.Property<int>("Marktaandeel")
+                        .HasColumnType("int");
 
                     b.Property<int>("Personeelstevredenheid")
                         .HasColumnType("int");
@@ -576,10 +567,6 @@ namespace Gameflow.Api.Migrations
 
                     b.Property<int>("RondeNummer")
                         .HasColumnType("int");
-
-                    b.Property<decimal>("Rondescore")
-                        .HasPrecision(5, 1)
-                        .HasColumnType("decimal(5,1)");
 
                     b.Property<decimal>("Winst")
                         .HasPrecision(12, 2)
