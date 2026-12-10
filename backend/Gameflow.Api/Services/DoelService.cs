@@ -8,15 +8,14 @@ namespace Gameflow.Api.Services;
 public class DoelService(GameflowDb db) : IDoelService
 {
     public async Task<DoelenResponse> GetDoelenAsync(
-        int competitieId,
         string resortType,
         int huidigeRonde,
         IReadOnlyDictionary<string, decimal> huidigeWaarden,
-        CancellationToken ct)
+        CancellationToken ct, int competitieId = 0, bool verwerken = false)
     {
         // 1. Welke doelen gelden? Standaard: dezelfde voor iedereen ("alle"), custom: per resorttype
         var instelling = await db.Spelinstellingen.AsNoTracking().FirstAsync(ct);
-        var modus = instelling.GekozenModus;
+        var modus = (await db.Competities.AsNoTracking().FirstOrDefaultAsync(c => c.Id == competitieId, ct))?.Modus ?? instelling.GekozenModus;
         var doelType = modus == "standaard" ? "alle" : resortType;
 
         var alleDoelen = await db.Doelen
@@ -32,7 +31,7 @@ public class DoelService(GameflowDb db) : IDoelService
             return new DoelenResponse(1, false, 0, 0, []);
         }
 
-        // 2. Welke doelen heeft dit team in deze competitie al eerder gehaald? (DoelId -> ronde)
+        // 2. Welke doelen heeft dit team al eerder gehaald? (DoelId -> ronde)
         var behaald = await db.BehaaldeDoelen
             .AsNoTracking()
             .Where(b => b.CompetitieId == competitieId && b.ResortType == resortType)
@@ -58,7 +57,7 @@ public class DoelService(GameflowDb db) : IDoelService
                 }
 
                 var waarde = huidigeWaarden.GetValueOrDefault(doel.Kpi);
-                if (waarde >= doel.Doelwaarde)
+                if (verwerken && waarde >= doel.Doelwaarde)
                 {
                     behaald[doel.Id] = huidigeRonde;
                     nieuwBehaald.Add(new BehaaldDoel
@@ -86,15 +85,7 @@ public class DoelService(GameflowDb db) : IDoelService
         if (nieuwBehaald.Count > 0)
         {
             db.BehaaldeDoelen.AddRange(nieuwBehaald);
-            try
-            {
-                await db.SaveChangesAsync(ct);
-            }
-            catch (DbUpdateException)
-            {
-                // Tegelijk opgeslagen door een ander verzoek (unieke index): niet erg
-                db.ChangeTracker.Clear();
-            }
+            await db.SaveChangesAsync(ct);
         }
 
         // 5. De doelen van het huidige level teruggeven

@@ -43,15 +43,15 @@ public class OverzichtService(
 
         // De cijfers van de vorige ronde, om de verandering te laten zien
         Cijfers? vorige = null;
-        if (ronde > 1)
+        if (laatste is not null)
         {
-            var standVorige = standen.FirstOrDefault(t => t.RondeNummer == ronde - 1);
+            var standVorige = standen.FirstOrDefault(t => t.RondeNummer == laatste!.RondeNummer - 1);
             vorige = standVorige is null ? Cijfers.Van(profiel) : Cijfers.Van(standVorige);
         }
 
         var team = new TeamInfo(
             speler, resortType, profiel.Locatie,
-            nu.Budget, nu.AantalKamers, nu.AantalMedewerkers);
+            nu.Budget, nu.AantalKamers, nu.AantalMedewerkers, profiel.Kamerprijs);
 
         var kpis = new List<KpiResponse>
         {
@@ -65,10 +65,12 @@ public class OverzichtService(
             Kpi("bezetteKamers", c => c.BezetteKamers),
         };
 
-        var events = await eventService.GetEventsVoorTeamAsync(competitieId, resortType, ronde, ct);
+        var events = competitie is not null && competitie.IsGestart
+            ? await eventService.GetEventsVoorTeamAsync(resortType, ronde, ct, competitie.Id)
+            : new List<EventResponse>();
 
         // De doelen: welke zijn gehaald met de cijfers van nu, en op welk level zit het resort?
-        var doelen = await doelService.GetDoelenAsync(competitieId, resortType, ronde, nu.AlsWaarden(), ct);
+        var doelen = await doelService.GetDoelenAsync(resortType, ronde, nu.AlsWaarden(), ct, competitie?.Id ?? 0);
 
         return new OverzichtResponse(team, new RondeInfo(ronde, Spelopties.AantalRondes), kpis, events, doelen);
 
@@ -82,7 +84,7 @@ public class OverzichtService(
     private record Cijfers(
         decimal Budget, int AantalKamers, int AantalMedewerkers, int Bezettingsgraad,
         decimal Kamerprijs, decimal Winst, int Gasttevredenheid, int Personeelstevredenheid,
-        int Duurzaamheidsscore, int Marktaandeel)
+        int Duurzaamheidsscore, decimal Marktaandeel)
     {
         public int BezetteKamers => (int)Math.Round(AantalKamers * Bezettingsgraad / 100m);
 

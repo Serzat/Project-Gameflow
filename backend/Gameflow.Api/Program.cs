@@ -1,3 +1,4 @@
+
 using Gameflow.Api.Accounts;
 using Gameflow.Api.Data;
 using Microsoft.AspNetCore.Identity;
@@ -41,6 +42,7 @@ builder.Services.AddScoped<IWoordspelService, WoordspelService>();
 
 builder.Services.AddScoped<TeamStatsService>();
 builder.Services.AddScoped<BeslissingenService>();
+builder.Services.AddScoped<SimulatieService>();
 builder.Services.AddScoped<ExtrabeslissingenService>();
 
 // Identity met rollen
@@ -79,7 +81,7 @@ app.UseAuthorization();
 // Standaardroutes van Identity
 app.MapGroup("/api/auth").MapIdentityApi<User>();
 
-// Eigen routes voor accounts (Minimal API in Accounts/AccountEndpoints.cs)
+// Eigen routes voor accounts
 app.MapAccounts();
 
 // Controllers voor het Resort Manager-spel

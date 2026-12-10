@@ -6,9 +6,10 @@ public record RanglijstResponse(int Ronde, int AantalRondes, List<RanglijstTeam>
 // Eén regel in de ranglijst (zelfde namen als in ranglijst.jsx)
 public record RanglijstTeam(
     string Naam,
-    int Score,
+    decimal Score,
     int Bezetting,
     int Gast,
     int Duurzaam,
-    int Trend,      // verschil in score met de vorige ronde
-    bool Eigen);    // is dit het team van de ingelogde speler?
+    decimal Trend,      // verschil in score met de vorige ronde
+    bool Eigen,
+    int BehaaldeDoelen, int TotaalDoelen, decimal GemiddeldeKpi, string ResortType);    // is dit het team van de ingelogde speler?

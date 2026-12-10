@@ -14,11 +14,13 @@ namespace Gameflow.Api.Controllers
     {
         private readonly IStartprofielService _startprofielService;
         private readonly GameflowDb _db;
+        private readonly SimulatieService _simulatie;
 
-        public CompetitiesController(IStartprofielService startprofielService, GameflowDb db)
+        public CompetitiesController(IStartprofielService startprofielService, GameflowDb db, SimulatieService simulatie)
         {
             _startprofielService = startprofielService;
             _db = db;
+            _simulatie = simulatie;
         }
 
         // Instellingen die de frontend gebruikt.
@@ -48,6 +50,7 @@ namespace Gameflow.Api.Controllers
         public async Task<IActionResult> MaakCompetitie(
             [FromBody] CompetitieAanmakenVerzoek verzoek, CancellationToken ct)
         {
+            using var slot = await RondeSlot.NeemAsync(ct);
             // Check the request
             if (verzoek == null)
             {
@@ -205,6 +208,8 @@ namespace Gameflow.Api.Controllers
         public async Task<IActionResult> StartRonde(
             int competitieId, int nummer, CancellationToken ct)
         {
+            // NIEUW: vergrendel ook de databaseversie van de ronde.
+            using var slot = await RondeSlot.NeemAsync(ct);
             // Find the competition (zonder AsNoTracking: we passen hem straks aan)
             var competitie = await _db.Competities
                 .FirstOrDefaultAsync(c => c.Id == competitieId, ct);
@@ -283,6 +288,9 @@ namespace Gameflow.Api.Controllers
                 }
             }
 
+            // NIEUW: verwerk vorige resultaten voordat de nieuwe ronde start.
+            await _simulatie.VerwerkAfgelopenRondesAsync(competitieId, ct);
+
             // Save the start time in UTC
             ronde.GestartOpUtc = DateTime.UtcNow;
             competitie.IsGestart = true;
@@ -302,6 +310,7 @@ namespace Gameflow.Api.Controllers
         [Authorize(Roles = Roles.Spelbegeleider)]
         public async Task<IActionResult> SluitAf(int competitieId, CancellationToken ct)
         {
+            using var slot = await RondeSlot.NeemAsync(ct);
             // Zonder AsNoTracking: we passen de competitie aan
             var competitie = await _db.Competities
                 .FirstOrDefaultAsync(c => c.Id == competitieId, ct);
@@ -318,6 +327,8 @@ namespace Gameflow.Api.Controllers
                     "Deze competitie is al afgesloten.");
             }
 
+            // NIEUW: bewaar eerst alle afgeronde rondes voordat de competitie wordt afgesloten.
+            await _simulatie.VerwerkAfgelopenRondesAsync(competitieId, ct);
             competitie.IsAfgesloten = true;
             await _db.SaveChangesAsync(ct);
 
@@ -361,6 +372,8 @@ namespace Gameflow.Api.Controllers
             // Automatically consider the round finished
             if (DateTime.UtcNow >= eindtijd)
             {
+                using var slot = await RondeSlot.NeemAsync(ct);
+                await _simulatie.VerwerkAfgelopenRondesAsync(competitieId, ct);
                 status = "Afgelopen";
             }
 

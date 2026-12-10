@@ -165,9 +165,9 @@ export default function ExtraBeslissingen() {
             <span>Keuze</span>
             <select value={personeelTraining} onChange={(e) => setPersoneelTraining(e.target.value)}>
               <option value="Geen">Geen</option>
-              <option value="Basis">Basis</option>
-              <option value="Gemiddeld">Gemiddeld</option>
-              <option value="Hoog">Hoog</option>
+              <option value="Basis">Basis (€ 50)</option>
+              <option value="Gemiddeld">Gemiddeld (€ 100)</option>
+              <option value="Hoog">Hoog (€ 200)</option>
             </select>
           </label>
         </BeslissingKaart>
@@ -196,7 +196,7 @@ export default function ExtraBeslissingen() {
         <Icoon naam="waarschuwing" grootte={18} />
         <p>
           <strong>Deze extra beslissingen zijn optioneel.</strong> Ze kunnen invloed hebben op
-          bezettingsgraad, gasttevredenheid, personeelsresultaten en winst.
+          bezettingsgraad, gasttevredenheid, personeelsresultaten en winst. Marketingkanalen werken alleen met een marketingbudget. Instagram past bij jong volwassenen, Facebook bij ouderen of gezinnen, X bij particulieren en Threads bij studenten.
         </p>
       </div>
 
@@ -215,7 +215,7 @@ export default function ExtraBeslissingen() {
           <button type="button" className="bs-knop-tekst" onClick={handleReset}>
             Resetten
           </button>
-          <button type="button" className="ov-knop-primair" onClick={handleOpslaan}>
+          <button type="button" className="ov-knop-primair" disabled={!overzicht} onClick={handleOpslaan}>
             {opslaanTekst}
           </button>
         </div>

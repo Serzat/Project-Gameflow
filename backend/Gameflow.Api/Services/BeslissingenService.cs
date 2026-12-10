@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Gameflow.Api.Data;
 using Gameflow.Api.Models;
 using Gameflow.Api.Dtos;
@@ -92,7 +92,8 @@ public class BeslissingenService {
             .Select(c => c.Naam)
             .FirstOrDefaultAsync();
 
-        var teams = Spelopties.ResortTypes
+        var types = await _context.Teams.Where(t => t.CompetitieId == competitieId).Select(t => t.ResortType).ToArrayAsync();
+        var teams = (types.Length == 0 ? Spelopties.ResortTypes : types)
             .Select(type => {
                 var b = rijen.FirstOrDefault(r => r.ResortType == type);
 
