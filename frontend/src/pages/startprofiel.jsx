@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { logout } from "../api/auth";
 import { getGekozenModus, getStartprofielen, kiesModus } from "../api/startprofielen";
+import Icoon from "../components/icoon";
 import "./startprofiel.css";
 
 // DE VIER RESORT TYPES
@@ -46,85 +47,6 @@ const MENU_ITEMS = [
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
   { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
-
-// ICONEN
-
-const ICONEN = {
-  profiel: (
-    <>
-      <circle cx="12" cy="7" r="4" />
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-    </>
-  ),
-  beslissingen: (
-    <>
-      <polyline points="9 11 12 14 22 4" />
-      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-    </>
-  ),
-  ranglijst: <path d="M18 20V10M12 20V4M6 20v-6" />,
-  host: (
-    <>
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-    </>
-  ),
-  feedback: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
-  settings: <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />,
-  logout: (
-    <>
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-      <polyline points="16 17 21 12 16 7" />
-      <path d="M21 12H9" />
-    </>
-  ),
-  pin: (
-    <>
-      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-      <circle cx="12" cy="10" r="3" />
-    </>
-  ),
-  slot: (
-    <>
-      <rect x="3" y="11" width="18" height="11" rx="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-    </>
-  ),
-  // Iconen voor de resort types
-  zon: (
-    <>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-    </>
-  ),
-  sneeuw: <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07" />,
-  anker: (
-    <>
-      <circle cx="12" cy="5" r="3" />
-      <path d="M12 22V8M5 12H2a10 10 0 0 0 20 0h-3" />
-    </>
-  ),
-  stad: <path d="M3 21h18M6 21V5h8v16M14 9h4v12M9 9h2M9 13h2M9 17h2" />,
-};
-
-function Icoon({ naam, grootte = 18 }) {
-  return (
-    <svg
-      width={grootte}
-      height={grootte}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {ICONEN[naam]}
-    </svg>
-  );
-}
 
 // HULPFUNCTIES
 
@@ -306,10 +228,6 @@ function Startprofiel() {
         </nav>
 
         <div className="dash-nav-onder">
-          <a href="/settings" className="dash-link">
-            <Icoon naam="settings" />
-            <span>Settings</span>
-          </a>
           <a href="/" className="dash-link" onClick={handleUitloggen}>
             <Icoon naam="logout" />
             <span>Logout</span>

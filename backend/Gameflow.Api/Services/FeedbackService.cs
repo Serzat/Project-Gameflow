@@ -6,13 +6,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gameflow.Api.Services;
 
-public class FeedbackService(GameflowDb db, IStartprofielService startprofielService) : IFeedbackService
+public class FeedbackService(GameflowDb db, IRanglijstService ranglijstService) : IFeedbackService
 {
     private static readonly CultureInfo Nederlands = new("nl-NL");
 
     public async Task<FeedbackResponse?> GetFeedbackAsync(string resortType, CancellationToken ct)
     {
-        var profiel = await startprofielService.GetProfielAsync(resortType, ct);
+        var competitie = await Spelronde.VindCompetitieVoorTeamAsync(db, resortType, ct);
+        if (competitie is null) return null;
+        var team = await db.Teams.AsNoTracking().Include(t => t.Startprofiel).FirstOrDefaultAsync(t => t.CompetitieId == competitie.Id && t.ResortType == resortType, ct);
+        var profiel = team?.Startwaarden;
         if (profiel is null)
         {
             return null;
@@ -21,6 +24,7 @@ public class FeedbackService(GameflowDb db, IStartprofielService startprofielSer
         // Alle standen van alle teams, oudste ronde eerst
         var standen = await db.TeamStanden
             .AsNoTracking()
+            .Where(t => t.CompetitieId == competitie.Id)
             .OrderBy(t => t.RondeNummer)
             .ToListAsync(ct);
 
@@ -38,18 +42,27 @@ public class FeedbackService(GameflowDb db, IStartprofielService startprofielSer
         var nu = Cijfers.Van(standNu);
         var vorige = standVorige is null ? Cijfers.Van(profiel) : Cijfers.Van(standVorige);
 
-        // Positie: hoeveel andere resorts hebben in deze ronde een hogere score?
-        int positie = 1 + Spelopties.ResortTypes
-            .Where(type => type != resortType)
-            .Select(type => standen.LastOrDefault(t => t.ResortType == type && t.RondeNummer <= ronde))
-            .Count(stand => stand is not null && Cijfers.Van(stand).Score > nu.Score);
+        var ranglijst = await ranglijstService.GetRanglijstAsync(resortType, ct);
+        var eigen = ranglijst.Teams.First(t => t.ResortType == resortType);
+        int positie = ranglijst.Teams.IndexOf(eigen) + 1;
+        var keuze = await db.beslissingen.AsNoTracking().FirstOrDefaultAsync(b => b.CompetitieId == competitie.Id && b.ResortType == resortType && b.RondeNummer == ronde, ct);
+        var beslissingen = new List<BeslissingEffect>();
+        if (keuze is not null)
+        {
+            beslissingen.Add(new("Kamerprijs & marketing", $"€{keuze.Kamerprijs:0} per nacht, €{keuze.MarketingBudget:0} marketing; bezetting {nu.Bezetting}% (vorige {vorige.Bezetting}%).", nu.Bezetting >= vorige.Bezetting));
+            beslissingen.Add(new("Personeel & training", $"{keuze.AantalMedewerkers} medewerkers; tevredenheid {standNu.Personeelstevredenheid}/100.", standNu.Personeelstevredenheid >= (standVorige?.Personeelstevredenheid ?? profiel.Personeelstevredenheid)));
+            beslissingen.Add(new("Investering & onderhoud", $"{keuze.TypeInvestering}, {keuze.OnderhoudsNiveau}; gasttevredenheid {nu.Gast}/100.", nu.Gast >= vorige.Gast));
+            beslissingen.Add(new("Duurzaamheid", $"{keuze.DuurzaamheidMaatregel}; score {nu.Duurzaam}/100.", nu.Duurzaam >= vorige.Duurzaam));
+        }
+        else beslissingen.Add(new("Geen keuzes ingediend", "De standaardkeuzes zijn gebruikt: vorige prijs en personeel, geen extra uitgaven, minimaal onderhoud.", false));
+        beslissingen.Add(new("Financieel resultaat", $"Omzet €{standNu.Omzet:0}, kosten €{standNu.Kosten:0}, winst €{standNu.Winst:0}.", standNu.Winst >= 0));
 
         var kpis = new List<KpiVerandering>
         {
             MaakKpi("Bezettingsgraad", $"{nu.Bezetting}%", nu.Bezetting - vorige.Bezetting, "%", nu.Bezetting),
             MaakKpi("Gasttevredenheid", $"{nu.Gast} / 100", nu.Gast - vorige.Gast, "", nu.Gast),
             MaakKpi("Winst & Cashflow", "€ " + nu.Winst.ToString("N0", Nederlands),
-                nu.Winst - vorige.Winst, "euro", (int)Math.Clamp(nu.Winst / 2500, 0, 100)), // € 250.000 = vol balkje
+                nu.Winst - vorige.Winst, "euro", (int)Math.Clamp(100 * nu.Winst / Math.Max(1, 0.8m * profiel.Startbudget), 0, 100)), // winstnorm uit scoreberekening (80%)
             MaakKpi("Duurzaamheid", $"{nu.Duurzaam} / 100", nu.Duurzaam - vorige.Duurzaam, "", nu.Duurzaam),
         };
 
@@ -75,20 +88,20 @@ public class FeedbackService(GameflowDb db, IStartprofielService startprofielSer
         if (advies.Count == 0) advies.Add("Houd je huidige strategie vast en blijf letten op je budget.");
 
         return new FeedbackResponse(
-            TeamNaam: char.ToUpper(resortType[0]) + resortType[1..] + " Resort",
+            TeamNaam: team!.Naam,
             RondeNummer: ronde,
             AantalRondes: Spelopties.AantalRondes,
             RondeAfgerond: true,          // een stand bestaat pas als de ronde berekend is
             AfgerondOp: null,
-            TotaalScore: nu.Score,
+            TotaalScore: eigen.Score,
             Positie: positie,
-            AantalTeams: Spelopties.ResortTypes.Length,
-            PuntenDezeRonde: nu.Score - vorige.Score,
+            AantalTeams: ranglijst.Teams.Count,
+            PuntenDezeRonde: standNu.Rondescore,
             Kpis: kpis,
             WatGingGoed: goed,
             WatKanBeter: beter,
             Advies: advies,
-            Beslissingen: []);            // TODO: koppelen zodra Beslissingen per resort is opgeslagen
+            Beslissingen: beslissingen);
 
         void Vergelijk(string naam, decimal waardeNu, decimal waardeVorige, string tip)
         {
@@ -119,8 +132,6 @@ public class FeedbackService(GameflowDb db, IStartprofielService startprofielSer
     // De vier KPI's die het feedbackscherm laat zien
     private record Cijfers(int Bezetting, int Gast, decimal Winst, int Duurzaam)
     {
-        public int Score => ScoreBerekening.Bereken(Bezetting, Gast, Duurzaam);
-
         public static Cijfers Van(TeamStand t) =>
             new(t.Bezettingsgraad, t.Gasttevredenheid, t.Winst, t.Duurzaamheidsscore);
 

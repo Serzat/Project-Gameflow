@@ -369,7 +369,7 @@ function Overzicht() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [spelstatus?.competitieId, spelstatus?.rondeNummer, spelstatus?.status]);
 
   // Tijdens het laden of bij een fout: alleen een melding tonen
   if (status !== "klaar") {

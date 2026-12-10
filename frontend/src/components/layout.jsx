@@ -20,7 +20,7 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
       spelstatus.status === "Actief"
         ? ["/overzicht", "/beslissingen", "/extra-beslissingen"].includes(item.href)
         : ["Afgelopen", "Voltooid"].includes(spelstatus.status)
-          ? ["/feedback", "/overzicht"].includes(item.href)
+          ? ["/feedback"].includes(item.href)
           : false));
   const huidigeKruimel = spelstatus?.rondeNummer && kruimel.length > 1
     ? [`Ronde ${spelstatus.rondeNummer}`, ...kruimel.slice(1)] : kruimel;
@@ -64,10 +64,6 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
         </nav>
 
         <div className="layout-nav-onder">
-          <a href="/settings" className="layout-link">
-            <Icoon naam="settings" />
-            <span>Settings</span>
-          </a>
           <a href="/" className="layout-link" onClick={uitloggen}>
             <Icoon naam="logout" />
             <span>Logout</span>

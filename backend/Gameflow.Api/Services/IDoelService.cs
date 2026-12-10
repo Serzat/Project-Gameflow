@@ -11,5 +11,5 @@ public interface IDoelService
         string resortType,
         int huidigeRonde,
         IReadOnlyDictionary<string, decimal> huidigeWaarden,
-        CancellationToken ct);
+        CancellationToken ct, int competitieId = 0, bool verwerken = false);
 }

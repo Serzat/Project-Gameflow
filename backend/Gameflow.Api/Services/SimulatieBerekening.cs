@@ -1,0 +1,125 @@
+using Gameflow.Api.Dtos;
+using Gameflow.Api.Models;
+
+namespace Gameflow.Api.Services;
+
+// NIEUW: rekenmodel zonder database, zodat de berekening apart getest kan worden.
+public static class SimulatieBerekening
+{
+    public static readonly Dictionary<string, (decimal Kosten, int Tevredenheid, decimal ExtraOmzet)> Investeringen = new()
+    {
+        // Versie 2 (KPI-rekenmodel): extra omzet per kamernacht gehalveerd
+        ["Geen"] = (0, 0, 0), ["Bar"] = (300, 3, 1.5m), ["Gym"] = (400, 6, 1),
+        ["Spa & Wellness"] = (800, 9, 2.5m), ["Casino"] = (1000, 4, 3)
+    };
+    public static readonly Dictionary<string, (decimal Kosten, int Effect, decimal Besparing)> Maatregelen = new()
+    {
+        ["Geen"] = (0, 0, 0), ["Slimme aansturing en verlichting"] = (150, 5, 15),
+        ["Ventilatie en waterbesparing"] = (250, 8, 25), ["Isolatie"] = (400, 12, 40),
+        ["Zonnepanelen installeren"] = (600, 15, 60)
+    };
+    public static readonly Dictionary<string, (decimal Kosten, int Effect)> Onderhoud = new()
+    {
+        ["Minimaal"] = (50, -4), ["Normaal"] = (100, 0), ["Maximaal"] = (200, 3)
+    };
+    public static readonly Dictionary<string, (decimal Kosten, int Effect)> Training = new()
+    {
+        ["Geen"] = (0, 0), ["Basis"] = (50, 2), ["Gemiddeld"] = (100, 4), ["Hoog"] = (200, 6)
+    };
+    // Versie 2: marketingbudget -> vraagpunten. Elke stap is duurder en levert minder extra op.
+    public static readonly Dictionary<decimal, decimal> Marketing = new()
+    {
+        [0] = 0, [100] = 4, [300] = 8, [600] = 12
+    };
+    public static decimal[] Prijzen(StartprofielResponse p) => [p.Kamerprijs - 5, p.Kamerprijs, p.Kamerprijs + 5, p.Kamerprijs + 10];
+    public static string Keuze(string? waarde) => string.IsNullOrEmpty(waarde) ? "Geen" : waarde;
+    public static TeamStand Start(StartprofielResponse p, int competitieId) => new()
+    {
+        CompetitieId = competitieId, ResortType = p.ResortType, RondeNummer = 0, Budget = p.Startbudget,
+        AantalKamers = p.AantalKamers, AantalMedewerkers = p.AantalMedewerkers, Bezettingsgraad = p.Bezettingsgraad,
+        Kamerprijs = p.Kamerprijs, Gasttevredenheid = p.Gasttevredenheid, Personeelstevredenheid = p.Personeelstevredenheid,
+        Duurzaamheidsscore = p.Duurzaamheidsscore, Marktaandeel = p.Marktaandeel
+    };
+    public static Beslissingen Standaard(TeamStand vorige, int ronde) => new()
+    {
+        CompetitieId = vorige.CompetitieId, ResortType = vorige.ResortType, RondeNummer = ronde,
+        Kamerprijs = vorige.Kamerprijs, AantalMedewerkers = vorige.AantalMedewerkers, MarketingFocus = "Alle doelgroepen",
+        TypeInvestering = "Geen", DuurzaamheidMaatregel = "Geen", OnderhoudsNiveau = "Minimaal"
+    };
+    public static decimal InvesteringKosten(string keuze, IEnumerable<Beslissingen> historie) =>
+        historie.Any(b => b.TypeInvestering == keuze) ? 0 : Investeringen[keuze].Kosten;
+    public static decimal MaatregelKosten(string keuze, IEnumerable<Beslissingen> historie) =>
+        historie.Any(b => b.DuurzaamheidMaatregel == keuze) ? 0 : Maatregelen[keuze].Kosten;
+    public static decimal VrijeUitgaven(Beslissingen b, IEnumerable<Beslissingen> historie) => b.MarketingBudget +
+        InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie) +
+        Onderhoud[b.OnderhoudsNiveau].Kosten - 50 + Training[Keuze(b.PersoneelTraining)].Kosten;
+
+    public static TeamStand Bereken(StartprofielResponse p, TeamStand vorige, Beslissingen b,
+        List<Beslissingen> historie, IReadOnlyDictionary<string, decimal> events)
+    {
+        decimal E(string kpi) => events.GetValueOrDefault(kpi);
+        int Rond(decimal x) => (int)Math.Round(x, 0, MidpointRounding.AwayFromZero);
+        int Procent(decimal x) => Rond(Math.Clamp(x, 0, 100));
+        int kamers = Math.Max(1, vorige.AantalKamers);
+        int medewerkers = Math.Clamp(b.AantalMedewerkers, 1, 6);
+        decimal marktprijs = Math.Max(1, p.Kamerprijs + E("kamerprijs"));
+        decimal prijs = b.Kamerprijs * (1 - (b.Korting ?? 0) / 100m);
+        // Marketingkanalen sluiten aan op de doelgroep; zonder marketingbudget geen bonus.
+        string doelgroep = Keuze(b.DoelGroep);
+        string kanaal = Keuze(b.MarketingKanaal);
+        int kanaalbonus = kanaal switch
+        {
+            "Instagram" => b.MarketingFocus == "Jong volwassenen" ? 3 : 1,
+            "Facebook" => b.MarketingFocus == "Ouderen" || doelgroep == "gezinnen" ? 3 : 1,
+            "X" => doelgroep == "Particulieren" ? 3 : 1,
+            "Threads" => doelgroep == "Studenten" ? 3 : 1,
+            _ => 0
+        };
+        int focus = b.MarketingFocus == "Alle doelgroepen" ? 2 : 3;
+        int doelgroepbonus = doelgroep == "Geen" ? 0 : 2;
+        decimal marketing = Marketing.GetValueOrDefault(b.MarketingBudget) + (b.MarketingBudget > 0 ? focus + kanaalbonus + doelgroepbonus : 0);
+        // Servicebonus: elke medewerker boven het minimum (kamers / 3, naar boven afgerond) geeft +4 vraagpunten, max +8.
+        int nodig = (kamers + 2) / 3;
+        decimal service = Math.Min(8, 4 * Math.Max(0, medewerkers - nodig));
+        decimal vraag = p.Bezettingsgraad - 30 * (prijs - marktprijs) / marktprijs + marketing + service + (vorige.Gasttevredenheid - 50) / 3m;
+        // Maximaal de capaciteit die het personeel kan bedienen; ook bij negatieve events.
+        decimal capaciteit = Math.Min(100, medewerkers * 3m / kamers * 100);
+        int bezetting = Math.Min((int)Math.Floor(capaciteit), Procent(Math.Max(5, (vorige.Bezettingsgraad + vraag) / 2 + E("bezettingsgraad"))));
+        // Een kamer-nacht is de rekeneenheid (geen unieke gast).
+        decimal nachten = kamers * 30m * bezetting / 100;
+        bool nieuweInvestering = b.TypeInvestering != "Geen" && !historie.Any(h => h.TypeInvestering == b.TypeInvestering);
+        bool nieuweMaatregel = b.DuurzaamheidMaatregel != "Geen" && !historie.Any(h => h.DuurzaamheidMaatregel == b.DuurzaamheidMaatregel);
+        var gebouwd = historie.Select(h => h.TypeInvestering).Append(b.TypeInvestering).Distinct().Where(Investeringen.ContainsKey).ToList();
+        var duurzaam = historie.Select(h => h.DuurzaamheidMaatregel).Append(b.DuurzaamheidMaatregel).Distinct().Where(Maatregelen.ContainsKey).ToList();
+        decimal omzet = Math.Round(nachten * (prijs + gebouwd.Sum(i => Investeringen[i].ExtraOmzet)), 0, MidpointRounding.AwayFromZero);
+        decimal kosten = Math.Round(medewerkers * 400 + kamers * 100 + nachten * 10 + Math.Max(0, 150 - duurzaam.Sum(i => Maatregelen[i].Besparing)) +
+            b.MarketingBudget + Onderhoud[b.OnderhoudsNiveau].Kosten + Training[Keuze(b.PersoneelTraining)].Kosten +
+            InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie), 0, MidpointRounding.AwayFromZero);
+        decimal verhouding = kamers / (decimal)medewerkers;
+        int bediening = verhouding <= 2 ? 2 : verhouding > 3 ? -4 : 0;
+        int werkdruk = verhouding <= 1.5m ? 2 : verhouding > 2.5m ? -4 : 0;
+        // Ontslag kost 5 punten personeelstevredenheid per ontslagen medewerker.
+        int ontslag = 5 * Math.Max(0, vorige.AantalMedewerkers - medewerkers);
+        var stand = new TeamStand
+        {
+            CompetitieId = vorige.CompetitieId, ResortType = vorige.ResortType, RondeNummer = b.RondeNummer,
+            AantalKamers = kamers, AantalMedewerkers = medewerkers, Kamerprijs = b.Kamerprijs, Bezettingsgraad = bezetting,
+            Omzet = omzet, Kosten = kosten, Winst = omzet - kosten,
+            Budget = Math.Round(vorige.Budget + omzet - kosten + E("budget"), 0, MidpointRounding.AwayFromZero),
+            Gasttevredenheid = Procent(vorige.Gasttevredenheid + Onderhoud[b.OnderhoudsNiveau].Effect + bediening +
+                (nieuweInvestering ? Investeringen[b.TypeInvestering].Tevredenheid : 0) + 0.1m * (marktprijs - prijs) - (bezetting > 95 ? 2 : 0) + E("gasttevredenheid")),
+            Personeelstevredenheid = Procent(vorige.Personeelstevredenheid + Training[Keuze(b.PersoneelTraining)].Effect + werkdruk - ontslag + E("personeelstevredenheid")),
+            Duurzaamheidsscore = Procent(vorige.Duurzaamheidsscore + (nieuweMaatregel ? Maatregelen[b.DuurzaamheidMaatregel].Effect : 0) + E("duurzaamheidsscore")),
+            Marktaandeel = Math.Round(Math.Clamp(vorige.Marktaandeel + (bezetting - vorige.Bezettingsgraad) / 10m + E("marktaandeel"), 0, 100), 2)
+        };
+        stand.Rondescore = ScoreBerekening.Bereken(stand, p);
+        return stand;
+    }
+    public static Dictionary<string, decimal> Waarden(TeamStand t) => new()
+    {
+        ["budget"] = t.Budget, ["aantalKamers"] = t.AantalKamers, ["aantalMedewerkers"] = t.AantalMedewerkers,
+        ["bezettingsgraad"] = t.Bezettingsgraad, ["kamerprijs"] = t.Kamerprijs, ["winst"] = t.Winst,
+        ["gasttevredenheid"] = t.Gasttevredenheid, ["personeelstevredenheid"] = t.Personeelstevredenheid,
+        ["duurzaamheidsscore"] = t.Duurzaamheidsscore, ["marktaandeel"] = t.Marktaandeel
+    };
+}

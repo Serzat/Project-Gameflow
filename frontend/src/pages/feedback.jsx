@@ -77,7 +77,7 @@ export default function Feedback() {
   const spelstatus = useSpelstatusContext();
   const [feedback, setFeedback] = useState(VOORBEELD);
   const [voorbeelddata, setVoorbeelddata] = useState(true);
-  const [melding, setMelding] = useState("Voorbeeldgegevens — de Feedback API is nog niet gekoppeld.");
+  const [melding, setMelding] = useState("Resultaten laden…");
 
   // Feedback van de laatste ronde ophalen bij de backend.
   // Lukt dat niet (bijv. nog geen ronde gespeeld), dan blijven de voorbeeldgegevens staan.
@@ -93,11 +93,11 @@ export default function Feedback() {
       .catch((err) => {
         if (err.name === "AbortError") return;
         setVoorbeelddata(true);
-        setMelding(`Voorbeeldgegevens — ${err.message}`);
+        setMelding(err.message);
       });
 
     return () => controller.abort();
-  }, []);
+  }, [spelstatus?.competitieId, spelstatus?.rondeNummer, spelstatus?.status]);
 
   const ronde = spelstatus?.rondeNummer ?? feedback.rondeNummer;
   const totaalRondes = spelstatus?.totaalRondes ?? (feedback.aantalRondes || 1);
@@ -134,9 +134,9 @@ export default function Feedback() {
           </div>
 
           {melding && <div className="melding zichtbaar" role="status">{melding}</div>}
-          {voorbeelddata && <p className="feedback-test-label">Demo: de getoonde scores zijn niet echt opgeslagen.</p>}
+          
 
-          {verkeerdeRonde ? (
+          {(voorbeelddata || verkeerdeRonde) ? (
             <div className="melding zichtbaar" role="status">
               De resultaten van ronde {ronde} zijn nog niet beschikbaar.
             </div>
@@ -144,7 +144,7 @@ export default function Feedback() {
           <div className="score-kaarten animatie">
             <div className="score-kaart blauw">
               <div>
-                <p>Totaalscore</p>
+                <p>Totaalscore (doelen & KPI)</p>
                 <h2>{feedback.totaalScore} <small>punten</small></h2>
               </div>
               <div className="ring">
@@ -171,7 +171,7 @@ export default function Feedback() {
             <div className="score-kaart paars">
               <div>
                 <p>Resultaat deze ronde</p>
-                <h2>{feedback.puntenDezeRonde >= 0 ? "+" : "-"}{Math.abs(feedback.puntenDezeRonde)} <small>punten</small></h2>
+                <h2>{feedback.puntenDezeRonde} <small>punten</small></h2>
               </div>
               <div className="groot-icoon" aria-hidden="true">↗</div>
             </div>

@@ -9,13 +9,13 @@ public class EventService(GameflowDb db) : IEventService
 {
     private const string Globaal = "alle";
 
-    public async Task<List<EventResponse>> GetEventsVoorTeamAsync(string resortType, int huidigeRonde, CancellationToken ct)
+    public async Task<List<EventResponse>> GetEventsVoorTeamAsync(string resortType, int huidigeRonde, CancellationToken ct, int competitieId = 0)
     {
         var events = new List<EventResponse>();
 
         for (int ronde = huidigeRonde; ronde >= 1; ronde--)
         {
-            foreach (var spelEvent in await GetEventsVanRondeAsync(resortType, ronde, ct))
+            foreach (var spelEvent in await GetEventsVanRondeAsync(resortType, ronde, ct, competitieId))
             {
                 var impact = Impact(spelEvent, resortType);
 
@@ -37,11 +37,11 @@ public class EventService(GameflowDb db) : IEventService
         return events;
     }
 
-    public async Task<Dictionary<string, decimal>> GetEffectenVoorRondeAsync(string resortType, int ronde, CancellationToken ct)
+    public async Task<Dictionary<string, decimal>> GetEffectenVoorRondeAsync(string resortType, int ronde, CancellationToken ct, int competitieId = 0)
     {
         var totaal = new Dictionary<string, decimal>();
 
-        foreach (var spelEvent in await GetEventsVanRondeAsync(resortType, ronde, ct))
+        foreach (var spelEvent in await GetEventsVanRondeAsync(resortType, ronde, ct, competitieId))
         {
             var impact = Impact(spelEvent, resortType);
 
@@ -56,10 +56,10 @@ public class EventService(GameflowDb db) : IEventService
 
     // De events van één ronde voor één team: het globale event en het eigen event.
     // Is er voor deze ronde nog niet geloot, dan gebeurt dat nu.
-    private async Task<List<SpelEvent>> GetEventsVanRondeAsync(string resortType, int ronde, CancellationToken ct)
+    private async Task<List<SpelEvent>> GetEventsVanRondeAsync(string resortType, int ronde, CancellationToken ct, int competitieId = 0)
     {
-        var globaal = await ZorgVoorLotingAsync(ronde, Globaal, ct);
-        var eigen = await ZorgVoorLotingAsync(ronde, resortType, ct);
+        var globaal = await ZorgVoorLotingAsync(ronde, Globaal, ct, competitieId);
+        var eigen = await ZorgVoorLotingAsync(ronde, resortType, ct, competitieId);
 
         return new[] { globaal, eigen }
             .Where(t => t.SpelEvent is not null)
@@ -68,9 +68,9 @@ public class EventService(GameflowDb db) : IEventService
     }
 
     // Haalt de loting op, of loot als dat nog niet gebeurd is
-    private async Task<RondeTrekking> ZorgVoorLotingAsync(int ronde, string doel, CancellationToken ct)
+    private async Task<RondeTrekking> ZorgVoorLotingAsync(int ronde, string doel, CancellationToken ct, int competitieId)
     {
-        var bestaand = await HaalLotingOpAsync(ronde, doel, ct);
+        var bestaand = await HaalLotingOpAsync(ronde, doel, ct, competitieId);
         if (bestaand is not null)
         {
             return bestaand;
@@ -88,7 +88,7 @@ public class EventService(GameflowDb db) : IEventService
         {
             // Events die dit doel al eens gehad heeft, tellen niet mee (geen herhaling)
             var alGehad = await db.RondeTrekkingen
-                .Where(r => r.Doel == doel && r.SpelEventId != null)
+                .Where(r => r.CompetitieId == competitieId && r.Doel == doel && r.SpelEventId != null)
                 .Select(r => r.SpelEventId!.Value)
                 .ToListAsync(ct);
 
@@ -113,6 +113,7 @@ public class EventService(GameflowDb db) : IEventService
 
         var loting = new RondeTrekking
         {
+            CompetitieId = competitieId,
             RondeNummer = ronde,
             Doel = doel,
             SpelEventId = gekozen?.Id,
@@ -131,16 +132,16 @@ public class EventService(GameflowDb db) : IEventService
             // Een ander verzoek heeft op precies hetzelfde moment geloot
             // (de unique index hield het tegen). Gebruik die uitslag.
             db.Entry(loting).State = EntityState.Detached;
-            return (await HaalLotingOpAsync(ronde, doel, ct))!;
+            return (await HaalLotingOpAsync(ronde, doel, ct, competitieId))!;
         }
     }
 
-    private Task<RondeTrekking?> HaalLotingOpAsync(int ronde, string doel, CancellationToken ct)
+    private Task<RondeTrekking?> HaalLotingOpAsync(int ronde, string doel, CancellationToken ct, int competitieId)
     {
         return db.RondeTrekkingen
             .Include(r => r.SpelEvent)
             .ThenInclude(e => e!.Effecten)
-            .FirstOrDefaultAsync(r => r.RondeNummer == ronde && r.Doel == doel, ct);
+            .FirstOrDefaultAsync(r => r.CompetitieId == competitieId && r.RondeNummer == ronde && r.Doel == doel, ct);
     }
 
     // Hoe hard een event een bepaald type resort raakt

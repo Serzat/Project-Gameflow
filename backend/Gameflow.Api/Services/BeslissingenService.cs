@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Gameflow.Api.Data;
 using Gameflow.Api.Models;
 using Gameflow.Api.Dtos;
@@ -32,8 +32,9 @@ public class BeslissingenService {
             return ronde.Value;
         }
 
+        // Geen competitie: alleen de standen zonder competitie (CompetitieId 0) tellen mee
         var laatsteStand = await _context.TeamStanden
-            .Where(t => t.ResortType == resortType)
+            .Where(t => t.CompetitieId == 0 && t.ResortType == resortType)
             .OrderByDescending(t => t.RondeNummer)
             .FirstOrDefaultAsync();
 
@@ -91,7 +92,8 @@ public class BeslissingenService {
             .Select(c => c.Naam)
             .FirstOrDefaultAsync();
 
-        var teams = Spelopties.ResortTypes
+        var types = await _context.Teams.Where(t => t.CompetitieId == competitieId).Select(t => t.ResortType).ToArrayAsync();
+        var teams = (types.Length == 0 ? Spelopties.ResortTypes : types)
             .Select(type => {
                 var b = rijen.FirstOrDefault(r => r.ResortType == type);
 

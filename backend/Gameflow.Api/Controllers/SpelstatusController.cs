@@ -1,6 +1,7 @@
 using Gameflow.Api.Accounts;
 using Gameflow.Api.Data;
 using Gameflow.Api.Models;
+using Gameflow.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -11,11 +12,12 @@ namespace Gameflow.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/spelstatus")]
-public class SpelstatusController(UserManager<User> userManager, GameflowDb db) : ControllerBase
+public class SpelstatusController(UserManager<User> userManager, SimulatieService simulatie, GameflowDb db) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetSpelstatus([FromQuery] int? competitieId, CancellationToken ct)
     {
+        using var slot = await RondeSlot.NeemAsync(ct);
         var gebruiker = await userManager.GetUserAsync(User);
         if (gebruiker is null) return Unauthorized();
 
@@ -26,7 +28,9 @@ public class SpelstatusController(UserManager<User> userManager, GameflowDb db) 
         if (isSpelbegeleider)
         {
             // De begeleider kan de status van de geselecteerde competitie opvragen.
-            competitie = await db.Competities.AsNoTracking().FirstOrDefaultAsync(c => c.Id == competitieId, ct);
+            competitie = competitieId.HasValue
+                ? await db.Competities.AsNoTracking().FirstOrDefaultAsync(c => c.Id == competitieId, ct)
+                : await Spelronde.NieuwsteCompetitieAsync(db, ct);
             if (competitieId.HasValue && competitie is null) return NotFound();
         }
         else
@@ -56,7 +60,11 @@ public class SpelstatusController(UserManager<User> userManager, GameflowDb db) 
         if (ronde is not null && eindtijd.HasValue)
         {
             if (nu < eindtijd.Value) status = "Actief";
-            else status = ronde.Nummer == rondes.Count ? "Voltooid" : "Afgelopen";
+            else
+            {
+                await simulatie.VerwerkAfgelopenRondesAsync(competitie.Id, ct);
+                status = ronde.Nummer == rondes.Count ? "Voltooid" : "Afgelopen";
+            }
         }
 
         return Ok(new

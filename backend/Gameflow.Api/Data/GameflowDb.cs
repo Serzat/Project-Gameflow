@@ -109,6 +109,11 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
         modelBuilder.Entity<TeamStand>().Property(t => t.Kamerprijs).HasPrecision(10, 2);
         modelBuilder.Entity<TeamStand>().Property(t => t.Winst).HasPrecision(12, 2);
 
+        modelBuilder.Entity<TeamStand>().Property(t => t.Marktaandeel).HasPrecision(5, 2);
+        modelBuilder.Entity<TeamStand>().Property(t => t.Omzet).HasPrecision(12, 2);
+        modelBuilder.Entity<TeamStand>().Property(t => t.Kosten).HasPrecision(12, 2);
+        modelBuilder.Entity<TeamStand>().Property(t => t.Rondescore).HasPrecision(5, 1);
+
         // ===== Events en hun effecten =====
 
         // De titel is uniek, zo kan de seeder een event terugvinden

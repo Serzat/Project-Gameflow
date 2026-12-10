@@ -4,7 +4,7 @@ public class TeamStand
 {
     public int Id { get; set; }
 
-    // De competitie waarin dit gebeurde (0 = er liep nog geen competitie, net als bij Beslissingen)
+    // NIEUW: resultaten horen bij één competitie.
     public int CompetitieId { get; set; }
 
     public required string ResortType { get; set; }   // "beach", "winter", "cruise" of "city"
@@ -23,11 +23,15 @@ public class TeamStand
 
     public decimal Winst { get; set; }
 
+    public decimal Omzet { get; set; }
+    public decimal Kosten { get; set; }
+    public decimal Rondescore { get; set; }
+
     public int Gasttevredenheid { get; set; }         // 0 - 100
 
     public int Personeelstevredenheid { get; set; }   // 0 - 100
 
     public int Duurzaamheidsscore { get; set; }       // 0 - 100
 
-    public int Marktaandeel { get; set; }             // in procenten
+    public decimal Marktaandeel { get; set; }             // in procenten
 }

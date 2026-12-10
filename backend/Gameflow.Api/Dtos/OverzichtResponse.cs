@@ -14,7 +14,8 @@ public record TeamInfo(
     string Locatie,
     decimal Budget,
     int AantalKamers,
-    int AantalMedewerkers);
+    int AantalMedewerkers,
+    decimal Startprijs);
 
 public record RondeInfo(int Huidig, int Totaal);
 
