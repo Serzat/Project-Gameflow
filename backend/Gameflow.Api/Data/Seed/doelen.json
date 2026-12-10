@@ -48,9 +48,9 @@
           "doelwaarde": 5000
         },
         {
-          "titel": "4 medewerkers",
-          "kpi": "aantalMedewerkers",
-          "doelwaarde": 4
+          "titel": "Personeelstevredenheid naar 75",
+          "kpi": "personeelstevredenheid",
+          "doelwaarde": 75
         },
         {
           "titel": "Gasttevredenheid naar 80",
@@ -176,9 +176,9 @@
           "doelwaarde": 8000
         },
         {
-          "titel": "4 medewerkers",
-          "kpi": "aantalMedewerkers",
-          "doelwaarde": 4
+          "titel": "Personeelstevredenheid naar 75",
+          "kpi": "personeelstevredenheid",
+          "doelwaarde": 75
         },
         {
           "titel": "Gasttevredenheid naar 75",
@@ -304,9 +304,9 @@
           "doelwaarde": 3000
         },
         {
-          "titel": "5 medewerkers",
-          "kpi": "aantalMedewerkers",
-          "doelwaarde": 5
+          "titel": "Duurzaamheidsscore van 65",
+          "kpi": "duurzaamheidsscore",
+          "doelwaarde": 65
         },
         {
           "titel": "Kamerprijs van €45",

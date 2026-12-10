@@ -8,8 +8,9 @@ public static class SimulatieBerekening
 {
     public static readonly Dictionary<string, (decimal Kosten, int Tevredenheid, decimal ExtraOmzet)> Investeringen = new()
     {
-        ["Geen"] = (0, 0, 0), ["Bar"] = (300, 3, 3), ["Gym"] = (400, 6, 2),
-        ["Spa & Wellness"] = (800, 9, 5), ["Casino"] = (1000, 4, 6)
+        // Versie 2 (KPI-rekenmodel): extra omzet per kamernacht gehalveerd
+        ["Geen"] = (0, 0, 0), ["Bar"] = (300, 3, 1.5m), ["Gym"] = (400, 6, 1),
+        ["Spa & Wellness"] = (800, 9, 2.5m), ["Casino"] = (1000, 4, 3)
     };
     public static readonly Dictionary<string, (decimal Kosten, int Effect, decimal Besparing)> Maatregelen = new()
     {
@@ -24,6 +25,11 @@ public static class SimulatieBerekening
     public static readonly Dictionary<string, (decimal Kosten, int Effect)> Training = new()
     {
         ["Geen"] = (0, 0), ["Basis"] = (50, 2), ["Gemiddeld"] = (100, 4), ["Hoog"] = (200, 6)
+    };
+    // Versie 2: marketingbudget -> vraagpunten. Elke stap is duurder en levert minder extra op.
+    public static readonly Dictionary<decimal, decimal> Marketing = new()
+    {
+        [0] = 0, [100] = 4, [300] = 8, [600] = 12
     };
     public static decimal[] Prijzen(StartprofielResponse p) => [p.Kamerprijs - 5, p.Kamerprijs, p.Kamerprijs + 5, p.Kamerprijs + 10];
     public static string Keuze(string? waarde) => string.IsNullOrEmpty(waarde) ? "Geen" : waarde;
@@ -71,8 +77,11 @@ public static class SimulatieBerekening
         };
         int focus = b.MarketingFocus == "Alle doelgroepen" ? 2 : 3;
         int doelgroepbonus = doelgroep == "Geen" ? 0 : 2;
-        decimal marketing = Math.Min(15, b.MarketingBudget / 20) + (b.MarketingBudget > 0 ? focus + kanaalbonus + doelgroepbonus : 0);
-        decimal vraag = p.Bezettingsgraad - 30 * (prijs - marktprijs) / marktprijs + marketing + (vorige.Gasttevredenheid - 50) / 5m;
+        decimal marketing = Marketing.GetValueOrDefault(b.MarketingBudget) + (b.MarketingBudget > 0 ? focus + kanaalbonus + doelgroepbonus : 0);
+        // Servicebonus: elke medewerker boven het minimum (kamers / 3, naar boven afgerond) geeft +4 vraagpunten, max +8.
+        int nodig = (kamers + 2) / 3;
+        decimal service = Math.Min(8, 4 * Math.Max(0, medewerkers - nodig));
+        decimal vraag = p.Bezettingsgraad - 30 * (prijs - marktprijs) / marktprijs + marketing + service + (vorige.Gasttevredenheid - 50) / 3m;
         // Maximaal de capaciteit die het personeel kan bedienen; ook bij negatieve events.
         decimal capaciteit = Math.Min(100, medewerkers * 3m / kamers * 100);
         int bezetting = Math.Min((int)Math.Floor(capaciteit), Procent(Math.Max(5, (vorige.Bezettingsgraad + vraag) / 2 + E("bezettingsgraad"))));
@@ -89,6 +98,8 @@ public static class SimulatieBerekening
         decimal verhouding = kamers / (decimal)medewerkers;
         int bediening = verhouding <= 2 ? 2 : verhouding > 3 ? -4 : 0;
         int werkdruk = verhouding <= 1.5m ? 2 : verhouding > 2.5m ? -4 : 0;
+        // Ontslag kost 5 punten personeelstevredenheid per ontslagen medewerker.
+        int ontslag = 5 * Math.Max(0, vorige.AantalMedewerkers - medewerkers);
         var stand = new TeamStand
         {
             CompetitieId = vorige.CompetitieId, ResortType = vorige.ResortType, RondeNummer = b.RondeNummer,
@@ -96,8 +107,8 @@ public static class SimulatieBerekening
             Omzet = omzet, Kosten = kosten, Winst = omzet - kosten,
             Budget = Math.Round(vorige.Budget + omzet - kosten + E("budget"), 0, MidpointRounding.AwayFromZero),
             Gasttevredenheid = Procent(vorige.Gasttevredenheid + Onderhoud[b.OnderhoudsNiveau].Effect + bediening +
-                (nieuweInvestering ? Investeringen[b.TypeInvestering].Tevredenheid : 0) + 0.2m * (marktprijs - prijs) - (bezetting > 95 ? 2 : 0) + E("gasttevredenheid")),
-            Personeelstevredenheid = Procent(vorige.Personeelstevredenheid + Training[Keuze(b.PersoneelTraining)].Effect + werkdruk + E("personeelstevredenheid")),
+                (nieuweInvestering ? Investeringen[b.TypeInvestering].Tevredenheid : 0) + 0.1m * (marktprijs - prijs) - (bezetting > 95 ? 2 : 0) + E("gasttevredenheid")),
+            Personeelstevredenheid = Procent(vorige.Personeelstevredenheid + Training[Keuze(b.PersoneelTraining)].Effect + werkdruk - ontslag + E("personeelstevredenheid")),
             Duurzaamheidsscore = Procent(vorige.Duurzaamheidsscore + (nieuweMaatregel ? Maatregelen[b.DuurzaamheidMaatregel].Effect : 0) + E("duurzaamheidsscore")),
             Marktaandeel = Math.Round(Math.Clamp(vorige.Marktaandeel + (bezetting - vorige.Bezettingsgraad) / 10m + E("marktaandeel"), 0, 100), 2)
         };

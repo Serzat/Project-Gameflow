@@ -62,7 +62,7 @@ public class FeedbackService(GameflowDb db, IRanglijstService ranglijstService) 
             MaakKpi("Bezettingsgraad", $"{nu.Bezetting}%", nu.Bezetting - vorige.Bezetting, "%", nu.Bezetting),
             MaakKpi("Gasttevredenheid", $"{nu.Gast} / 100", nu.Gast - vorige.Gast, "", nu.Gast),
             MaakKpi("Winst & Cashflow", "€ " + nu.Winst.ToString("N0", Nederlands),
-                nu.Winst - vorige.Winst, "euro", (int)Math.Clamp(100 * nu.Winst / Math.Max(1, 0.4m * profiel.Startbudget), 0, 100)), // winstnorm uit scoreberekening
+                nu.Winst - vorige.Winst, "euro", (int)Math.Clamp(100 * nu.Winst / Math.Max(1, 0.8m * profiel.Startbudget), 0, 100)), // winstnorm uit scoreberekening (80%)
             MaakKpi("Duurzaamheid", $"{nu.Duurzaam} / 100", nu.Duurzaam - vorige.Duurzaam, "", nu.Duurzaam),
         };
 

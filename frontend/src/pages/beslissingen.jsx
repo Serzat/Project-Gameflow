@@ -167,7 +167,7 @@ export default function Beslissingen() {
           <label className="bs-veld">
             <span>Budget (€)</span>
             <select value={marketingBudget} onChange={(e) => setMarketingBudget(e.target.value)}>
-              {[0, 100, 200, 300].map(budget => <option key={budget} value={budget}>€ {budget}</option>)}
+              {[0, 100, 300, 600].map(budget => <option key={budget} value={budget}>€ {budget}</option>)}
             </select>
           </label>
           <label className="bs-veld">

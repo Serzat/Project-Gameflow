@@ -64,7 +64,7 @@ public class SimulatieService(GameflowDb db, IEventService events, IDoelService 
         var team = await db.Teams.AsNoTracking().Include(t => t.Startprofiel).FirstOrDefaultAsync(t => t.CompetitieId == competitieId && t.ResortType == type, ct);
         var p = team?.Startwaarden;
         if (p is null || !await ActiefAsync(competitieId, ronde, ct)) return "Er is geen actieve ronde voor jouw team.";
-        if (!SimulatieBerekening.Prijzen(p).Contains(b.Kamerprijs) || !new decimal[] { 0, 100, 200, 300 }.Contains(b.MarketingBudget) ||
+        if (!SimulatieBerekening.Prijzen(p).Contains(b.Kamerprijs) || !SimulatieBerekening.Marketing.ContainsKey(b.MarketingBudget) ||
             b.AantalMedewerkers < 1 || b.AantalMedewerkers > 6 || !new[] { "Alle doelgroepen", "Jong volwassenen", "Ouderen" }.Contains(b.MarketingFocus) ||
             !SimulatieBerekening.Investeringen.ContainsKey(b.TypeInvestering) || !SimulatieBerekening.Maatregelen.ContainsKey(b.DuurzaamheidMaatregel) ||
             !SimulatieBerekening.Onderhoud.ContainsKey(b.OnderhoudsNiveau) || !SimulatieBerekening.Training.ContainsKey(SimulatieBerekening.Keuze(b.PersoneelTraining)) ||

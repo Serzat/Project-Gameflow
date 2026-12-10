@@ -97,12 +97,12 @@ public class StartprofielTests {
         //Arrange: elke KPI haalt precies de norm
         var stand = new TeamStand {
             ResortType = "beach",
-            Budget = 5000,             // 2 x startbudget
-            Winst = 1000,              // 40% van startbudget
+            Budget = 10000,            // 4 x startbudget
+            Winst = 2000,              // 80% van startbudget
             Bezettingsgraad = 75,
             Gasttevredenheid = 100,
             Personeelstevredenheid = 100,
-            Duurzaamheidsscore = 100,
+            Duurzaamheidsscore = 70,   // norm duurzaamheid is 70
             Marktaandeel = 4           // 2 x startmarktaandeel
         };
 
@@ -118,12 +118,12 @@ public class StartprofielTests {
         //Arrange
         var stand = new TeamStand {
             ResortType = "beach",
-            Budget = 2500,             // helft van de norm: 7,5 van 15
-            Winst = 500,               // helft van de norm: 10 van 20
+            Budget = 5000,             // helft van de norm: 7,5 van 15
+            Winst = 1000,              // helft van de norm: 10 van 20
             Bezettingsgraad = 45,      // 45 / 75: 9 van 15
             Gasttevredenheid = 50,     // 7,5 van 15
             Personeelstevredenheid = 50, // 5 van 10
-            Duurzaamheidsscore = 50,   // 5 van 10
+            Duurzaamheidsscore = 35,   // helft van 70: 5 van 10
             Marktaandeel = 2           // helft van de norm: 7,5 van 15
         };
 
