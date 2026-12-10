@@ -12,7 +12,7 @@ namespace Gameflow.Api.Controllers;
 [ApiController]
 [Route("api/overzicht")]
 [Authorize]
-public class OverzichtController(IOverzichtService overzichtService, UserManager<User> userManager, SimulatieService simulatie) : ControllerBase
+public class OverzichtController(IOverzichtService overzichtService, UserManager<User> userManager, SimulatieService simulatie, GameflowDb db) : ControllerBase
 {
     // GET /api/overzicht: het overzicht van het team van de ingelogde speler.
     // De spelbegeleider mag elk team bekijken met ?resortType=beach
@@ -39,7 +39,7 @@ public class OverzichtController(IOverzichtService overzichtService, UserManager
         }
 
         using var slot = await RondeSlot.NeemAsync(ct);
-        var competitie = Spelronde.VindCompetitieVoorTeam(team);
+        var competitie = await Spelronde.VindCompetitieVoorTeamAsync(db, team, ct);
         if (competitie is not null) await simulatie.VerwerkAfgelopenRondesAsync(competitie.Id, ct);
         var overzicht = await overzichtService.GetOverzichtAsync(team, gebruiker.DisplayName, ct);
 

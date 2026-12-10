@@ -20,7 +20,7 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
       spelstatus.status === "Actief"
         ? ["/overzicht", "/beslissingen", "/extra-beslissingen"].includes(item.href)
         : ["Afgelopen", "Voltooid"].includes(spelstatus.status)
-          ? ["/feedback", "/overzicht"].includes(item.href)
+          ? ["/feedback"].includes(item.href)
           : false));
   const huidigeKruimel = spelstatus?.rondeNummer && kruimel.length > 1
     ? [`Ronde ${spelstatus.rondeNummer}`, ...kruimel.slice(1)] : kruimel;

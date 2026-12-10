@@ -18,17 +18,21 @@ public static class RondeSlot
 
 public class SimulatieService(GameflowDb db, IEventService events, IDoelService doelen)
 {
-    public static bool Actief(int competitieId, int ronde) => SpelGegevens.Rondes.Any(r =>
-        r.CompetitieId == competitieId && r.Nummer == ronde && r.GestartOpUtc.HasValue &&
-        DateTime.UtcNow < r.GestartOpUtc.Value.AddMinutes(r.DuurMinuten));
+    // NIEUW: lees de actieve ronde uit de database, niet uit tijdelijk geheugen.
+    public async Task<bool> ActiefAsync(int competitieId, int ronde, CancellationToken ct = default)
+    {
+        if (!await db.Competities.AnyAsync(c => c.Id == competitieId && !c.IsAfgesloten, ct)) return false;
+        var r = await db.Rondes.AsNoTracking().FirstOrDefaultAsync(r => r.CompetitieId == competitieId && r.Nummer == ronde, ct);
+        return r?.GestartOpUtc is DateTime gestart && DateTime.UtcNow < gestart.AddMinutes(r.DuurMinuten);
+    }
 
     // Aanroepen onder RondeSlot. Een volgende ronde mag pas na succesvolle verwerking starten.
     public async Task VerwerkAfgelopenRondesAsync(int competitieId, CancellationToken ct)
     {
-        var teams = SpelGegevens.Teams.Where(t => t.CompetitieId == competitieId).ToList();
+        var teams = await db.Teams.AsNoTracking().Include(t => t.Startprofiel).Where(t => t.CompetitieId == competitieId).ToListAsync(ct);
         if (teams.Count == 0) return;
-        var rondes = SpelGegevens.Rondes.Where(r => r.CompetitieId == competitieId && r.GestartOpUtc.HasValue &&
-            r.GestartOpUtc.Value.AddMinutes(r.DuurMinuten) <= DateTime.UtcNow).OrderBy(r => r.Nummer).ToList();
+        var rondes = (await db.Rondes.AsNoTracking().Where(r => r.CompetitieId == competitieId && r.GestartOpUtc.HasValue).OrderBy(r => r.Nummer).ToListAsync(ct))
+            .Where(r => r.GestartOpUtc!.Value.AddMinutes(r.DuurMinuten) <= DateTime.UtcNow).ToList();
         foreach (var ronde in rondes)
         {
             int nummer = ronde.Nummer;
@@ -57,8 +61,9 @@ public class SimulatieService(GameflowDb db, IEventService events, IDoelService 
     // Server bepaalt kosten en valideert alle toegestane opties.
     public async Task<string?> ValideerAsync(int competitieId, string type, int ronde, Beslissingen b, CancellationToken ct)
     {
-        var p = SpelGegevens.Teams.FirstOrDefault(t => t.CompetitieId == competitieId && t.ResortType == type)?.Startwaarden;
-        if (p is null || !Actief(competitieId, ronde)) return "Er is geen actieve ronde voor jouw team.";
+        var team = await db.Teams.AsNoTracking().Include(t => t.Startprofiel).FirstOrDefaultAsync(t => t.CompetitieId == competitieId && t.ResortType == type, ct);
+        var p = team?.Startwaarden;
+        if (p is null || !await ActiefAsync(competitieId, ronde, ct)) return "Er is geen actieve ronde voor jouw team.";
         if (!SimulatieBerekening.Prijzen(p).Contains(b.Kamerprijs) || !new decimal[] { 0, 100, 200, 300 }.Contains(b.MarketingBudget) ||
             b.AantalMedewerkers < 1 || b.AantalMedewerkers > 6 || !new[] { "Alle doelgroepen", "Jong volwassenen", "Ouderen" }.Contains(b.MarketingFocus) ||
             !SimulatieBerekening.Investeringen.ContainsKey(b.TypeInvestering) || !SimulatieBerekening.Maatregelen.ContainsKey(b.DuurzaamheidMaatregel) ||

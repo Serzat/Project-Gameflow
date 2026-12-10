@@ -8,7 +8,6 @@ namespace Gameflow.Api.Services;
 public class DoelService(GameflowDb db) : IDoelService
 {
     public async Task<DoelenResponse> GetDoelenAsync(
-        int competitieId,
         string resortType,
         int huidigeRonde,
         IReadOnlyDictionary<string, decimal> huidigeWaarden,
@@ -16,7 +15,7 @@ public class DoelService(GameflowDb db) : IDoelService
     {
         // 1. Welke doelen gelden? Standaard: dezelfde voor iedereen ("alle"), custom: per resorttype
         var instelling = await db.Spelinstellingen.AsNoTracking().FirstAsync(ct);
-        var modus = SpelGegevens.Competities.FirstOrDefault(c => c.Id == competitieId)?.Modus ?? instelling.GekozenModus;
+        var modus = (await db.Competities.AsNoTracking().FirstOrDefaultAsync(c => c.Id == competitieId, ct))?.Modus ?? instelling.GekozenModus;
         var doelType = modus == "standaard" ? "alle" : resortType;
 
         var alleDoelen = await db.Doelen
@@ -32,7 +31,7 @@ public class DoelService(GameflowDb db) : IDoelService
             return new DoelenResponse(1, false, 0, 0, []);
         }
 
-        // 2. Welke doelen heeft dit team in deze competitie al eerder gehaald? (DoelId -> ronde)
+        // 2. Welke doelen heeft dit team al eerder gehaald? (DoelId -> ronde)
         var behaald = await db.BehaaldeDoelen
             .AsNoTracking()
             .Where(b => b.CompetitieId == competitieId && b.ResortType == resortType)

@@ -12,7 +12,7 @@ namespace Gameflow.Api.Controllers;
 [ApiController]
 [Route("api/feedback")]
 [Authorize]
-public class FeedbackController(IFeedbackService feedbackService, UserManager<User> userManager, SimulatieService simulatie) : ControllerBase
+public class FeedbackController(IFeedbackService feedbackService, UserManager<User> userManager, SimulatieService simulatie, GameflowDb db) : ControllerBase
 {
     // GET /api/feedback: feedback over de laatste ronde van het team van de ingelogde speler
     [HttpGet]
@@ -30,7 +30,7 @@ public class FeedbackController(IFeedbackService feedbackService, UserManager<Us
         }
 
         using var slot = await RondeSlot.NeemAsync(ct);
-        var competitie = Spelronde.VindCompetitieVoorTeam(gebruiker.Team);
+        var competitie = await Spelronde.VindCompetitieVoorTeamAsync(db, gebruiker.Team, ct);
         if (competitie is not null) await simulatie.VerwerkAfgelopenRondesAsync(competitie.Id, ct);
         var feedback = await feedbackService.GetFeedbackAsync(gebruiker.Team, ct);
         if (feedback is null)

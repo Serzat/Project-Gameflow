@@ -53,7 +53,7 @@ export function useSpelstatus(competitieId = null, ingeschakeld = true) {
     ? Math.max(0, Math.ceil((Date.parse(data.eindtijdUtc) - nu) / 1000)) : 0;
   let status = data.status;
   if (status === "Actief" && seconden === 0) {
-    // Wacht op de backend: resultaten moeten eerst worden opgeslagen.
+    // NIEUW: wacht op de backend totdat alle KPI-resultaten zijn opgeslagen.
     status = "Actief";
   }
   return { spelstatus: { ...data, status, seconden, nu }, fout: null };
@@ -94,8 +94,8 @@ function SpelersScherm({ children, pad, search }) {
   // De ranglijst blijft op elk moment toegankelijk voor ingelogde gebruikers.
   if (spelstatus && !spelstatus.isSpelbegeleider && pad !== "/ranglijst") {
     if (spelstatus.status === "Actief" && !ACTIEVE_PAGINAS.includes(pad)) bestemming = "/overzicht";
-    // Na een ronde: alleen de feedback van die ronde en het overzicht
-    if (["Afgelopen", "Voltooid"].includes(spelstatus.status) && pad !== "/overzicht") {
+    // NIEUW: na verwerking automatisch naar de feedback van de juiste ronde.
+    if (["Afgelopen", "Voltooid"].includes(spelstatus.status)) {
       if (pad !== "/feedback" || zoek.get("competitie") !== String(spelstatus.competitieId) ||
           zoek.get("team") !== String(spelstatus.teamId) || zoek.get("ronde") !== String(spelstatus.rondeNummer)) {
         bestemming = `/feedback?competitie=${spelstatus.competitieId}&team=${spelstatus.teamId}&ronde=${spelstatus.rondeNummer}`;

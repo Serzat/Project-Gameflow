@@ -97,7 +97,7 @@ export default function Feedback() {
       });
 
     return () => controller.abort();
-  }, [spelstatus?.competitieId, spelstatus?.rondeNummer]);
+  }, [spelstatus?.competitieId, spelstatus?.rondeNummer, spelstatus?.status]);
 
   const ronde = spelstatus?.rondeNummer ?? feedback.rondeNummer;
   const totaalRondes = spelstatus?.totaalRondes ?? (feedback.aantalRondes || 1);

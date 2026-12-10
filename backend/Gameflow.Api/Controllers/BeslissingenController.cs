@@ -80,7 +80,7 @@ public class BeslissingenController : ControllerBase {
         using var slot = await RondeSlot.NeemAsync();
         var rij = await _db.beslissingen.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id);
         if (rij is null) return NotFound();
-        if (!SimulatieService.Actief(rij.CompetitieId, rij.RondeNummer)) return BadRequest(new { message = "Deze ronde is gesloten." });
+        if (!await _simulatie.ActiefAsync(rij.CompetitieId, rij.RondeNummer)) return BadRequest(new { message = "Deze ronde is gesloten." });
         var confirm = await _service.DeleteData(id);
 
         if (!confirm) {

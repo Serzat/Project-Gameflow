@@ -42,10 +42,9 @@ export default function Ranglijst() {
   const ronde = spelstatus?.competitieId != null
     ? { huidig: spelstatus.rondeNummer, totaal: spelstatus.totaalRondes }
     : opgeslagenRonde;
-  const [voorbeelddata, setVoorbeelddata] = useState(false);
   const [melding, setMelding] = useState("Ranglijst laden…");
 
-  // Ranglijst ophalen bij de backend. Lukt dat niet, dan blijven de voorbeeldscores staan
+  // NIEUW: alleen echte scores uit de backend tonen.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -56,7 +55,6 @@ export default function Ranglijst() {
         if (controller.signal.aborted || !Array.isArray(gegevens?.teams)) return;
         setTeams(gegevens.teams);
         setRonde({ huidig: gegevens.ronde, totaal: gegevens.aantalRondes });
-        setVoorbeelddata(false);
         setMelding("");
       } catch (err) {
         if (!controller.signal.aborted) setMelding(err.message);
@@ -97,16 +95,10 @@ export default function Ranglijst() {
           </div>
           <div className="ranglijst-ronde">
             <strong>{ronde.huidig === 0 ? "Nog niet gestart" : `Ronde ${ronde.huidig} / ${ronde.totaal}`}</strong>
-            {voorbeelddata && <small>Voorbeeldgegevens</small>}
           </div>
         </div>
-        {voorbeelddata && (
-          <div className="ranglijst-demo" role="status">
-            Demo: deze ranglijst gebruikt voorbeeldscores. {melding}
-          </div>
-        )}
 
-        {!voorbeelddata && melding && <div className="ranglijst-demo" role="status">{melding} De laatst opgehaalde stand blijft zichtbaar.</div>}
+        {melding && <div className="ranglijst-demo" role="status">{melding} De laatst opgehaalde stand blijft zichtbaar.</div>}
 
         {eigenTeam && <div className="ranglijst-stats">
           <div className="ranglijst-stat ranglijst-stat-blauw">
@@ -145,7 +137,7 @@ export default function Ranglijst() {
               <tbody>
                 {ranglijst.length === 0 && <tr><td colSpan={9}>Nog geen teams in de competitie.</td></tr>}
                 {ranglijst.map((team, index) => (
-                  <tr key={team.naam} className={!isSpelbegeleider && team.eigen ? "ranglijst-eigen-team" : ""}>
+                  <tr key={team.resortType ?? team.naam} className={!isSpelbegeleider && team.eigen ? "ranglijst-eigen-team" : ""}>
                     <td className={index === 0 ? "ranglijst-eerste" : ""}><strong>{index + 1}</strong></td>
                     <td><strong>{team.naam}{!isSpelbegeleider && team.eigen ? " (jouw team)" : ""}</strong></td>
                     <td><strong>{team.score}</strong></td>
