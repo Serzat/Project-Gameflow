@@ -1,0 +1,54 @@
+# Bouwt en test Gameflow automatisch bij elke push en pull request
+# naar Test-Developer en main. Een PR krijgt zo een groen vinkje of een rood kruis.
+name: CI
+
+on:
+  push:
+    branches: [Test-Developer, main]
+  pull_request:
+    branches: [Test-Developer, main]
+
+jobs:
+  backend:
+    name: Backend bouwen en testen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code ophalen
+        uses: actions/checkout@v4
+
+      - name: .NET 10 installeren
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Packages herstellen
+        run: dotnet restore backend/Gameflow.slnx
+
+      - name: Bouwen
+        run: dotnet build backend/Gameflow.slnx --no-restore --configuration Release
+
+      - name: Unit tests draaien
+        run: dotnet test backend/Gameflow.slnx --no-build --configuration Release --verbosity normal
+
+  frontend:
+    name: Frontend bouwen
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Code ophalen
+        uses: actions/checkout@v4
+
+      - name: Node.js installeren
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Packages installeren
+        run: npm ci
+
+      - name: Productieversie bouwen
+        run: npm run build
