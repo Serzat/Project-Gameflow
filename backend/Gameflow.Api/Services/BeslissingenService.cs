@@ -32,8 +32,9 @@ public class BeslissingenService {
             return ronde.Value;
         }
 
+        // Geen competitie: alleen de standen zonder competitie (CompetitieId 0) tellen mee
         var laatsteStand = await _context.TeamStanden
-            .Where(t => t.ResortType == resortType)
+            .Where(t => t.CompetitieId == 0 && t.ResortType == resortType)
             .OrderByDescending(t => t.RondeNummer)
             .FirstOrDefaultAsync();
 

@@ -18,12 +18,13 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
             .Include(t => t.Startprofiel)
             .Where(t => t.CompetitieId == competitie.Id)
             .ToListAsync(ct);
+        int competitieId = competitie?.Id ?? 0;
         var resortTypes = deelnemers is null ? Spelopties.ResortTypes : deelnemers.Select(t => t.ResortType).ToArray();
 
-        // Alle standen van de deelnemende teams, oudste ronde eerst
+        // Alle standen van de deelnemende teams in deze competitie, oudste ronde eerst
         var standen = await db.TeamStanden
             .AsNoTracking()
-            .Where(t => resortTypes.Contains(t.ResortType))
+            .Where(t => t.CompetitieId == competitieId && resortTypes.Contains(t.ResortType))
             .OrderBy(t => t.RondeNummer)
             .ToListAsync(ct);
 

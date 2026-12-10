@@ -18,9 +18,14 @@ public class FeedbackService(GameflowDb db, IStartprofielService startprofielSer
             return null;
         }
 
-        // Alle standen van alle teams, oudste ronde eerst
+        // De competitie van dit team (0 = geen competitie)
+        var competitie = await Spelronde.VindCompetitieVoorTeamAsync(db, resortType, ct);
+        int competitieId = competitie?.Id ?? 0;
+
+        // Alle standen van alle teams in deze competitie, oudste ronde eerst
         var standen = await db.TeamStanden
             .AsNoTracking()
+            .Where(t => t.CompetitieId == competitieId)
             .OrderBy(t => t.RondeNummer)
             .ToListAsync(ct);
 

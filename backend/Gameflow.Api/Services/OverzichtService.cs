@@ -20,16 +20,17 @@ public class OverzichtService(
             .Include(t => t.Startprofiel)
             .FirstOrDefaultAsync(t => t.CompetitieId == competitie.Id && t.ResortType == resortType, ct);
         var profiel = deelnemer?.Startwaarden;
+        int competitieId = competitie?.Id ?? 0;
         profiel ??= await startprofielService.GetProfielAsync(resortType, ct);
         if (profiel is null)
         {
             return null;
         }
 
-        // Alle standen van dit team, oudste eerst
+        // Alle standen van dit team in deze competitie, oudste eerst
         var standen = await db.TeamStanden
             .AsNoTracking()
-            .Where(t => t.ResortType == resortType)
+            .Where(t => t.CompetitieId == competitieId && t.ResortType == resortType)
             .OrderBy(t => t.RondeNummer)
             .ToListAsync(ct);
 
@@ -64,10 +65,10 @@ public class OverzichtService(
             Kpi("bezetteKamers", c => c.BezetteKamers),
         };
 
-        var events = await eventService.GetEventsVoorTeamAsync(resortType, ronde, ct);
+        var events = await eventService.GetEventsVoorTeamAsync(competitieId, resortType, ronde, ct);
 
         // De doelen: welke zijn gehaald met de cijfers van nu, en op welk level zit het resort?
-        var doelen = await doelService.GetDoelenAsync(resortType, ronde, nu.AlsWaarden(), ct);
+        var doelen = await doelService.GetDoelenAsync(competitieId, resortType, ronde, nu.AlsWaarden(), ct);
 
         return new OverzichtResponse(team, new RondeInfo(ronde, Spelopties.AantalRondes), kpis, events, doelen);
 
