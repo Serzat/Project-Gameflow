@@ -40,7 +40,7 @@ public class BeslissingenController : ControllerBase {
             return BadRequest(new { message = "Je zit nog niet in een team. Kies eerst een team op het startscherm." });
         }
 
-        var competitieId = _service.HuidigeCompetitieId(speler.Team);
+        var competitieId = await _service.HuidigeCompetitieIdAsync(speler.Team);
         var ronde = await _service.HuidigeRondeAsync(speler.Team);
         var vorigeKeuze = await _db.beslissingen.AsNoTracking().FirstOrDefaultAsync(b => b.CompetitieId == competitieId && b.ResortType == speler.Team && b.RondeNummer == ronde, ct);
         var keuze = new Beslissingen {
@@ -68,7 +68,7 @@ public class BeslissingenController : ControllerBase {
             return BadRequest(new { message = $"Kies een ronde van 1 tot en met {Spelopties.AantalRondes}." });
         }
 
-        var id = competitieId ?? _service.NieuwsteCompetitieId();
+        var id = competitieId ?? await _service.NieuwsteCompetitieIdAsync();
         var overzicht = await _service.GetOverzichtAsync(id, ronde);
         return Ok(overzicht);
     }

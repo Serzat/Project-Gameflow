@@ -1,5 +1,5 @@
-
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
+import { logout } from "../api/auth";
 import Icoon from "./icoon";
 import "./layout.css";
 import { RondeTimer, useSpelstatusContext } from "./spelstatus";
@@ -11,15 +11,31 @@ import { RondeTimer, useSpelstatusContext } from "./spelstatus";
 
 function Layout({ menuItems, gebruiker, kruimel = [], children }) {
   const huidigPad = useLocation().pathname;
+  const navigate = useNavigate();
   const spelstatus = useSpelstatusContext();
+  // De ranglijst en het woordspel staan altijd in het menu van de speler
+  const altijdZichtbaar = ["/ranglijst", "/woordspel"];
   const zichtbareItems = !spelstatus || spelstatus.isSpelbegeleider ? menuItems : menuItems.filter(item =>
-    spelstatus.status === "Actief"
-      ? ["/overzicht", "/beslissingen", "/extra-beslissingen", "/ranglijst"].includes(item.href)
-      : ["Afgelopen", "Voltooid"].includes(spelstatus.status)
-        ? ["/feedback", "/ranglijst"].includes(item.href)
-        : item.href === "/ranglijst");
+    altijdZichtbaar.includes(item.href) || (
+      spelstatus.status === "Actief"
+        ? ["/overzicht", "/beslissingen", "/extra-beslissingen"].includes(item.href)
+        : ["Afgelopen", "Voltooid"].includes(spelstatus.status)
+          ? ["/feedback", "/overzicht"].includes(item.href)
+          : false));
   const huidigeKruimel = spelstatus?.rondeNummer && kruimel.length > 1
     ? [`Ronde ${spelstatus.rondeNummer}`, ...kruimel.slice(1)] : kruimel;
+
+  // Uitloggen: eerst de backend de cookie laten verwijderen, daarna naar het inlogscherm.
+  // preventDefault stopt de gewone link, anders laadt de browser "/" voordat logout klaar is.
+  async function uitloggen(e) {
+    e.preventDefault();
+    try {
+      await logout();
+    } catch {
+      // Al uitgelogd (bijv. 401)? Dan gewoon door naar het inlogscherm.
+    }
+    navigate("/", { replace: true });
+  }
 
   return (
     <div className="layout-page">
@@ -52,7 +68,7 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
             <Icoon naam="settings" />
             <span>Settings</span>
           </a>
-          <a href="/" className="layout-link">
+          <a href="/" className="layout-link" onClick={uitloggen}>
             <Icoon naam="logout" />
             <span>Logout</span>
           </a>

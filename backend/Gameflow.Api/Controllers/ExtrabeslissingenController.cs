@@ -43,7 +43,7 @@ public class ExtrabeslissingenController : ControllerBase {
             return BadRequest(new { message = "Je zit nog niet in een team. Kies eerst een team op het startscherm." });
         }
 
-        var competitieId = _beslissingenService.HuidigeCompetitieId(speler.Team);
+        var competitieId = await _beslissingenService.HuidigeCompetitieIdAsync(speler.Team);
         var ronde = await _beslissingenService.HuidigeRondeAsync(speler.Team);
         var keuze = await _db.beslissingen.AsNoTracking().FirstOrDefaultAsync(b => b.CompetitieId == competitieId && b.ResortType == speler.Team && b.RondeNummer == ronde, ct);
         if (keuze is null) return BadRequest(new { message = "Sla eerst standaard beslissingen op." });

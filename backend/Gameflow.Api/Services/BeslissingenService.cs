@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Gameflow.Api.Data;
 using Gameflow.Api.Models;
 using Gameflow.Api.Dtos;
@@ -13,26 +13,28 @@ public class BeslissingenService {
     }
 
     // De competitie waar het team nu in speelt (0 als er nog geen competitie is)
-    public int HuidigeCompetitieId(string resortType) {
-        return Spelronde.VindCompetitieVoorTeam(resortType)?.Id ?? 0;
+    public async Task<int> HuidigeCompetitieIdAsync(string resortType) {
+        var competitie = await Spelronde.VindCompetitieVoorTeamAsync(_context, resortType);
+        return competitie?.Id ?? 0;
     }
 
     // De competitie die de begeleider standaard ziet: de nieuwste (0 als er geen is)
-    public int NieuwsteCompetitieId() {
-        return SpelGegevens.Competities.OrderByDescending(c => c.Id).FirstOrDefault()?.Id ?? 0;
+    public async Task<int> NieuwsteCompetitieIdAsync() {
+        var competitie = await Spelronde.NieuwsteCompetitieAsync(_context);
+        return competitie?.Id ?? 0;
     }
 
     // De huidige ronde van een team. Zelfde regel als op het overzicht:
     // eerst de competitie, anders de laatste TeamStand, anders ronde 1.
     public async Task<int> HuidigeRondeAsync(string resortType) {
-        var ronde = Spelronde.HuidigeRondeVoorTeam(resortType);
+        var ronde = await Spelronde.HuidigeRondeVoorTeamAsync(_context, resortType);
         if (ronde.HasValue) {
             return ronde.Value;
         }
 
-        var id = HuidigeCompetitieId(resortType);
+        // Geen competitie: alleen de standen zonder competitie (CompetitieId 0) tellen mee
         var laatsteStand = await _context.TeamStanden
-            .Where(t => t.CompetitieId == id && t.ResortType == resortType)
+            .Where(t => t.CompetitieId == 0 && t.ResortType == resortType)
             .OrderByDescending(t => t.RondeNummer)
             .FirstOrDefaultAsync();
 
@@ -85,10 +87,12 @@ public class BeslissingenService {
             .Where(b => b.CompetitieId == competitieId && b.RondeNummer == ronde)
             .ToListAsync();
 
-        var competitieNaam = SpelGegevens.Competities.FirstOrDefault(c => c.Id == competitieId)?.Naam;
+        var competitieNaam = await _context.Competities
+            .Where(c => c.Id == competitieId)
+            .Select(c => c.Naam)
+            .FirstOrDefaultAsync();
 
-        var types = SpelGegevens.Teams.Where(t => t.CompetitieId == competitieId).Select(t => t.ResortType).ToArray();
-        var teams = (types.Length == 0 ? Spelopties.ResortTypes : types)
+        var teams = Spelopties.ResortTypes
             .Select(type => {
                 var b = rijen.FirstOrDefault(r => r.ResortType == type);
 

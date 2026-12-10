@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Layout from "../components/layout";
 import { getMe } from "../api/auth";
 import { getGekozenModus } from "../api/startprofielen";
-import { getCompetitieOpties, getCompetities, maakCompetitie, getRondes, getTeams, startRonde } from "../api/competities";
+import { getCompetitieOpties, getCompetities, maakCompetitie, getRondes, getTeams, startRonde, sluitCompetitieAf } from "../api/competities";
 import "./competitie.css";
 import { RondeTimer, useSpelstatus } from "../components/spelstatus";
 
@@ -124,6 +124,21 @@ export default function Competitie() {
     finally { setBezig(false); }
   }
 
+  // De competitie afsluiten: hij blijft in de database, maar verdwijnt uit de lijst
+  async function afsluiten() {
+    if (!window.confirm(`Weet je zeker dat je "${actief.naam}" wilt afsluiten? Dit kan niet ongedaan worden gemaakt.`)) return;
+    setBezig(true); setFout(""); setMelding("");
+    try {
+      await sluitCompetitieAf(actief.id);
+      setCompetities(vorige => vorige.filter(c => c.id !== actief.id));
+      setMelding(`"${actief.naam}" is afgesloten.`);
+      setActief(null);
+      setActieveTeams([]);
+      setRondes([]);
+    } catch (err) { setFout(foutTekst(err)); }
+    finally { setBezig(false); }
+  }
+
   if (!user || !opties) return (
     <Layout menuItems={[]} gebruiker={{ naam: "", rol: "" }} kruimel={["Competitie"]}>
       <div className="competitie-page"><h1>Competitie</h1><p role="status">{fout || "Gegevens laden..."}</p>{fout && <a href="/">Naar inloggen</a>}</div>
@@ -158,7 +173,7 @@ export default function Competitie() {
         {competities.length > 0 && <section className="cp-kaart cp-beheer">
           <h2>Competitie beheren</h2>
           <label>Kies een competitie<select value={actief?.id ?? ""} disabled={bezig} onChange={e => selecteerCompetitie(e.target.value)}><option value="" disabled>Selecteer competitie</option>{competities.map(c => <option key={c.id} value={c.id}>{c.naam} (#{c.id})</option>)}</select></label>
-          {actief && <><p>Teams: {actieveTeams.map(t => t.naam).join(", ")}</p><p>Startprofiel: {actief.modus}</p><RondeTimer spelstatus={spelstatus} />{statusFout && <p role="alert">Spelstatus niet beschikbaar. Opnieuw verbinden…</p>}<div className="cp-grid">{actueleRondes.map((r, i) => <div className="cp-ronde" key={r.id}><strong>Ronde {r.nummer}</strong><span>{r.duurMinuten} minuten</span><span>{rondeStatus(r, nu)}</span>{i === volgende && <button className="cp-knop" disabled={bezig || !magStarten} onClick={() => starten(r.nummer)}>Start ronde {r.nummer}</button>}</div>)}</div></>}
+          {actief && <><p>Teams: {actieveTeams.map(t => t.naam).join(", ")}</p><p>Startprofiel: {actief.modus}</p><RondeTimer spelstatus={spelstatus} />{statusFout && <p role="alert">Spelstatus niet beschikbaar. Opnieuw verbinden…</p>}<div className="cp-grid">{actueleRondes.map((r, i) => <div className="cp-ronde" key={r.id}><strong>Ronde {r.nummer}</strong><span>{r.duurMinuten} minuten</span><span>{rondeStatus(r, nu)}</span>{i === volgende && <button className="cp-knop" disabled={bezig || !magStarten} onClick={() => starten(r.nummer)}>Start ronde {r.nummer}</button>}</div>)}</div><div className="cp-afsluiten"><button className="cp-knop" type="button" disabled={bezig} onClick={afsluiten}>Competitie afsluiten</button></div></>}
         </section>}
         {melding && <p className="cp-melding" role="status">{melding}</p>}
         {fout && <p className="cp-fout" role="alert">{fout}</p>}

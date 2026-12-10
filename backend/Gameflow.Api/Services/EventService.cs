@@ -9,13 +9,13 @@ public class EventService(GameflowDb db) : IEventService
 {
     private const string Globaal = "alle";
 
-    public async Task<List<EventResponse>> GetEventsVoorTeamAsync(string resortType, int huidigeRonde, CancellationToken ct, int competitieId = 0)
+    public async Task<List<EventResponse>> GetEventsVoorTeamAsync(int competitieId, string resortType, int huidigeRonde, CancellationToken ct)
     {
         var events = new List<EventResponse>();
 
         for (int ronde = huidigeRonde; ronde >= 1; ronde--)
         {
-            foreach (var spelEvent in await GetEventsVanRondeAsync(resortType, ronde, ct, competitieId))
+            foreach (var spelEvent in await GetEventsVanRondeAsync(competitieId, resortType, ronde, ct))
             {
                 var impact = Impact(spelEvent, resortType);
 
@@ -37,11 +37,11 @@ public class EventService(GameflowDb db) : IEventService
         return events;
     }
 
-    public async Task<Dictionary<string, decimal>> GetEffectenVoorRondeAsync(string resortType, int ronde, CancellationToken ct, int competitieId = 0)
+    public async Task<Dictionary<string, decimal>> GetEffectenVoorRondeAsync(int competitieId, string resortType, int ronde, CancellationToken ct)
     {
         var totaal = new Dictionary<string, decimal>();
 
-        foreach (var spelEvent in await GetEventsVanRondeAsync(resortType, ronde, ct, competitieId))
+        foreach (var spelEvent in await GetEventsVanRondeAsync(competitieId, resortType, ronde, ct))
         {
             var impact = Impact(spelEvent, resortType);
 
@@ -56,10 +56,10 @@ public class EventService(GameflowDb db) : IEventService
 
     // De events van één ronde voor één team: het globale event en het eigen event.
     // Is er voor deze ronde nog niet geloot, dan gebeurt dat nu.
-    private async Task<List<SpelEvent>> GetEventsVanRondeAsync(string resortType, int ronde, CancellationToken ct, int competitieId = 0)
+    private async Task<List<SpelEvent>> GetEventsVanRondeAsync(int competitieId, string resortType, int ronde, CancellationToken ct)
     {
-        var globaal = await ZorgVoorLotingAsync(ronde, Globaal, ct, competitieId);
-        var eigen = await ZorgVoorLotingAsync(ronde, resortType, ct, competitieId);
+        var globaal = await ZorgVoorLotingAsync(competitieId, ronde, Globaal, ct);
+        var eigen = await ZorgVoorLotingAsync(competitieId, ronde, resortType, ct);
 
         return new[] { globaal, eigen }
             .Where(t => t.SpelEvent is not null)
@@ -68,9 +68,9 @@ public class EventService(GameflowDb db) : IEventService
     }
 
     // Haalt de loting op, of loot als dat nog niet gebeurd is
-    private async Task<RondeTrekking> ZorgVoorLotingAsync(int ronde, string doel, CancellationToken ct, int competitieId)
+    private async Task<RondeTrekking> ZorgVoorLotingAsync(int competitieId, int ronde, string doel, CancellationToken ct)
     {
-        var bestaand = await HaalLotingOpAsync(ronde, doel, ct, competitieId);
+        var bestaand = await HaalLotingOpAsync(competitieId, ronde, doel, ct);
         if (bestaand is not null)
         {
             return bestaand;
@@ -86,7 +86,7 @@ public class EventService(GameflowDb db) : IEventService
         // Gooi de dobbelsteen: valt het getal onder de kans, dan gebeurt er iets
         if ((decimal)Random.Shared.NextDouble() < kans)
         {
-            // Events die dit doel al eens gehad heeft, tellen niet mee (geen herhaling)
+            // Events die dit doel in deze competitie al eens gehad heeft, tellen niet mee (geen herhaling)
             var alGehad = await db.RondeTrekkingen
                 .Where(r => r.CompetitieId == competitieId && r.Doel == doel && r.SpelEventId != null)
                 .Select(r => r.SpelEventId!.Value)
@@ -132,11 +132,11 @@ public class EventService(GameflowDb db) : IEventService
             // Een ander verzoek heeft op precies hetzelfde moment geloot
             // (de unique index hield het tegen). Gebruik die uitslag.
             db.Entry(loting).State = EntityState.Detached;
-            return (await HaalLotingOpAsync(ronde, doel, ct, competitieId))!;
+            return (await HaalLotingOpAsync(competitieId, ronde, doel, ct))!;
         }
     }
 
-    private Task<RondeTrekking?> HaalLotingOpAsync(int ronde, string doel, CancellationToken ct, int competitieId)
+    private Task<RondeTrekking?> HaalLotingOpAsync(int competitieId, int ronde, string doel, CancellationToken ct)
     {
         return db.RondeTrekkingen
             .Include(r => r.SpelEvent)

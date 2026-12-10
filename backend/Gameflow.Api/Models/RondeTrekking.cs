@@ -5,7 +5,7 @@ public class RondeTrekking
 {
     public int Id { get; set; }
 
-    // NIEUW: resultaten horen bij één competitie.
+    // De competitie waarin dit gebeurde (0 = er liep nog geen competitie, net als bij Beslissingen)
     public int CompetitieId { get; set; }
 
     public int RondeNummer { get; set; }
