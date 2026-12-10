@@ -64,10 +64,6 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
         </nav>
 
         <div className="layout-nav-onder">
-          <a href="/settings" className="layout-link">
-            <Icoon naam="settings" />
-            <span>Settings</span>
-          </a>
           <a href="/" className="layout-link" onClick={uitloggen}>
             <Icoon naam="logout" />
             <span>Logout</span>
