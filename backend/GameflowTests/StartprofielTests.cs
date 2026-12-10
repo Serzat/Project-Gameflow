@@ -1,4 +1,5 @@
 using Gameflow.Api.Data;
+using Gameflow.Api.Dtos;
 using Gameflow.Api.Models;
 using Gameflow.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -87,17 +88,58 @@ public class StartprofielTests {
         Assert.Null(profiel);
     }
 
+    // Startprofiel voor de scoretests: startbudget 2500, marktaandeel 2
+    private static StartprofielResponse TestProfiel() =>
+        new("beach", "Bali", 2500, 5, 2, 40, 45, 50, 50, 30, 2);
+
     [Fact]
-    public void ScoreBerekeningTest() {
-        //Arrange
-        int bezetting = 80;
-        int gasttevredenheid = 70;
-        int duurzaamheid = 60;
+    public void ScoreBerekeningAllesOpDeNormTest() {
+        //Arrange: elke KPI haalt precies de norm
+        var stand = new TeamStand {
+            ResortType = "beach",
+            Budget = 5000,             // 2 x startbudget
+            Winst = 1000,              // 40% van startbudget
+            Bezettingsgraad = 75,
+            Gasttevredenheid = 100,
+            Personeelstevredenheid = 100,
+            Duurzaamheidsscore = 100,
+            Marktaandeel = 4           // 2 x startmarktaandeel
+        };
 
         //Act
-        var score = ScoreBerekening.Bereken(bezetting, gasttevredenheid, duurzaamheid);
+        var score = ScoreBerekening.Bereken(stand, TestProfiel());
 
-        //Assert: (80 + 70 + 60) / 3 = 70
-        Assert.Equal(70, score);
+        //Assert: alle punten = 100
+        Assert.Equal(100m, score);
+    }
+
+    [Fact]
+    public void ScoreBerekeningOnderDeNormTest() {
+        //Arrange
+        var stand = new TeamStand {
+            ResortType = "beach",
+            Budget = 2500,             // helft van de norm: 7,5 van 15
+            Winst = 500,               // helft van de norm: 10 van 20
+            Bezettingsgraad = 45,      // 45 / 75: 9 van 15
+            Gasttevredenheid = 50,     // 7,5 van 15
+            Personeelstevredenheid = 50, // 5 van 10
+            Duurzaamheidsscore = 50,   // 5 van 10
+            Marktaandeel = 2           // helft van de norm: 7,5 van 15
+        };
+
+        //Act
+        var score = ScoreBerekening.Bereken(stand, TestProfiel());
+
+        //Assert: 7,5 + 10 + 9 + 7,5 + 5 + 5 + 7,5 = 51,5
+        Assert.Equal(51.5m, score);
+    }
+
+    [Fact]
+    public void TotaalScoreTest() {
+        //Act: gemiddelde KPI-score 80, 5 van de 10 doelen
+        var totaal = ScoreBerekening.Totaal(80, 5, 10);
+
+        //Assert: 0,4 x 80 + 0,6 x 50 = 62
+        Assert.Equal(62m, totaal);
     }
 }
