@@ -157,6 +157,41 @@
   text-transform: uppercase;
 }
 
+/* ROLLEN (hergebruikt .ss-kaart) */
+
+.ss-rollen-blok {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 1040px;
+}
+
+.ss-rollen-titel {
+  margin: 0;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  color: #264f4b;
+}
+
+.ss-rollen {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  width: 100%;
+}
+
+.ss-rol {
+  padding: 20px 16px 18px;
+}
+
+.ss-icoon-klein {
+  width: 46px;
+  height: 46px;
+}
+
 /* KNOP EN MELDINGEN */
 
 .ss-bevestig {
@@ -203,7 +238,8 @@
 }
 
 @media (max-width: 520px) {
-  .ss-kaarten {
+  .ss-kaarten,
+  .ss-rollen {
     grid-template-columns: 1fr;
   }
 

@@ -21,18 +21,22 @@ public class SignupRequest
 }
 
 // Wat de backend terugstuurt over een gebruiker (zonder wachtwoord!)
-public record AccountResponse(string Id, string Username, string Email, string Team, IList<string> Roles);
+public record AccountResponse(string Id, string Username, string Email, string Team, string TeamRol, IList<string> Roles);
 
-// Wat de frontend stuurt als een speler een team kiest op het startscherm
+// Wat de frontend stuurt als een speler een team en een rol kiest op het startscherm
 public class TeamKiezenRequest
 {
     [Required]
     [AllowedValues("beach", "winter", "cruise", "city")]
     public string Team { get; set; } = "";
+
+    [Required]
+    [AllowedValues(TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People)]
+    public string TeamRol { get; set; } = "";
 }
 
-// Hoeveel spelers er al in een team zitten (voor het startscherm)
-public record TeamBezettingResponse(string ResortType, int AantalSpelers, int Maximum, bool Vol);
+// Hoeveel spelers er al in een team zitten en welke rollen al gekozen zijn (voor het startscherm)
+public record TeamBezettingResponse(string ResortType, int AantalSpelers, int Maximum, bool Vol, IList<string> BezetteRollen);
 
 // Een speler zoals de spelbegeleider hem ziet (voor de Host-pagina)
-public record SpelerResponse(string Id, string Username, string Email, string Team);
+public record SpelerResponse(string Id, string Username, string Email, string Team, string TeamRol);

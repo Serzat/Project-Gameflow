@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import Layout from "../components/layout";
 import Icoon from "../components/icoon";
+import { teamRolLabel } from "../components/teamrollen";
 import { getSpelers, verwijderUitTeam } from "../api/spelers";
 import "./host.css";
 
@@ -138,7 +139,10 @@ export default function Host() {
                       {leden.map((speler) => (
                         <li key={speler.id} className="host-speler">
                           <div className="host-speler-tekst">
-                            <span className="host-speler-naam">{speler.username}</span>
+                            <span className="host-speler-naam">
+                              {speler.username}
+                              {speler.teamRol ? ` · ${teamRolLabel(speler.teamRol)}` : " · nog geen rol"}
+                            </span>
                             <span className="host-speler-email">{speler.email}</span>
                           </div>
                           <button

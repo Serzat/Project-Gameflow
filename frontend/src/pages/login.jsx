@@ -24,11 +24,11 @@ function Login() {
 
       // Doorsturen naar de juiste pagina, op basis van de rol.
       // - De spelbegeleider kiest eerst de modus van het startprofiel.
-      // - Een speler zonder team kiest eerst een team op het startscherm.
-      // - Een speler met team gaat naar het overzicht van zijn resort.
+      // - Een speler zonder team of rol kiest die eerst op het startscherm.
+      // - Een speler met team en rol gaat naar het overzicht van zijn resort.
       if (user.roles.includes("Spelbegeleider")) {
         navigate("/startprofiel");
-      } else if (!user.team) {
+      } else if (!user.team || !user.teamRol) {
         navigate("/startscherm");
       } else {
         navigate("/overzicht");
