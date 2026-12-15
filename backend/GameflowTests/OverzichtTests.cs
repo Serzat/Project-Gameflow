@@ -94,4 +94,21 @@ public class OverzichtTests {
         Assert.Equal(40, bezetting.Waarde);
         Assert.Null(bezetting.Vorige);
     }
+
+    [Fact]
+    public async Task NieuweStandWordtVergelekenMetStartwaardeTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = MaakService(database);
+        var competitieId = await MaakCompetitieAsync(database);
+        await VoegStandToeAsync(database, competitieId, 1, 60);
+
+        //Act
+        var overzicht = await context.GetOverzichtAsync("beach", "Speler", CancellationToken.None);
+
+        //Assert: nu 60%, daarvoor de startwaarde 40%
+        var bezetting = overzicht!.Kpis.First(k => k.Key == "bezettingsgraad");
+        Assert.Equal(60, bezetting.Waarde);
+        Assert.Equal(40, bezetting.Vorige);
+    }
 }
