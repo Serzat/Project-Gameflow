@@ -19,6 +19,9 @@ public class FinanceInputDto
 
     [Required]
     public string OnderhoudsNiveau { get; set; } = "";
+
+    // Extra beslissing van Finance: "Grijs" of "Groen" (null = Grijs)
+    public string? Energiecontract { get; set; }
 }
 
 // Wat People & Experience opslaat. Marketing hoort hier helemaal bij (budget, focus, kanaal, doelgroep).
@@ -38,6 +41,17 @@ public class PeopleInputDto
     // "Geen" of null = geen kanaal / doelgroep
     public string? MarketingKanaal { get; set; }
     public string? DoelGroep { get; set; }
+
+    // Extra beslissing van People: "Geen", "Welkomstpakket" of "Activiteitenprogramma"
+    public string? Gastenprogramma { get; set; }
+}
+
+// Extra beslissing van de Resort manager: verdeling van het vrije budget (Finance/People)
+public class VerdelingDto
+{
+    [Required]
+    [AllowedValues("70/30", "50/50", "30/70", ErrorMessage = "Kies 70/30, 50/50 of 30/70.")]
+    public string BudgetVerdeling { get; set; } = "50/50";
 }
 
 // De Resort manager stuurt een onderdeel terug, met een reden
@@ -71,4 +85,11 @@ public record TeamBeslissingenResponse(
     string? PeopleReden,
     string? ManagerNotitie,
     BeslissingResponse? Beslissing,
-    IList<TeamlidResponse> Teamleden);
+    IList<TeamlidResponse> Teamleden,
+    // Stap 5: het vrije budget, de verdeling en wat elk onderdeel nu (opgeslagen) uitgeeft
+    decimal Budget,
+    string BudgetVerdeling,
+    decimal FinanceDeel,
+    decimal PeopleDeel,
+    decimal FinanceUitgaven,
+    decimal PeopleUitgaven);

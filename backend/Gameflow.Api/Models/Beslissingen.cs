@@ -46,4 +46,18 @@ public class Beslissingen {
     // De strategische lijn van de Resort manager voor deze ronde
     [MaxLength(500)]
     public string? ManagerNotitie { get; set; }
+
+    // ---- Extra beslissing per rol (stap 5) ----
+
+    // Resort manager: verdeling van het vrije budget over Finance/People ("70/30", "50/50" of "30/70")
+    [MaxLength(10)]
+    public string BudgetVerdeling { get; set; } = "50/50";
+
+    // Finance & Operations: "Grijs" of "Groen" (leeg = Grijs)
+    [MaxLength(20)]
+    public string? Energiecontract { get; set; }
+
+    // People & Experience: "Welkomstpakket" of "Activiteitenprogramma" (leeg = Geen)
+    [MaxLength(30)]
+    public string? Gastenprogramma { get; set; }
 }

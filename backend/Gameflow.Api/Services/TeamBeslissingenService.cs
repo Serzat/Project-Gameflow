@@ -62,6 +62,7 @@ public class TeamBeslissingenService(GameflowDb db)
         rij.TypeInvestering = dto.TypeInvestering;
         rij.DuurzaamheidMaatregel = dto.DuurzaamheidMaatregel;
         rij.OnderhoudsNiveau = dto.OnderhoudsNiveau;
+        rij.Energiecontract = string.IsNullOrEmpty(dto.Energiecontract) || dto.Energiecontract == "Grijs" ? null : dto.Energiecontract;
 
         return await ValideerEnBewaarAsync(rij, valideer, "Finance & Operations is opgeslagen als concept.");
     }
@@ -81,6 +82,7 @@ public class TeamBeslissingenService(GameflowDb db)
         rij.MarketingFocus = dto.MarketingFocus;
         rij.MarketingKanaal = LeegAlsGeen(dto.MarketingKanaal);
         rij.DoelGroep = LeegAlsGeen(dto.DoelGroep);
+        rij.Gastenprogramma = LeegAlsGeen(dto.Gastenprogramma);
 
         return await ValideerEnBewaarAsync(rij, valideer, "People & Experience is opgeslagen als concept.");
     }
@@ -201,14 +203,53 @@ public class TeamBeslissingenService(GameflowDb db)
             b.Kamerprijs, b.MarketingBudget, b.MarketingFocus, b.AantalMedewerkers,
             b.TypeInvestering, b.InvesteringKosten, b.DuurzaamheidMaatregel,
             b.DuurzaamheidKosten, b.OnderhoudsNiveau,
-            b.DoelGroep, b.MarketingKanaal, b.PersoneelTraining, b.Korting);
+            b.DoelGroep, b.MarketingKanaal, b.PersoneelTraining, b.Korting,
+            b.BudgetVerdeling, b.Energiecontract, b.Gastenprogramma);
+
+        // Stap 5: het vrije budget en de verdeling (zelfde berekening als in SimulatieService.ValideerAsync)
+        var vorige = await VorigeStandAsync(competitieId, team, ronde);
+        decimal budget = Math.Max(0, vorige?.Budget ?? 0);
+        string verdeling = b?.BudgetVerdeling ?? "50/50";
+        decimal financeDeel = Math.Round(budget * SimulatieBerekening.Verdelingen.GetValueOrDefault(verdeling, 0.5m),
+            0, MidpointRounding.AwayFromZero);
+
+        decimal financeUit = 0, peopleUit = 0;
+        if (b is not null)
+        {
+            var historie = SimulatieBerekening.HistorieSamenstellen(
+                await db.beslissingen.AsNoTracking()
+                    .Where(h => h.CompetitieId == competitieId && h.ResortType == team && h.RondeNummer < ronde)
+                    .ToListAsync(),
+                vorige ?? new TeamStand { CompetitieId = competitieId, ResortType = team });
+            financeUit = SimulatieBerekening.FinanceUitgaven(b, historie);
+            peopleUit = SimulatieBerekening.PeopleUitgaven(b);
+        }
 
         return new TeamBeslissingenResponse(
             competitieId, ronde, teamRol, magBewerken,
             b?.FinanceStatus ?? OnderdeelStatus.Concept,
             b?.PeopleStatus ?? OnderdeelStatus.Concept,
             b?.FinanceReden, b?.PeopleReden, b?.ManagerNotitie,
-            beslissing, teamleden);
+            beslissing, teamleden,
+            budget, verdeling, financeDeel, budget - financeDeel, financeUit, peopleUit);
+    }
+
+    // Resort manager: de verdeling van het vrije budget over Finance en People.
+    // De hele rij wordt opnieuw gecontroleerd: geeft een onderdeel al meer uit dan zijn
+    // nieuwe deel, dan wordt de verdeling niet opgeslagen.
+    public async Task<OnderdeelResultaat> ZetVerdelingAsync(
+        int competitieId, string team, int ronde, string teamRol, string verdeling,
+        Func<Beslissingen, Task<string?>> valideer)
+    {
+        if (teamRol != TeamRollen.ResortManager)
+        {
+            return AlleenManager();
+        }
+
+        var rij = await VindRijAsync(competitieId, team, ronde) ?? await NieuweRijAsync(competitieId, team, ronde);
+        rij.BudgetVerdeling = verdeling;
+
+        return await ValideerEnBewaarAsync(rij, valideer, $"De budgetverdeling is nu {verdeling} (Finance/People).");
     }
 
     // ---- hulpmethoden ----
@@ -262,22 +303,7 @@ public class TeamBeslissingenService(GameflowDb db)
     // altijd een geldige invoer voor de berekening is.
     private async Task<Beslissingen> NieuweRijAsync(int competitieId, string team, int ronde)
     {
-        var vorige = await db.TeamStanden
-            .Where(t => t.CompetitieId == competitieId && t.ResortType == team && t.RondeNummer < ronde)
-            .OrderByDescending(t => t.RondeNummer)
-            .FirstOrDefaultAsync();
-
-        if (vorige is null)
-        {
-            // Nog geen stand: begin bij het startprofiel van het team
-            var teamRij = await db.Teams.AsNoTracking().Include(t => t.Startprofiel)
-                .FirstOrDefaultAsync(t => t.CompetitieId == competitieId && t.ResortType == team);
-
-            if (teamRij?.Startwaarden is { } profiel)
-            {
-                vorige = SimulatieBerekening.Start(profiel, competitieId);
-            }
-        }
+        var vorige = await VorigeStandAsync(competitieId, team, ronde);
 
         var rij = vorige is not null
             ? SimulatieBerekening.Standaard(vorige, ronde)
@@ -291,6 +317,26 @@ public class TeamBeslissingenService(GameflowDb db)
         rij.ResortType = team;
         rij.RondeNummer = ronde;
         return rij;
+    }
+
+    // De stand waar deze ronde mee begint: de laatste berekende ronde, of anders het
+    // startprofiel van het team. Null als er geen competitie of profiel is.
+    private async Task<TeamStand?> VorigeStandAsync(int competitieId, string team, int ronde)
+    {
+        var vorige = await db.TeamStanden.AsNoTracking()
+            .Where(t => t.CompetitieId == competitieId && t.ResortType == team && t.RondeNummer < ronde)
+            .OrderByDescending(t => t.RondeNummer)
+            .FirstOrDefaultAsync();
+
+        if (vorige is not null)
+        {
+            return vorige;
+        }
+
+        var teamRij = await db.Teams.AsNoTracking().Include(t => t.Startprofiel)
+            .FirstOrDefaultAsync(t => t.CompetitieId == competitieId && t.ResortType == team);
+
+        return teamRij?.Startwaarden is { } profiel ? SimulatieBerekening.Start(profiel, competitieId) : null;
     }
 
     private static string StatusVan(Beslissingen rij, string onderdeel) =>

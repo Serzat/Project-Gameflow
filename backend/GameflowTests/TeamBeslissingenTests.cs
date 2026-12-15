@@ -292,4 +292,76 @@ public class TeamBeslissingenTests
         Assert.Equal(2, manager.Teamleden.Count);
         Assert.Equal(50m, manager.Beslissing!.Kamerprijs);
     }
+
+    // ---- Stap 5: extra beslissing per rol ----
+
+    [Fact]
+    public async Task ExtraBeslissingen_WordenPerOnderdeelOpgeslagen()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+        var finance = FinanceKeuze(); finance.Energiecontract = "Groen";
+        var people = PeopleKeuze(); people.Gastenprogramma = "Welkomstpakket";
+
+        await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, finance, AltijdGoed);
+        await service.SlaPeopleOpAsync(Competitie, "beach", Ronde, TeamRollen.People, people, AltijdGoed);
+
+        var rij = Assert.Single(db.beslissingen);
+        Assert.Equal("Groen", rij.Energiecontract);
+        Assert.Equal("Welkomstpakket", rij.Gastenprogramma);
+        Assert.Equal("50/50", rij.BudgetVerdeling);
+    }
+
+    [Fact]
+    public async Task ManagerZetVerdeling_EnGetGeeftDeDelen()
+    {
+        var db = MaakDb();
+        db.TeamStanden.Single().Budget = 2000;
+        db.SaveChanges();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+
+        var resultaat = await service.ZetVerdelingAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, "70/30", AltijdGoed);
+        var overzicht = await service.GetVoorTeamAsync(Competitie, "beach", Ronde, TeamRollen.Finance);
+
+        Assert.Equal(OnderdeelUitkomst.Gelukt, resultaat.Uitkomst);
+        Assert.Equal("70/30", Assert.Single(db.beslissingen).BudgetVerdeling);
+        Assert.Equal(2000m, overzicht.Budget);
+        Assert.Equal(1400m, overzicht.FinanceDeel);
+        Assert.Equal(600m, overzicht.PeopleDeel);
+    }
+
+    [Theory]
+    [InlineData(TeamRollen.Finance)]
+    [InlineData(TeamRollen.People)]
+    public async Task AlleenDeManagerMagDeVerdelingZetten(string rol)
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+
+        var resultaat = await service.ZetVerdelingAsync(Competitie, "beach", Ronde, rol, "70/30", AltijdGoed);
+
+        Assert.Equal(OnderdeelUitkomst.Verboden, resultaat.Uitkomst);
+        Assert.Empty(db.beslissingen);
+    }
+
+    [Fact]
+    public async Task VerdelingDieNietPast_WordtNietOpgeslagen()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+        await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(), AltijdGoed);
+
+        // De controle (in het echt SimulatieService.ValideerAsync) keurt de nieuwe verdeling af
+        var resultaat = await service.ZetVerdelingAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, "30/70",
+            _ => Task.FromResult<string?>("Finance & Operations geeft te veel uit."));
+
+        Assert.Equal(OnderdeelUitkomst.Ongeldig, resultaat.Uitkomst);
+        // Opnieuw lezen uit de database: de oude verdeling staat er nog
+        db.ChangeTracker.Clear();
+        Assert.Equal("50/50", Assert.Single(db.beslissingen).BudgetVerdeling);
+    }
 }

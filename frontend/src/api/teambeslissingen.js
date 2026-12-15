@@ -62,6 +62,16 @@ export async function slaNotitieOp(notitie) {
   }
 }
 
+// Resort manager: het vrije budget verdelen over Finance en People ("70/30", "50/50" of "30/70")
+export async function zetBudgetVerdeling(budgetVerdeling) {
+  try {
+    return await apiRequest("/teambeslissingen/verdeling", { method: "PUT", body: { budgetVerdeling } });
+  } catch (err) {
+    const validatie = err instanceof ApiError ? Object.values(err.details?.errors ?? {})[0]?.[0] : null;
+    throw new Error(validatie ?? foutMelding(err, "De budgetverdeling kon niet worden opgeslagen."), { cause: err });
+  }
+}
+
 // Een onderdeel indienen (daarna ligt het vast)
 export async function dienOnderdeelIn(onderdeel) {
   try {

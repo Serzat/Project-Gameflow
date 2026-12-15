@@ -4,9 +4,13 @@ import { dienOnderdeelIn, getTeamBeslissingen, slaOnderdeelOp } from "../api/tea
 // Welke velden bij welk onderdeel horen (zelfde verdeling als in de backend).
 // Een onderdeel staat verdeeld over twee pagina's: Beslissingen en Extra beslissingen.
 export const VELDEN = {
-  finance: ["kamerprijs", "korting", "typeInvestering", "duurzaamheidMaatregel", "onderhoudsNiveau"],
-  people: ["aantalMedewerkers", "personeelTraining", "marketingBudget", "marketingFocus", "marketingKanaal", "doelGroep"],
+  finance: ["kamerprijs", "korting", "typeInvestering", "duurzaamheidMaatregel", "onderhoudsNiveau", "energiecontract"],
+  people: ["aantalMedewerkers", "personeelTraining", "marketingBudget", "marketingFocus", "marketingKanaal", "doelGroep",
+    "gastenprogramma"],
 };
+
+// Bedrag als "€ 1.400"
+export const euro = (bedrag) => `€ ${Number(bedrag ?? 0).toLocaleString("nl-NL")}`;
 
 // Statussen (zelfde als OnderdeelStatus in de backend)
 // LIGT_VAST: niet meer te wijzigen. TELT_MEE: telt aan het einde van de ronde met de ingevulde keuzes.
@@ -75,6 +79,8 @@ export function opgeslagenWaarden(team, overzicht) {
     marketingFocus: b?.marketingFocus ?? "Alle doelgroepen",
     marketingKanaal: b?.marketingKanaal ?? "Geen",
     doelGroep: b?.doelGroep ?? "Geen",
+    energiecontract: b?.energiecontract ?? "Grijs",
+    gastenprogramma: b?.gastenprogramma ?? "Geen",
   };
 }
 
@@ -168,6 +174,7 @@ export function verzendKeuzes(onderdeel, waarden) {
       typeInvestering: waarden.typeInvestering,
       duurzaamheidMaatregel: waarden.duurzaamheidMaatregel,
       onderhoudsNiveau: waarden.onderhoudsNiveau,
+      energiecontract: waarden.energiecontract,
     };
   }
   return {
@@ -177,5 +184,6 @@ export function verzendKeuzes(onderdeel, waarden) {
     marketingFocus: waarden.marketingFocus,
     marketingKanaal: waarden.marketingKanaal,
     doelGroep: waarden.doelGroep,
+    gastenprogramma: waarden.gastenprogramma,
   };
 }

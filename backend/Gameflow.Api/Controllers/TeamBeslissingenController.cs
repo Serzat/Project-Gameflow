@@ -123,6 +123,24 @@ public class TeamBeslissingenController(
         return NaarHttp(await service.SlaNotitieOpAsync(competitieId, speler.Team, ronde, speler.TeamRol, dto.Notitie));
     }
 
+    // PUT /api/teambeslissingen/verdeling: de Resort manager verdeelt het vrije budget (stap 5)
+    [HttpPut("verdeling")]
+    public async Task<IActionResult> ZetVerdeling([FromBody] VerdelingDto dto, CancellationToken ct)
+    {
+        using var slot = await RondeSlot.NeemAsync(ct);
+        var speler = await userManager.GetUserAsync(User);
+        if (speler is null) return Unauthorized();
+        if (GeenTeamOfRol(speler) is { } fout) return fout;
+
+        var competitieId = await beslissingenService.HuidigeCompetitieIdAsync(speler.Team);
+        var ronde = await beslissingenService.HuidigeRondeAsync(speler.Team);
+
+        var resultaat = await service.ZetVerdelingAsync(competitieId, speler.Team, ronde, speler.TeamRol, dto.BudgetVerdeling,
+            rij => simulatie.ValideerAsync(competitieId, speler.Team, ronde, rij, ct));
+
+        return NaarHttp(resultaat);
+    }
+
     // Goedkeuren en terugsturen hebben dezelfde controles: bestaat het onderdeel,
     // zit de speler in een team met een rol, en loopt de ronde nog?
     private async Task<IActionResult> ManagerActieAsync(

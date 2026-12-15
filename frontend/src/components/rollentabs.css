@@ -268,6 +268,37 @@
   color: #7a7762;
 }
 
+/* BUDGET PER ONDERDEEL (stap 5) */
+
+.rt-budget {
+  margin: -8px 0 16px;
+  font-size: 14px;
+  color: #5b6b62;
+}
+
+.rt-budget-te-veel {
+  color: #b3452f;
+}
+
+.rt-verdeling {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: #5b6b62;
+}
+
+.rt-verdeling select {
+  max-width: 420px;
+  padding: 10px 12px;
+  border: 1px solid #e5d6b8;
+  border-radius: 8px;
+  background: #fff;
+  color: #264f4b;
+  font-family: inherit;
+  font-size: 14px;
+}
+
 @media (max-width: 768px) {
   .rt-tabs {
     grid-template-columns: 1fr;

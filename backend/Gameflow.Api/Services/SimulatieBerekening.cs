@@ -31,6 +31,26 @@ public static class SimulatieBerekening
     {
         [0] = 0, [100] = 4, [300] = 8, [600] = 12
     };
+    // Stap 5 teamrollen: één extra beslissing per rol. De eerste optie is neutraal (geen kosten,
+    // geen effect), zodat een team dat niets kiest precies dezelfde uitkomst krijgt als vroeger.
+    // Finance & Operations: energiecontract. Groen kost elke ronde geld en levert elke ronde duurzaamheid op.
+    public static readonly Dictionary<string, (decimal Kosten, int Duurzaamheid)> Energie = new()
+    {
+        ["Grijs"] = (0, 0), ["Groen"] = (75, 3)
+    };
+    // People & Experience: gastenprogramma. Kost elke ronde geld en maakt gasten elke ronde iets blijer.
+    // Bewust klein: gasttevredenheid telt op en verhoogt via (gast - 50) / 3 ook de vraag (zie BalansTests).
+    public static readonly Dictionary<string, (decimal Kosten, int Gast)> Gastenprogrammas = new()
+    {
+        ["Geen"] = (0, 0), ["Welkomstpakket"] = (100, 1), ["Activiteitenprogramma"] = (250, 2)
+    };
+    // Resort manager: welk deel van het vrije budget mag Finance uitgeven (de rest is voor People)
+    public static readonly Dictionary<string, decimal> Verdelingen = new()
+    {
+        ["70/30"] = 0.7m, ["50/50"] = 0.5m, ["30/70"] = 0.3m
+    };
+    public static string Energiekeuze(string? waarde) => string.IsNullOrEmpty(waarde) ? "Grijs" : waarde;
+
     public static decimal[] Prijzen(StartprofielResponse p) => [p.Kamerprijs - 5, p.Kamerprijs, p.Kamerprijs + 5, p.Kamerprijs + 10];
     public static string Keuze(string? waarde) => string.IsNullOrEmpty(waarde) ? "Geen" : waarde;
     public static TeamStand Start(StartprofielResponse p, int competitieId) => new()
@@ -60,16 +80,19 @@ public static class SimulatieBerekening
             Id = rij.Id, CompetitieId = rij.CompetitieId, ResortType = rij.ResortType, RondeNummer = rij.RondeNummer,
             FinanceStatus = rij.FinanceStatus, PeopleStatus = rij.PeopleStatus,
 
+            // Resort manager: de verdeling heeft geen status en telt altijd
+            BudgetVerdeling = rij.BudgetVerdeling,
+
             // Finance & Operations
             Kamerprijs = f.Kamerprijs, Korting = f.Korting,
             TypeInvestering = f.TypeInvestering, InvesteringKosten = f.InvesteringKosten,
             DuurzaamheidMaatregel = f.DuurzaamheidMaatregel, DuurzaamheidKosten = f.DuurzaamheidKosten,
-            OnderhoudsNiveau = f.OnderhoudsNiveau,
+            OnderhoudsNiveau = f.OnderhoudsNiveau, Energiecontract = f.Energiecontract,
 
             // People & Experience
             AantalMedewerkers = p.AantalMedewerkers, PersoneelTraining = p.PersoneelTraining,
             MarketingBudget = p.MarketingBudget, MarketingFocus = p.MarketingFocus,
-            MarketingKanaal = p.MarketingKanaal, DoelGroep = p.DoelGroep
+            MarketingKanaal = p.MarketingKanaal, DoelGroep = p.DoelGroep, Gastenprogramma = p.Gastenprogramma
         };
     }
 
@@ -84,9 +107,15 @@ public static class SimulatieBerekening
         historie.Any(b => b.TypeInvestering == keuze) ? 0 : Investeringen[keuze].Kosten;
     public static decimal MaatregelKosten(string keuze, IEnumerable<Beslissingen> historie) =>
         historie.Any(b => b.DuurzaamheidMaatregel == keuze) ? 0 : Maatregelen[keuze].Kosten;
-    public static decimal VrijeUitgaven(Beslissingen b, IEnumerable<Beslissingen> historie) => b.MarketingBudget +
+    // Wat een team bovenop de vaste kosten uitgeeft, gesplitst per onderdeel
+    // (minimaal onderhoud, € 50, telt niet als vrije uitgave).
+    public static decimal FinanceUitgaven(Beslissingen b, IEnumerable<Beslissingen> historie) =>
         InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie) +
-        Onderhoud[b.OnderhoudsNiveau].Kosten - 50 + Training[Keuze(b.PersoneelTraining)].Kosten;
+        Onderhoud[b.OnderhoudsNiveau].Kosten - 50 + Energie[Energiekeuze(b.Energiecontract)].Kosten;
+    public static decimal PeopleUitgaven(Beslissingen b) =>
+        b.MarketingBudget + Training[Keuze(b.PersoneelTraining)].Kosten + Gastenprogrammas[Keuze(b.Gastenprogramma)].Kosten;
+    public static decimal VrijeUitgaven(Beslissingen b, IEnumerable<Beslissingen> historie) =>
+        FinanceUitgaven(b, historie) + PeopleUitgaven(b);
 
     public static TeamStand Bereken(StartprofielResponse p, TeamStand vorige, Beslissingen b,
         List<Beslissingen> historie, IReadOnlyDictionary<string, decimal> events)
@@ -115,6 +144,9 @@ public static class SimulatieBerekening
         // Servicebonus: elke medewerker boven het minimum (kamers / 3, naar boven afgerond) geeft +4 vraagpunten, max +8.
         int nodig = (kamers + 2) / 3;
         decimal service = Math.Min(8, 4 * Math.Max(0, medewerkers - nodig));
+        // Stap 5: extra beslissing van Finance (energie) en People (gastenprogramma); neutraal = 0
+        var energie = Energie[Energiekeuze(b.Energiecontract)];
+        var gasten = Gastenprogrammas[Keuze(b.Gastenprogramma)];
         decimal vraag = p.Bezettingsgraad - 30 * (prijs - marktprijs) / marktprijs + marketing + service + (vorige.Gasttevredenheid - 50) / 3m;
         // Maximaal de capaciteit die het personeel kan bedienen; ook bij negatieve events.
         decimal capaciteit = Math.Min(100, medewerkers * 3m / kamers * 100);
@@ -128,7 +160,8 @@ public static class SimulatieBerekening
         decimal omzet = Math.Round(nachten * (prijs + gebouwd.Sum(i => Investeringen[i].ExtraOmzet)), 0, MidpointRounding.AwayFromZero);
         decimal kosten = Math.Round(medewerkers * 400 + kamers * 100 + nachten * 10 + Math.Max(0, 150 - duurzaam.Sum(i => Maatregelen[i].Besparing)) +
             b.MarketingBudget + Onderhoud[b.OnderhoudsNiveau].Kosten + Training[Keuze(b.PersoneelTraining)].Kosten +
-            InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie), 0, MidpointRounding.AwayFromZero);
+            InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie) +
+            energie.Kosten + gasten.Kosten, 0, MidpointRounding.AwayFromZero);
         decimal verhouding = kamers / (decimal)medewerkers;
         int bediening = verhouding <= 2 ? 2 : verhouding > 3 ? -4 : 0;
         int werkdruk = verhouding <= 1.5m ? 2 : verhouding > 2.5m ? -4 : 0;
@@ -141,9 +174,11 @@ public static class SimulatieBerekening
             Omzet = omzet, Kosten = kosten, Winst = omzet - kosten,
             Budget = Math.Round(vorige.Budget + omzet - kosten + E("budget"), 0, MidpointRounding.AwayFromZero),
             Gasttevredenheid = Procent(vorige.Gasttevredenheid + Onderhoud[b.OnderhoudsNiveau].Effect + bediening +
-                (nieuweInvestering ? Investeringen[b.TypeInvestering].Tevredenheid : 0) + 0.1m * (marktprijs - prijs) - (bezetting > 95 ? 2 : 0) + E("gasttevredenheid")),
+                (nieuweInvestering ? Investeringen[b.TypeInvestering].Tevredenheid : 0) + 0.1m * (marktprijs - prijs) - (bezetting > 95 ? 2 : 0) +
+                gasten.Gast + E("gasttevredenheid")),
             Personeelstevredenheid = Procent(vorige.Personeelstevredenheid + Training[Keuze(b.PersoneelTraining)].Effect + werkdruk - ontslag + E("personeelstevredenheid")),
-            Duurzaamheidsscore = Procent(vorige.Duurzaamheidsscore + (nieuweMaatregel ? Maatregelen[b.DuurzaamheidMaatregel].Effect : 0) + E("duurzaamheidsscore")),
+            Duurzaamheidsscore = Procent(vorige.Duurzaamheidsscore + (nieuweMaatregel ? Maatregelen[b.DuurzaamheidMaatregel].Effect : 0) +
+                energie.Duurzaamheid + E("duurzaamheidsscore")),
             Marktaandeel = Math.Round(Math.Clamp(vorige.Marktaandeel + (bezetting - vorige.Bezettingsgraad) / 10m + E("marktaandeel"), 0, 100), 2)
         };
         stand.Rondescore = ScoreBerekening.Bereken(stand, p);

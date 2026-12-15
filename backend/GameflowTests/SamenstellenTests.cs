@@ -93,4 +93,21 @@ public class SamenstellenTests
         Assert.Equal("Geen", historie[0].TypeInvestering);
         Assert.Equal(300m, SimulatieBerekening.InvesteringKosten("Bar", historie));
     }
+
+    [Fact]
+    public void ExtraBeslissingen_VolgenHunOnderdeel_VerdelingTeltAltijd()
+    {
+        // Stap 5: energie hoort bij Finance, gastenprogramma bij People. De verdeling van de
+        // manager heeft geen status en blijft dus altijd staan.
+        var rij = Ingevuld(OnderdeelStatus.Ingediend, OnderdeelStatus.Concept);
+        rij.Energiecontract = "Groen";
+        rij.Gastenprogramma = "Activiteitenprogramma";
+        rij.BudgetVerdeling = "70/30";
+
+        var gebruikt = SimulatieBerekening.Samenstellen(rij, Standaard);
+
+        Assert.Equal("Groen", gebruikt.Energiecontract);
+        Assert.Null(gebruikt.Gastenprogramma);   // People telt niet: standaard = geen programma
+        Assert.Equal("70/30", gebruikt.BudgetVerdeling);
+    }
 }

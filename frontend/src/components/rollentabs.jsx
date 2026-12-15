@@ -1,12 +1,20 @@
 import { useState } from "react";
-import { keurOnderdeelGoed, slaNotitieOp, stuurOnderdeelTerug } from "../api/teambeslissingen";
+import { keurOnderdeelGoed, slaNotitieOp, stuurOnderdeelTerug, zetBudgetVerdeling } from "../api/teambeslissingen";
 import { useSpelstatusContext } from "./spelstatus";
-import { LIGT_VAST, TELT_MEE } from "./teambeslissingen";
+import { euro, LIGT_VAST, TELT_MEE } from "./teambeslissingen";
 import { TEAMROLLEN, teamRolLabel } from "./teamrollen";
 import "./rollentabs.css";
 
 // Vanaf hoeveel seconden voor het einde van de ronde we waarschuwen
 const LAATSTE_MINUUT = 60;
+
+// De verdelingen die de Resort manager kan kiezen (zelfde als SimulatieBerekening.Verdelingen)
+const VERDELINGEN = { "70/30": 0.7, "50/50": 0.5, "30/70": 0.3 };
+
+// Deel van het budget voor Finance bij een verdeling (afgerond zoals in de backend)
+function financeDeelBij(budget, verdeling) {
+  return Math.round((budget ?? 0) * VERDELINGEN[verdeling]);
+}
 
 // Wie in het team heeft deze rol? ("" als niemand)
 function naamVan(team, rol) {
@@ -103,6 +111,7 @@ export function OnderdeelUitleg({ form, onderdeel, ookOp }) {
         <StatusLabel status={status} />
         <p>{tekst}</p>
       </div>
+      <BudgetRegel team={form.team} onderdeel={onderdeel} />
       {form.team?.managerNotitie && (
         <div className="rt-notitie-lezen">
           <strong>Strategie van de Resort manager</strong>
@@ -110,6 +119,23 @@ export function OnderdeelUitleg({ form, onderdeel, ookOp }) {
         </div>
       )}
     </>
+  );
+}
+
+// Hoeveel van het vrije budget dit onderdeel mag uitgeven (verdeling van de Resort manager),
+// en hoeveel de opgeslagen keuzes al uitgeven
+function BudgetRegel({ team, onderdeel }) {
+  if (!team) return null;
+  const deel = onderdeel === "finance" ? team.financeDeel : team.peopleDeel;
+  const uitgaven = onderdeel === "finance" ? team.financeUitgaven : team.peopleUitgaven;
+  const teVeel = uitgaven > deel;
+
+  return (
+    <p className={teVeel ? "rt-budget rt-budget-te-veel" : "rt-budget"}>
+      Budget voor dit onderdeel: <strong>{euro(deel)}</strong> ({team.budgetVerdeling} van {euro(team.budget)}).
+      {" "}Opgeslagen uitgaven: <strong>{euro(uitgaven)}</strong>.
+      {teVeel && " Dat past niet meer: verlaag je uitgaven of vraag de Resort manager om een andere verdeling."}
+    </p>
   );
 }
 
@@ -174,6 +200,10 @@ export function ManagerOverzicht({ form }) {
   async function bewaarNotitie() {
     if (await doe(() => slaNotitieOp(notitieTekst))) setNotitie(null);
   }
+
+  // Budgetverdeling: direct opslaan bij het kiezen (de backend controleert of alles nog past)
+  const verdeling = form.team?.budgetVerdeling ?? "50/50";
+  const budget = form.team?.budget ?? 0;
 
   return (
     <section className="rt-manager">
@@ -242,6 +272,34 @@ export function ManagerOverzicht({ form }) {
           );
         })}
       </ul>
+
+      {/* Budgetverdeling (extra beslissing van de Resort manager) */}
+      <div className="rt-notitie">
+        <h2>Budgetverdeling</h2>
+        <p>
+          Vrij budget deze ronde: <strong>{euro(budget)}</strong>. Elk onderdeel mag alleen zijn eigen deel uitgeven.
+        </p>
+        {isManager ? (
+          <label className="rt-verdeling">
+            <span>Finance / People</span>
+            <select value={verdeling} disabled={bezig}
+              onChange={(e) => doe(() => zetBudgetVerdeling(e.target.value))}>
+              {Object.keys(VERDELINGEN).map((v) => (
+                <option key={v} value={v}>
+                  {v}: Finance {euro(financeDeelBij(budget, v))} / People {euro(budget - financeDeelBij(budget, v))}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p>
+            {verdeling}: Finance {euro(form.team?.financeDeel)} / People {euro(form.team?.peopleDeel)}
+          </p>
+        )}
+        <p className="rt-teller">
+          Opgeslagen uitgaven: Finance {euro(form.team?.financeUitgaven)}, People {euro(form.team?.peopleUitgaven)}
+        </p>
+      </div>
 
       {/* Strategische notitie */}
       <div className="rt-notitie">
