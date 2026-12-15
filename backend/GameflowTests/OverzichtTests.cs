@@ -149,4 +149,21 @@ public class OverzichtTests {
         Assert.Equal(1, overzicht.Ronde.Huidig);
         Assert.Equal(60, bezetting.Waarde);
     }
+
+    [Fact]
+    public async Task BezetteKamersWordenBerekendTest() {
+        //Arrange: 5 kamers en 60% bezetting
+        var database = TestDbContext();
+        var context = MaakService(database);
+        var competitieId = await MaakCompetitieAsync(database);
+        await VoegStandToeAsync(database, competitieId, 1, 60);
+
+        //Act
+        var overzicht = await context.GetOverzichtAsync("beach", "Speler", CancellationToken.None);
+
+        //Assert: 60% van 5 kamers = 3 kamers
+        var kamers = overzicht!.Kpis.First(k => k.Key == "bezetteKamers");
+        Assert.Equal(3, kamers.Waarde);
+        Assert.Equal(2, kamers.Vorige);
+    }
 }
