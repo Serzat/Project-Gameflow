@@ -30,7 +30,7 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
             decimal Score(int r) => ScoreBerekening.Totaal(Gemiddelde(r), Aantal(r), ids.Count);
             teams.Add(new RanglijstTeam(team.Naam, Score(ronde), nu.Bezettingsgraad, nu.Gasttevredenheid, nu.Duurzaamheidsscore,
                 Score(ronde) - Score(ronde - 1), team.ResortType == eigenResort, Aantal(ronde), ids.Count,
-                Math.Round(Gemiddelde(ronde), 1), team.ResortType));
+                Math.Round(Gemiddelde(ronde), 1), team.ResortType, nu.Winst));
         }
         return new RanglijstResponse(ronde, Spelopties.AantalRondes, teams.OrderByDescending(t => t.Score)
             .ThenByDescending(t => t.BehaaldeDoelen).ThenByDescending(t => t.GemiddeldeKpi).ThenBy(t => t.Naam).ToList());

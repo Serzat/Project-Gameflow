@@ -12,4 +12,5 @@ public record RanglijstTeam(
     int Duurzaam,
     decimal Trend,      // verschil in score met de vorige ronde
     bool Eigen,
-    int BehaaldeDoelen, int TotaalDoelen, decimal GemiddeldeKpi, string ResortType);    // is dit het team van de ingelogde speler?
+    int BehaaldeDoelen, int TotaalDoelen, decimal GemiddeldeKpi, string ResortType,
+    decimal Winst);    // winst van de laatste ronde (telt het zwaarst mee in de KPI-score)    // is dit het team van de ingelogde speler?
