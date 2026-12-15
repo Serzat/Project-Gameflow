@@ -1,0 +1,164 @@
+/* TABS PER ROL (Beslissingen en Extra beslissingen) */
+
+.rt-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 24px 0 16px;
+}
+
+.rt-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+
+  background: #faf4e6;
+  border: 2px solid #e5d6b8;
+  border-radius: 12px;
+  color: #264f4b;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.rt-tab:hover {
+  border-color: #f49a32;
+}
+
+.rt-tab-actief {
+  background: #264f4b;
+  border-color: #264f4b;
+  color: #f8e6c5;
+}
+
+.rt-tab-actief:hover {
+  border-color: #264f4b;
+}
+
+.rt-tab-titel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.rt-jij {
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: #f49a32;
+  color: #263f3c;
+  font-family: "DM Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rt-tab-onder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+/* STATUS */
+
+.rt-status {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.rt-status-concept {
+  background: #efe3cb;
+  color: #7a6a45;
+}
+
+.rt-status-ingediend {
+  background: #d9ead3;
+  color: #2f6b2a;
+}
+
+.rt-status-teruggestuurd {
+  background: #f6d5cc;
+  color: #b3452f;
+}
+
+/* UITLEG BOVEN DE VELDEN */
+
+.rt-uitleg {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: #faf4e6;
+  border: 1px solid #e5d6b8;
+  border-radius: 10px;
+}
+
+.rt-uitleg p {
+  margin: 0;
+  font-size: 14px;
+  color: #5b6b62;
+}
+
+/* TAB VAN DE RESORT MANAGER */
+
+.rt-manager {
+  padding: 20px;
+  background: #faf4e6;
+  border: 1px solid #e5d6b8;
+  border-radius: 14px;
+}
+
+.rt-manager-intro {
+  margin: 0 0 14px;
+  color: #5b6b62;
+}
+
+.rt-manager-lijst {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rt-manager-lijst li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #fff9ef;
+  border-radius: 10px;
+}
+
+.rt-manager-lijst li div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rt-manager-lijst li span {
+  font-size: 13px;
+  color: #5b6b62;
+}
+
+@media (max-width: 768px) {
+  .rt-tabs {
+    grid-template-columns: 1fr;
+  }
+}
