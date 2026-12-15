@@ -92,4 +92,33 @@ public class FeedbackTests {
         Assert.Contains("De bezettingsgraad is gestegen.", feedback.WatGingGoed);
         Assert.Equal("+20%", feedback.Kpis.First(k => k.Naam == "Bezettingsgraad").Verschil);
     }
+
+    [Fact]
+    public async Task GedaaldeKpiGeeftAdviesTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = MaakService(database);
+        int competitieId = await MaakCompetitieAsync(database);
+
+        // Ronde 1: 60% bezetting, ronde 2: gedaald naar 30%
+        database.TeamStanden.Add(new TeamStand {
+            CompetitieId = competitieId, ResortType = "beach", RondeNummer = 1,
+            Bezettingsgraad = 60, Gasttevredenheid = 50, Duurzaamheidsscore = 30
+        });
+        database.TeamStanden.Add(new TeamStand {
+            CompetitieId = competitieId, ResortType = "beach", RondeNummer = 2,
+            Bezettingsgraad = 30, Gasttevredenheid = 50, Duurzaamheidsscore = 30
+        });
+        await database.SaveChangesAsync();
+
+        //Act
+        var feedback = await context.GetFeedbackAsync("beach", CancellationToken.None);
+
+        //Assert: ronde 2 wordt vergeleken met ronde 1, niet met het startprofiel
+        Assert.NotNull(feedback);
+        Assert.Equal(2, feedback.RondeNummer);
+        Assert.Contains("De bezettingsgraad is gedaald.", feedback.WatKanBeter);
+        Assert.Contains("De bezettingsgraad is nog laag.", feedback.WatKanBeter);
+        Assert.Contains("Investeer in marketing om meer gasten aan te trekken.", feedback.Advies);
+    }
 }
