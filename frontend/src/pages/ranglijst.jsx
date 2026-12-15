@@ -4,6 +4,9 @@ import "./ranglijst.css";
 import { getRanglijst } from "../api/ranglijst";
 import { useSpelstatusContext } from "../components/spelstatus";
 
+// Winst tonen als euro's, zonder centen
+const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+
 const TEAM_MENU = [
   { label: "Overzicht", href: "/overzicht", icoon: "overzicht" },
   { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
@@ -130,18 +133,19 @@ export default function Ranglijst() {
             <table>
               <thead>
                 <tr>
-                  <th>Positie</th><th>Team</th><th>Totaalscore</th><th>Doelen</th><th>KPI-score</th><th>Bezettingsgraad</th>
+                  <th>Positie</th><th>Team</th><th>Totaalscore</th><th>Doelen</th><th>KPI-score</th><th>Winst</th><th>Bezettingsgraad</th>
                   <th>Gasttevredenheid</th><th>Duurzaamheid</th><th>Trend</th>
                 </tr>
               </thead>
               <tbody>
-                {ranglijst.length === 0 && <tr><td colSpan={9}>Nog geen teams in de competitie.</td></tr>}
+                {ranglijst.length === 0 && <tr><td colSpan={10}>Nog geen teams in de competitie.</td></tr>}
                 {ranglijst.map((team, index) => (
                   <tr key={team.resortType ?? team.naam} className={!isSpelbegeleider && team.eigen ? "ranglijst-eigen-team" : ""}>
                     <td className={index === 0 ? "ranglijst-eerste" : ""}><strong>{index + 1}</strong></td>
                     <td><strong>{team.naam}{!isSpelbegeleider && team.eigen ? " (jouw team)" : ""}</strong></td>
                     <td><strong>{team.score}</strong></td>
                     <td>{team.behaaldeDoelen}/{team.totaalDoelen}</td><td>{team.gemiddeldeKpi}</td>
+                    <td>{euro.format(team.winst ?? 0)}</td>
                     <td>{team.bezetting}%</td><td>{team.gast} / 100</td><td>{team.duurzaam} / 100</td>
                     <td className={team.trend >= 0 ? "ranglijst-positief" : "ranglijst-negatief"}>
                       {team.trend >= 0 ? "▲ +" : "▼ "}{team.trend}

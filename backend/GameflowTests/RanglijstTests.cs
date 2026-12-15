@@ -149,4 +149,23 @@ public class RanglijstTests {
         Assert.Equal(30m, winter.Score);
         Assert.Equal(6m, winter.Trend);
     }
+
+    [Fact]
+    public async Task WinstVanLaatsteRondeTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = new RanglijstService(database, new StartprofielService(database));
+        int competitieId = await MaakCompetitieAsync(database);
+
+        database.TeamStanden.Add(new TeamStand { CompetitieId = competitieId, ResortType = "beach", RondeNummer = 1, Winst = 300 });
+        database.TeamStanden.Add(new TeamStand { CompetitieId = competitieId, ResortType = "beach", RondeNummer = 2, Winst = 450 });
+        await database.SaveChangesAsync();
+
+        //Act
+        var ranglijst = await context.GetRanglijstAsync(null, CancellationToken.None);
+        var beach = ranglijst.Teams.First(t => t.ResortType == "beach");
+
+        //Assert: de winst van ronde 2, niet die van ronde 1
+        Assert.Equal(450m, beach.Winst);
+    }
 }
