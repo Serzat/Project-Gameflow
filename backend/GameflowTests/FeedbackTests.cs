@@ -69,4 +69,27 @@ public class FeedbackTests {
         //Assert
         Assert.Null(feedback);
     }
+    [Fact]
+    public async Task GestegenKpiStaatBijWatGingGoedTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = MaakService(database);
+        int competitieId = await MaakCompetitieAsync(database);
+
+        // Ronde 1: bezetting van 40% (start) naar 60%
+        database.TeamStanden.Add(new TeamStand {
+            CompetitieId = competitieId, ResortType = "beach", RondeNummer = 1,
+            Bezettingsgraad = 60, Gasttevredenheid = 50, Duurzaamheidsscore = 30, Winst = 100
+        });
+        await database.SaveChangesAsync();
+
+        //Act
+        var feedback = await context.GetFeedbackAsync("beach", CancellationToken.None);
+
+        //Assert
+        Assert.NotNull(feedback);
+        Assert.Equal(1, feedback.RondeNummer);
+        Assert.Contains("De bezettingsgraad is gestegen.", feedback.WatGingGoed);
+        Assert.Equal("+20%", feedback.Kpis.First(k => k.Naam == "Bezettingsgraad").Verschil);
+    }
 }
