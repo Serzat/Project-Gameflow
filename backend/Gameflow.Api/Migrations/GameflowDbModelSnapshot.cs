@@ -78,6 +78,10 @@ namespace Gameflow.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("TeamRol")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
 
@@ -140,6 +144,11 @@ namespace Gameflow.Api.Migrations
                     b.Property<int>("AantalMedewerkers")
                         .HasColumnType("int");
 
+                    b.Property<string>("BudgetVerdeling")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<int>("CompetitieId")
                         .HasColumnType("int");
 
@@ -154,6 +163,22 @@ namespace Gameflow.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Energiecontract")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("FinanceReden")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("FinanceStatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Gastenprogramma")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<decimal>("InvesteringKosten")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
@@ -164,6 +189,10 @@ namespace Gameflow.Api.Migrations
 
                     b.Property<int?>("Korting")
                         .HasColumnType("int");
+
+                    b.Property<string>("ManagerNotitie")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<decimal>("MarketingBudget")
                         .HasPrecision(12, 2)
@@ -177,6 +206,14 @@ namespace Gameflow.Api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("OnderhoudsNiveau")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PeopleReden")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("PeopleStatus")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 

@@ -44,6 +44,7 @@ builder.Services.AddScoped<TeamStatsService>();
 builder.Services.AddScoped<BeslissingenService>();
 builder.Services.AddScoped<SimulatieService>();
 builder.Services.AddScoped<ExtrabeslissingenService>();
+builder.Services.AddScoped<TeamBeslissingenService>();
 
 // Identity met rollen
 builder.Services.AddAuthorization();

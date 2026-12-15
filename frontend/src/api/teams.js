@@ -1,18 +1,20 @@
 import { apiRequest, ApiError } from "./client";
 
-// Per resorttype: hoeveel spelers zitten er al in, en is het team vol?
+// Per resorttype: hoeveel spelers zitten er al in, is het team vol,
+// en welke rollen zijn al gekozen (bezetteRollen)?
 export const getTeams = (signal) => apiRequest("/auth/teams", { signal });
 
-// De ingelogde speler kiest een team (kan maar één keer)
-export async function kiesTeam(team) {
+// De ingelogde speler kiest een team en een rol (kan maar één keer)
+export async function kiesTeam(team, teamRol) {
   try {
     return await apiRequest("/auth/team", {
       method: "PUT",
-      body: { team },
+      body: { team, teamRol },
     });
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
-      // De backend stuurt een duidelijke melding mee, bijv. "Dit team is vol."
+      // De backend stuurt een duidelijke melding mee,
+      // bijv. "Dit team is vol." of "Deze rol is in dit team al gekozen."
       throw new Error(err.details?.message ?? "Dit team kan niet gekozen worden.", { cause: err });
     }
     if (err instanceof ApiError && err.status === 401) {

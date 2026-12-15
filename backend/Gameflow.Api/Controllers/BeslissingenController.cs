@@ -25,39 +25,9 @@ public class BeslissingenController : ControllerBase {
         _simulatie = simulatie;
     }
 
-    // POST /api/Beslissingen: een speler slaat de beslissingen van zijn team op.
-    // Het team en de ronde komen uit de backend, niet uit de frontend.
-    [HttpPost]
-    [Authorize(Roles = Roles.Speler)]
-    public async Task<IActionResult> PostBeslissingen([FromBody] BeslissingInputDto dto, CancellationToken ct) {
-        using var slot = await RondeSlot.NeemAsync(ct);
-        var speler = await _userManager.GetUserAsync(User);
-        if (speler is null) {
-            return Unauthorized();
-        }
-
-        if (string.IsNullOrEmpty(speler.Team)) {
-            return BadRequest(new { message = "Je zit nog niet in een team. Kies eerst een team op het startscherm." });
-        }
-
-        var competitieId = await _service.HuidigeCompetitieIdAsync(speler.Team);
-        var ronde = await _service.HuidigeRondeAsync(speler.Team);
-        var vorigeKeuze = await _db.beslissingen.AsNoTracking().FirstOrDefaultAsync(b => b.CompetitieId == competitieId && b.ResortType == speler.Team && b.RondeNummer == ronde, ct);
-        var keuze = new Beslissingen {
-            Kamerprijs = dto.Kamerprijs, MarketingBudget = dto.MarketingBudget, MarketingFocus = dto.MarketingFocus,
-            AantalMedewerkers = dto.AantalMedewerkers, TypeInvestering = dto.TypeInvestering,
-            DuurzaamheidMaatregel = dto.DuurzaamheidMaatregel, OnderhoudsNiveau = dto.OnderhoudsNiveau,
-            DoelGroep = vorigeKeuze?.DoelGroep, MarketingKanaal = vorigeKeuze?.MarketingKanaal,
-            PersoneelTraining = vorigeKeuze?.PersoneelTraining, Korting = vorigeKeuze?.Korting
-        };
-        var fout = await _simulatie.ValideerAsync(competitieId, speler.Team, ronde, keuze, ct);
-        if (fout is not null) return BadRequest(new { message = fout });
-        dto.InvesteringKosten = keuze.InvesteringKosten;
-        dto.DuurzaamheidKosten = keuze.DuurzaamheidKosten;
-        await _service.PostData(competitieId, speler.Team, ronde, dto);
-
-        return Ok(new { message = "Beslissingen zijn opgeslagen.", team = speler.Team, ronde, competitieId });
-    }
+    // Spelers slaan hun beslissingen niet meer hier op, maar per onderdeel en per rol
+    // via TeamBeslissingenController (/api/teambeslissingen). De oude POST sloeg de hele
+    // rij op zonder rolcontrole, waardoor teamleden elkaars keuzes konden overschrijven.
 
     // GET /api/Beslissingen?ronde=2: de begeleider ziet per team wat er in een ronde is ingediend.
     // Zonder ?competitieId= krijg je de nieuwste competitie.

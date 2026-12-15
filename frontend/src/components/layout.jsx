@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { logout } from "../api/auth";
+import { getMe, logout } from "../api/auth";
 import Icoon from "./icoon";
 import "./layout.css";
 import { RondeTimer, useSpelstatusContext } from "./spelstatus";
+import { teamRolLabel } from "./teamrollen";
 
 // Zijbalk + bovenbalk die je om elke pagina heen zet.
 // menuItems: lijst met { label, href, icoon }
@@ -24,6 +26,21 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
           : false));
   const huidigeKruimel = spelstatus?.rondeNummer && kruimel.length > 1
     ? [`Ronde ${spelstatus.rondeNummer}`, ...kruimel.slice(1)] : kruimel;
+
+  // De rol van de speler in zijn team, voor onderin de zijbalk.
+  // Eén keer ophalen bij het openen van de pagina; de rol verandert daarna niet meer.
+  const [teamRol, setTeamRol] = useState("");
+  useEffect(() => {
+    let gestopt = false;
+    getMe()
+      .then((ik) => {
+        if (!gestopt) setTeamRol(ik.teamRol ?? "");
+      })
+      .catch(() => {
+        // Niet ingelogd of backend weg: dan tonen we gewoon geen rol
+      });
+    return () => { gestopt = true; };
+  }, []);
 
   // Uitloggen: eerst de backend de cookie laten verwijderen, daarna naar het inlogscherm.
   // preventDefault stopt de gewone link, anders laadt de browser "/" voordat logout klaar is.
@@ -64,6 +81,12 @@ function Layout({ menuItems, gebruiker, kruimel = [], children }) {
         </nav>
 
         <div className="layout-nav-onder">
+          {teamRol && (
+            <div className="layout-teamrol">
+              <span className="layout-teamrol-label">Jouw rol</span>
+              <span className="layout-teamrol-naam">{teamRolLabel(teamRol)}</span>
+            </div>
+          )}
           <a href="/" className="layout-link" onClick={uitloggen}>
             <Icoon naam="logout" />
             <span>Logout</span>

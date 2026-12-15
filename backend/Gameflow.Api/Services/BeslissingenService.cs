@@ -105,7 +105,8 @@ public class BeslissingenService {
                     b.Kamerprijs, b.MarketingBudget, b.MarketingFocus, b.AantalMedewerkers,
                     b.TypeInvestering, b.InvesteringKosten, b.DuurzaamheidMaatregel,
                     b.DuurzaamheidKosten, b.OnderhoudsNiveau,
-                    b.DoelGroep, b.MarketingKanaal, b.PersoneelTraining, b.Korting));
+                    b.DoelGroep, b.MarketingKanaal, b.PersoneelTraining, b.Korting,
+                    b.BudgetVerdeling, b.Energiecontract, b.Gastenprogramma));
             })
             .ToList();
 

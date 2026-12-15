@@ -7,8 +7,9 @@ import Icoon from "../components/icoon";
 import TeamStats from "../components/teamstats";
 import RondeKaart from "../components/rondekaart";
 import { RESORT_NAMEN } from "../components/resorts";
+import { useRolFormulier } from "../components/teambeslissingen";
+import { ManagerOverzicht, OnderdeelKnoppen, OnderdeelUitleg, RolTabs } from "../components/rollentabs";
 import { getOverzicht } from "../api/overzicht";
-import { slaExtraBeslissingenOp } from "../api/beslissingen";
 
 const TEAM_MENU = [
   { label: "Overzicht", href: "/overzicht", icoon: "overzicht" },
@@ -37,18 +38,11 @@ function BeslissingKaart({ icoon, kleur, titel, uitleg, children }) {
 }
 
 export default function ExtraBeslissingen() {
-  const [opslaanTekst, setOpslaanTekst] = useState("EXTRA BESLISSINGEN OPSLAAN");
-  const [doelGroep, setDoelGroep] = useState("Geen");
-  const [marketingKanaal, setMarketingKanaal] = useState("Geen");
-  const [personeelTraining, setPersoneelTraining] = useState("Geen");
-  const [korting, setKorting] = useState("Geen");
-
   const navigate = useNavigate();
 
   // Team, ronde en KPI's van de ingelogde speler (zelfde gegevens als het overzicht)
   const [overzicht, setOverzicht] = useState(null);
   const [laadFout, setLaadFout] = useState("");
-  const [melding, setMelding] = useState(null); // { tekst, fout }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,39 +54,9 @@ export default function ExtraBeslissingen() {
     return () => controller.abort();
   }, []);
 
-  const handleReset = (e) => {
-    e.preventDefault();
-    setDoelGroep("Geen");
-    setMarketingKanaal("Geen");
-    setPersoneelTraining("Geen");
-    setKorting("Geen");
-    setMelding(null);
-  };
-
-  const handleOpslaan = async (e) => {
-    e.preventDefault();
-
-    // Team en ronde stuurt de frontend niet mee: die bepaalt de backend
-    const extraBeslissingData = {
-      doelGroep: doelGroep === "Geen" ? null : doelGroep,
-      marketingKanaal: marketingKanaal === "Geen" ? null : marketingKanaal,
-      personeelTraining: personeelTraining === "Geen" ? null : personeelTraining,
-      korting: korting === "Geen" ? null : parseInt(korting),
-    };
-
-    setMelding(null);
-    try {
-      const result = await slaExtraBeslissingenOp(extraBeslissingData);
-      setMelding({ tekst: `Extra beslissingen voor ronde ${result.ronde} zijn opgeslagen.`, fout: false });
-
-      setOpslaanTekst("OPGESLAGEN ✓");
-      setTimeout(() => {
-        setOpslaanTekst("EXTRA BESLISSINGEN OPSLAAN");
-      }, 2000);
-    } catch (error) {
-      setMelding({ tekst: error.message, fout: true });
-    }
-  };
+  // Zelfde tabs en opslaan per onderdeel als op de pagina Beslissingen
+  const form = useRolFormulier(overzicht);
+  const w = form.waarden;
 
   return (
     <Layout
@@ -107,7 +71,7 @@ export default function ExtraBeslissingen() {
       <section className="ov-kop">
         <div>
           <h1>Extra beslissingen</h1>
-          <p>Maak aanvullende keuzes voor deze ronde. Sla eerst de standaard beslissingen op.</p>
+          <p>Aanvullende keuzes voor deze ronde. Ze horen bij hetzelfde onderdeel als op de pagina Beslissingen.</p>
         </div>
 
         <div className="ov-kop-acties">
@@ -116,93 +80,121 @@ export default function ExtraBeslissingen() {
       </section>
 
       {laadFout && <p className="bs-melding bs-melding-fout" role="alert">{laadFout}</p>}
+      {form.fout && <p className="bs-melding bs-melding-fout" role="alert">{form.fout}</p>}
       {overzicht && <TeamStats overzicht={overzicht} />}
 
-      {/* EXTRA BESLISSINGEN */}
-      <section className="bs-grid bs-grid-vier">
-        <BeslissingKaart
-          icoon="host"
-          kleur="#327b81"
-          titel="Doelgroep"
-          uitleg="Op welke soort gasten richt je je vooral?"
-        >
-          <label className="bs-veld">
-            <span>Keuze</span>
-            <select value={doelGroep} onChange={(e) => setDoelGroep(e.target.value)}>
-              <option value="Geen">Geen</option>
-              <option value="gezinnen">gezinnen</option>
-              <option value="Studenten">Studenten</option>
-              <option value="Particulieren">Particulieren</option>
-            </select>
-          </label>
-        </BeslissingKaart>
+      <RolTabs form={form} />
 
-        <BeslissingKaart
-          icoon="nieuws"
-          kleur="#e0822a"
-          titel="Marketingkanaal"
-          uitleg="Waar promoot je jouw resort vooral?"
-        >
-          <label className="bs-veld">
-            <span>Keuze</span>
-            <select value={marketingKanaal} onChange={(e) => setMarketingKanaal(e.target.value)}>
-              <option value="Geen">Geen</option>
-              <option value="Instagram">Instagram</option>
-              <option value="Facebook">Facebook</option>
-              <option value="X">X</option>
-              <option value="Threads">Threads</option>
-            </select>
-          </label>
-        </BeslissingKaart>
+      {form.tab === "manager" && <ManagerOverzicht form={form} />}
 
-        <BeslissingKaart
-          icoon="ster"
-          kleur="#7b5ea7"
-          titel="Personeeltraining"
-          uitleg="Hoeveel training krijgt je personeel?"
-        >
-          <label className="bs-veld">
-            <span>Keuze</span>
-            <select value={personeelTraining} onChange={(e) => setPersoneelTraining(e.target.value)}>
-              <option value="Geen">Geen</option>
-              <option value="Basis">Basis (€ 50)</option>
-              <option value="Gemiddeld">Gemiddeld (€ 100)</option>
-              <option value="Hoog">Hoog (€ 200)</option>
-            </select>
-          </label>
-        </BeslissingKaart>
+      {/* FINANCE & OPERATIONS: korting en energiecontract */}
+      {form.tab === "finance" && (
+        <>
+          <OnderdeelUitleg form={form} onderdeel="finance" ookOp="Beslissingen (prijs, investering, duurzaamheid, onderhoud)" />
+          {/* Korting en energiecontract */}
+          <section className="bs-grid bs-grid-vier">
+            <BeslissingKaart icoon="tag" kleur="#b3452f" titel="Korting"
+              uitleg="Hoeveel korting bied je deze ronde aan?">
+              <label className="bs-veld">
+                <span>Keuze</span>
+                <select value={w.korting} onChange={form.zet("korting")} disabled={!form.bewerkbaar("finance")}>
+                  <option value="Geen">Geen</option>
+                  <option value="10">10%</option>
+                  <option value="15">15%</option>
+                  <option value="20">20%</option>
+                  <option value="25">25%</option>
+                </select>
+              </label>
+            </BeslissingKaart>
 
-        <BeslissingKaart
-          icoon="tag"
-          kleur="#b3452f"
-          titel="Korting"
-          uitleg="Hoeveel korting bied je deze ronde aan?"
-        >
-          <label className="bs-veld">
-            <span>Keuze</span>
-            <select value={korting} onChange={(e) => setKorting(e.target.value)}>
-              <option value="Geen">Geen</option>
-              <option value="10">10%</option>
-              <option value="15">15%</option>
-              <option value="20">20%</option>
-              <option value="25">25%</option>
-            </select>
-          </label>
-        </BeslissingKaart>
-      </section>
+            <BeslissingKaart icoon="blad" kleur="#327b81" titel="Energiecontract"
+              uitleg="Grijze of groene stroom? Groen kost elke ronde geld, maar verhoogt elke ronde je duurzaamheid.">
+              <label className="bs-veld">
+                <span>Keuze</span>
+                <select value={w.energiecontract} onChange={form.zet("energiecontract")} disabled={!form.bewerkbaar("finance")}>
+                  <option value="Grijs">Grijs (geen extra kosten)</option>
+                  <option value="Groen">Groen (€ 75 per ronde, +3 duurzaamheid)</option>
+                </select>
+              </label>
+            </BeslissingKaart>
+          </section>
+        </>
+      )}
+
+      {/* PEOPLE & EXPERIENCE: doelgroep, marketingkanaal, training en gastenprogramma */}
+      {form.tab === "people" && (
+        <>
+          <OnderdeelUitleg form={form} onderdeel="people" ookOp="Beslissingen (medewerkers en marketing)" />
+          <section className="bs-grid bs-grid-vier">
+            <BeslissingKaart icoon="host" kleur="#327b81" titel="Doelgroep"
+              uitleg="Op welke soort gasten richt je je vooral?">
+              <label className="bs-veld">
+                <span>Keuze</span>
+                <select value={w.doelGroep} onChange={form.zet("doelGroep")} disabled={!form.bewerkbaar("people")}>
+                  <option value="Geen">Geen</option>
+                  <option value="gezinnen">gezinnen</option>
+                  <option value="Studenten">Studenten</option>
+                  <option value="Particulieren">Particulieren</option>
+                </select>
+              </label>
+            </BeslissingKaart>
+
+            <BeslissingKaart icoon="nieuws" kleur="#e0822a" titel="Marketingkanaal"
+              uitleg="Waar promoot je jouw resort vooral?">
+              <label className="bs-veld">
+                <span>Keuze</span>
+                <select value={w.marketingKanaal} onChange={form.zet("marketingKanaal")} disabled={!form.bewerkbaar("people")}>
+                  <option value="Geen">Geen</option>
+                  <option value="Instagram">Instagram</option>
+                  <option value="Facebook">Facebook</option>
+                  <option value="X">X</option>
+                  <option value="Threads">Threads</option>
+                </select>
+              </label>
+            </BeslissingKaart>
+
+            <BeslissingKaart icoon="ster" kleur="#7b5ea7" titel="Personeeltraining"
+              uitleg="Hoeveel training krijgt je personeel?">
+              <label className="bs-veld">
+                <span>Keuze</span>
+                <select value={w.personeelTraining} onChange={form.zet("personeelTraining")} disabled={!form.bewerkbaar("people")}>
+                  <option value="Geen">Geen</option>
+                  <option value="Basis">Basis (€ 50)</option>
+                  <option value="Gemiddeld">Gemiddeld (€ 100)</option>
+                  <option value="Hoog">Hoog (€ 200)</option>
+                </select>
+              </label>
+            </BeslissingKaart>
+
+            <BeslissingKaart icoon="zon" kleur="#d4a017" titel="Gastenprogramma"
+              uitleg="Iets extra's voor je gasten. Kost elke ronde geld en maakt gasten elke ronde iets tevredener.">
+              <label className="bs-veld">
+                <span>Keuze</span>
+                <select value={w.gastenprogramma} onChange={form.zet("gastenprogramma")} disabled={!form.bewerkbaar("people")}>
+                  <option value="Geen">Geen</option>
+                  <option value="Welkomstpakket">Welkomstpakket (€ 100, +1 gasttevredenheid)</option>
+                  <option value="Activiteitenprogramma">Activiteitenprogramma (€ 250, +2 gasttevredenheid)</option>
+                </select>
+              </label>
+            </BeslissingKaart>
+          </section>
+        </>
+      )}
 
       {/* UITLEG */}
-      <div className="bs-info">
-        <Icoon naam="waarschuwing" grootte={18} />
-        <p>
-          <strong>Deze extra beslissingen zijn optioneel.</strong> Ze kunnen invloed hebben op
-          bezettingsgraad, gasttevredenheid, personeelsresultaten en winst. Marketingkanalen werken alleen met een marketingbudget. Instagram past bij jong volwassenen, Facebook bij ouderen of gezinnen, X bij particulieren en Threads bij studenten.
-        </p>
-      </div>
+      {form.tab !== "manager" && (
+        <div className="bs-info">
+          <Icoon naam="waarschuwing" grootte={18} />
+          <p>
+            <strong>Deze extra beslissingen zijn optioneel.</strong> Ze kunnen invloed hebben op
+            bezettingsgraad, gasttevredenheid, personeelsresultaten en winst. Marketingkanalen werken alleen met een marketingbudget. Instagram past bij jong volwassenen, Facebook bij ouderen of gezinnen, X bij particulieren en Threads bij studenten.
+          </p>
+        </div>
+      )}
 
-      {melding && (
-        <p className={melding.fout ? "bs-melding bs-melding-fout" : "bs-melding"} role="status">
-          {melding.tekst}
+      {form.melding && (
+        <p className={form.melding.fout ? "bs-melding bs-melding-fout" : "bs-melding"} role="status">
+          {form.melding.tekst}
         </p>
       )}
 
@@ -211,14 +203,7 @@ export default function ExtraBeslissingen() {
         <button type="button" className="bs-knop-secundair" onClick={() => navigate("/beslissingen")}>
           ← Standaard beslissingen
         </button>
-        <div className="bs-acties-rechts">
-          <button type="button" className="bs-knop-tekst" onClick={handleReset}>
-            Resetten
-          </button>
-          <button type="button" className="ov-knop-primair" disabled={!overzicht} onClick={handleOpslaan}>
-            {opslaanTekst}
-          </button>
-        </div>
+        {form.tab !== "manager" && <OnderdeelKnoppen form={form} onderdeel={form.tab} />}
       </div>
     </Layout>
   );

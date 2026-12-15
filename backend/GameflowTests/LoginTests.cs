@@ -60,7 +60,7 @@ public class LoginTests {
 
         var roles = await userManager.GetRolesAsync(user);
 
-        return Results.Ok(new AccountResponse(user.Id, user.DisplayName, user.Email!, user.Team, roles));
+        return Results.Ok(new AccountResponse(user.Id, user.DisplayName, user.Email!, user.Team, user.TeamRol, roles));
     }
     
     //Delete gebruiker

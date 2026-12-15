@@ -78,7 +78,7 @@ public static class AccountEndpoints
 
         var roles = await userManager.GetRolesAsync(user);
 
-        return Results.Ok(new AccountResponse(user.Id, user.DisplayName, user.Email!, user.Team, roles));
+        return Results.Ok(new AccountResponse(user.Id, user.DisplayName, user.Email!, user.Team, user.TeamRol, roles));
     }
 
     // GET /api/auth/me: wie is er nu ingelogd?
@@ -93,10 +93,10 @@ public static class AccountEndpoints
 
         var roles = await userManager.GetRolesAsync(user);
 
-        return Results.Ok(new AccountResponse(user.Id, user.DisplayName, user.Email!, user.Team, roles));
+        return Results.Ok(new AccountResponse(user.Id, user.DisplayName, user.Email!, user.Team, user.TeamRol, roles));
     }
 
-    // GET /api/auth/teams: per resorttype hoeveel spelers er al in zitten
+    // GET /api/auth/teams: per resorttype hoeveel spelers er al in zitten en welke rollen al gekozen zijn
     private static async Task<IResult> GetTeams(UserManager<User> userManager)
     {
         var teams = new List<TeamBezettingResponse>();
@@ -105,19 +105,27 @@ public static class AccountEndpoints
         {
             var aantal = await userManager.Users.CountAsync(u => u.Team == resortType);
 
+            var bezetteRollen = await userManager.Users
+                .Where(u => u.Team == resortType && u.TeamRol != "")
+                .Select(u => u.TeamRol)
+                .ToListAsync();
+
             teams.Add(new TeamBezettingResponse(
                 resortType,
                 aantal,
                 Spelopties.SpelersPerTeam,
-                aantal >= Spelopties.SpelersPerTeam));
+                aantal >= Spelopties.SpelersPerTeam,
+                bezetteRollen));
         }
 
         return Results.Ok(teams);
     }
 
-    // PUT /api/auth/team: de ingelogde speler kiest een team.
-    // Dat mag maar één keer, en alleen als het team nog niet vol is.
-    private static async Task<IResult> KiesTeam(
+    // PUT /api/auth/team: de ingelogde speler kiest een team en een rol.
+    // Dat mag maar één keer, alleen als het team nog niet vol is,
+    // en elke rol mag maar één keer per team voorkomen.
+    // Public, zodat de tests deze echte methode kunnen aanroepen.
+    public static async Task<IResult> KiesTeam(
         TeamKiezenRequest request, ClaimsPrincipal principal, UserManager<User> userManager)
     {
         var user = await userManager.GetUserAsync(principal);
@@ -127,24 +135,48 @@ public static class AccountEndpoints
             return Results.Unauthorized();
         }
 
-        if (!string.IsNullOrEmpty(user.Team))
+        var heeftTeam = !string.IsNullOrEmpty(user.Team);
+
+        // Team en rol zijn al gekozen: dat ligt vast
+        if (heeftTeam && !string.IsNullOrEmpty(user.TeamRol))
         {
             return Results.Conflict(new { message = "Je zit al in een team." });
         }
 
-        var aantal = await userManager.Users.CountAsync(u => u.Team == request.Team);
-
-        if (aantal >= Spelopties.SpelersPerTeam)
+        // Spelers van vóór de teamrollen hebben wel een team maar nog geen rol:
+        // die mogen alleen nog een rol kiezen in hun eigen team
+        if (heeftTeam && user.Team != request.Team)
         {
-            return Results.Conflict(new { message = "Dit team is vol. Kies een ander team." });
+            return Results.Conflict(new { message = "Je zit al in een ander team. Kies een rol in je eigen team." });
+        }
+
+        // Zit de speler al in dit team, dan telt hij zelf niet mee
+        if (!heeftTeam)
+        {
+            var aantal = await userManager.Users.CountAsync(u => u.Team == request.Team);
+
+            if (aantal >= Spelopties.SpelersPerTeam)
+            {
+                return Results.Conflict(new { message = "Dit team is vol. Kies een ander team." });
+            }
+        }
+
+        // Elke rol één keer per team
+        var rolBezet = await userManager.Users.AnyAsync(u =>
+            u.Team == request.Team && u.TeamRol == request.TeamRol && u.Id != user.Id);
+
+        if (rolBezet)
+        {
+            return Results.Conflict(new { message = "Deze rol is in dit team al gekozen. Kies een andere rol." });
         }
 
         user.Team = request.Team;
+        user.TeamRol = request.TeamRol;
         await userManager.UpdateAsync(user);
 
         var roles = await userManager.GetRolesAsync(user);
 
-        return Results.Ok(new AccountResponse(user.Id, user.DisplayName, user.Email!, user.Team, roles));
+        return Results.Ok(new AccountResponse(user.Id, user.DisplayName, user.Email!, user.Team, user.TeamRol, roles));
     }
 
     // GET /api/auth/spelers: alle spelers, gesorteerd op team en naam
@@ -155,14 +187,14 @@ public static class AccountEndpoints
         var lijst = spelers
             .OrderBy(s => s.Team)
             .ThenBy(s => s.DisplayName)
-            .Select(s => new SpelerResponse(s.Id, s.DisplayName, s.Email!, s.Team))
+            .Select(s => new SpelerResponse(s.Id, s.DisplayName, s.Email!, s.Team, s.TeamRol))
             .ToList();
 
         return Results.Ok(lijst);
     }
 
     // DELETE /api/auth/spelers/{id}/team: speler uit zijn team halen.
-    // Het account blijft bestaan; bij de volgende login kiest hij opnieuw een team.
+    // Het account blijft bestaan; bij de volgende login kiest hij opnieuw een team en een rol.
     private static async Task<IResult> VerwijderUitTeam(string id, UserManager<User> userManager)
     {
         var speler = await userManager.FindByIdAsync(id);
@@ -173,9 +205,10 @@ public static class AccountEndpoints
         }
 
         speler.Team = "";
+        speler.TeamRol = "";
         await userManager.UpdateAsync(speler);
 
-        return Results.Ok(new SpelerResponse(speler.Id, speler.DisplayName, speler.Email!, speler.Team));
+        return Results.Ok(new SpelerResponse(speler.Id, speler.DisplayName, speler.Email!, speler.Team, speler.TeamRol));
     }
 
     // POST /api/auth/logout: uitloggen (cookie verwijderen)

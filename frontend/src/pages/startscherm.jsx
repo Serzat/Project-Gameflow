@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { getMe } from "../api/auth";
 import { getTeams, kiesTeam } from "../api/teams";
 import Icoon from "../components/icoon";
+import { TEAMROLLEN } from "../components/teamrollen";
 import "./startscherm.css";
 
 // De vier resorts waaruit een speler kan kiezen
@@ -20,6 +21,10 @@ export default function Startscherm() {
   const [teams, setTeams] = useState([]);
   const [status, setStatus] = useState("loading"); // loading, error, success
   const [gekozen, setGekozen] = useState("");
+  const [gekozenRol, setGekozenRol] = useState("");
+  // Spelers van vóór de teamrollen hebben al een team maar nog geen rol:
+  // hun team ligt vast, ze kiezen alleen nog een rol
+  const [vastTeam, setVastTeam] = useState("");
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState("");
 
@@ -37,10 +42,16 @@ export default function Startscherm() {
           return;
         }
 
-        // Een speler met team hoeft hier niet te zijn
-        if (ik.team) {
+        // Een speler met team én rol hoeft hier niet te zijn
+        if (ik.team && ik.teamRol) {
           navigate("/overzicht");
           return;
+        }
+
+        // Wel een team, nog geen rol: het team staat al gekozen
+        if (ik.team) {
+          setVastTeam(ik.team);
+          setGekozen(ik.team);
         }
 
         setGebruiker(ik);
@@ -65,18 +76,32 @@ export default function Startscherm() {
   // Zoek de bezetting van één resorttype
   const bezettingVan = (type) => teams.find((t) => t.resortType === type);
 
+  // Is een rol in het gekozen resort al door iemand anders gekozen?
+  const rolBezet = (rol, lijst = teams) =>
+    lijst.find((t) => t.resortType === gekozen)?.bezetteRollen?.includes(rol) ?? false;
+
+  // Ander resort gekozen: de rolkeuze hoort bij het oude resort, dus leegmaken
+  const kiesResort = (waarde) => {
+    if (waarde !== gekozen) setGekozenRol("");
+    setGekozen(waarde);
+    setFout("");
+  };
+
   // De speler bevestigt zijn keuze
   const handleBevestigen = async () => {
     setBezig(true);
     setFout("");
     try {
-      await kiesTeam(gekozen);
+      await kiesTeam(gekozen, gekozenRol);
       navigate("/overzicht");
     } catch (err) {
       setFout(err.message);
-      // Misschien is het team net vol geraakt: haal de bezetting opnieuw op
+      // Misschien is het team of de rol net door iemand anders gekozen:
+      // haal de bezetting opnieuw op
       try {
-        setTeams(await getTeams());
+        const nieuw = await getTeams();
+        setTeams(nieuw);
+        if (rolBezet(gekozenRol, nieuw)) setGekozenRol("");
       } catch {
         // niet erg, de melding staat er al
       }
@@ -85,16 +110,29 @@ export default function Startscherm() {
     }
   };
 
+  const gekozenResort = RESORTS.find((r) => r.waarde === gekozen);
+  const gekozenRolInfo = TEAMROLLEN.find((r) => r.waarde === gekozenRol);
+
+  let knopTekst = "KIES EERST EEN RESORT";
+  if (bezig) knopTekst = "BEZIG...";
+  else if (gekozenResort && !gekozenRolInfo) knopTekst = "KIES NU JE ROL";
+  else if (gekozenResort && gekozenRolInfo) {
+    knopTekst = `KIES ${gekozenResort.label.toUpperCase()} ALS ${gekozenRolInfo.label.toUpperCase()} →`;
+  }
+
   return (
     <div className="ss-page">
       <header className="ss-header">
         <span className="ss-brand">RESORT MANAGEMENT</span>
         <span className="ss-deco">✦ JOUW AVONTUUR BEGINT ✦</span>
-        <h1>Kies je resort</h1>
+        <h1>{vastTeam ? "Kies je rol" : "Kies je resort"}</h1>
         <p>
           {gebruiker ? `Welkom, ${gebruiker.username}! ` : ""}
-          Een team bestaat uit 3 spelers. Je kunt maar één keer kiezen.
+          Een team bestaat uit 3 spelers met elk een eigen rol. Je kunt maar één keer kiezen.
         </p>
+        {vastTeam && (
+          <p>Je zit al in het {gekozenResort?.label}. Kies nog een rol die vrij is.</p>
+        )}
       </header>
 
       {status === "loading" && <p className="ss-melding">De teams worden geladen...</p>}
@@ -114,18 +152,20 @@ export default function Startscherm() {
               const maximum = bezetting?.maximum ?? 3;
               const vol = bezetting?.vol ?? false;
               const actief = gekozen === resort.waarde;
+              // Met een vast team kan alleen dat team gekozen zijn (ook als het vol is)
+              const uit = vastTeam ? resort.waarde !== vastTeam : vol;
 
               let klassen = "ss-kaart";
               if (actief) klassen += " ss-kaart-actief";
-              if (vol) klassen += " ss-kaart-vol";
+              if (uit) klassen += " ss-kaart-vol";
 
               return (
                 <button
                   key={resort.waarde}
                   type="button"
                   className={klassen}
-                  onClick={() => setGekozen(resort.waarde)}
-                  disabled={vol || bezig}
+                  onClick={() => kiesResort(resort.waarde)}
+                  disabled={uit || bezig}
                   aria-pressed={actief}
                 >
                   <span className="ss-icoon">
@@ -148,6 +188,43 @@ export default function Startscherm() {
             })}
           </div>
 
+          {/* Pas na het kiezen van een resort: welke rol neem je in dat team? */}
+          {gekozenResort && (
+            <section className="ss-rollen-blok" aria-labelledby="ss-rollen-titel">
+              <h2 id="ss-rollen-titel" className="ss-rollen-titel">
+                Jouw rol in het {gekozenResort.label}
+              </h2>
+              <div className="ss-rollen">
+                {TEAMROLLEN.map((rol) => {
+                  const bezet = rolBezet(rol.waarde);
+                  const actief = gekozenRol === rol.waarde;
+
+                  let klassen = "ss-kaart ss-rol";
+                  if (actief) klassen += " ss-kaart-actief";
+                  if (bezet) klassen += " ss-kaart-vol";
+
+                  return (
+                    <button
+                      key={rol.waarde}
+                      type="button"
+                      className={klassen}
+                      onClick={() => setGekozenRol(rol.waarde)}
+                      disabled={bezet || bezig}
+                      aria-pressed={actief}
+                    >
+                      <span className="ss-icoon ss-icoon-klein">
+                        <Icoon naam={rol.icoon} grootte={22} />
+                      </span>
+                      <span className="ss-kaart-titel">{rol.label}</span>
+                      <span className="ss-kaart-uitleg">{rol.uitleg}</span>
+                      <span className="ss-aantal">{bezet ? "Bezet" : "Vrij"}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {fout && (
             <p className="ss-melding ss-melding-fout" role="alert">
               {fout}
@@ -158,13 +235,9 @@ export default function Startscherm() {
             type="button"
             className="ss-bevestig"
             onClick={handleBevestigen}
-            disabled={!gekozen || bezig}
+            disabled={!gekozen || !gekozenRol || bezig}
           >
-            {bezig
-              ? "BEZIG..."
-              : gekozen
-                ? `KIES ${RESORTS.find((r) => r.waarde === gekozen).label.toUpperCase()} →`
-                : "KIES EERST EEN RESORT"}
+            {knopTekst}
           </button>
         </>
       )}
