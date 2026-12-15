@@ -166,4 +166,22 @@ public class OverzichtTests {
         Assert.Equal(3, kamers.Waarde);
         Assert.Equal(2, kamers.Vorige);
     }
+
+    [Fact]
+    public async Task TeamInfoToontBudgetVanNuTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = MaakService(database);
+        var competitieId = await MaakCompetitieAsync(database);
+        await VoegStandToeAsync(database, competitieId, 1, 60, budget: 2300);
+
+        //Act
+        var overzicht = await context.GetOverzichtAsync("beach", "Kacper", CancellationToken.None);
+
+        //Assert: budget van nu, kamerprijs van de start
+        Assert.Equal("Kacper", overzicht!.Team.Speler);
+        Assert.Equal(2300, overzicht.Team.Budget);
+        Assert.Equal(45, overzicht.Team.Startprijs);
+        Assert.Equal(8, overzicht.Kpis.Count);
+    }
 }
