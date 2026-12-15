@@ -49,6 +49,15 @@ public class FeedbackService(GameflowDb db, IRanglijstService ranglijstService) 
         var beslissingen = new List<BeslissingEffect>();
         if (keuze is not null)
         {
+            // Teamrollen: toon de keuzes zoals ze in de berekening hebben geteld
+            // (een onderdeel dat niet was ingediend telde met de standaardkeuzes)
+            var vorigeStand = standVorige ?? SimulatieBerekening.Start(profiel, competitie.Id);
+            if (!OnderdeelStatus.TeltMee(keuze.FinanceStatus))
+                beslissingen.Add(new("Finance & Operations", "Dit onderdeel was niet ingediend: de standaardkeuzes zijn gebruikt.", false));
+            if (!OnderdeelStatus.TeltMee(keuze.PeopleStatus))
+                beslissingen.Add(new("People & Experience", "Dit onderdeel was niet ingediend: de standaardkeuzes zijn gebruikt.", false));
+            keuze = SimulatieBerekening.Samenstellen(keuze, SimulatieBerekening.Standaard(vorigeStand, ronde));
+
             beslissingen.Add(new("Kamerprijs & marketing", $"€{keuze.Kamerprijs:0} per nacht, €{keuze.MarketingBudget:0} marketing; bezetting {nu.Bezetting}% (vorige {vorige.Bezetting}%).", nu.Bezetting >= vorige.Bezetting));
             beslissingen.Add(new("Personeel & training", $"{keuze.AantalMedewerkers} medewerkers; tevredenheid {standNu.Personeelstevredenheid}/100.", standNu.Personeelstevredenheid >= (standVorige?.Personeelstevredenheid ?? profiel.Personeelstevredenheid)));
             beslissingen.Add(new("Investering & onderhoud", $"{keuze.TypeInvestering}, {keuze.OnderhoudsNiveau}; gasttevredenheid {nu.Gast}/100.", nu.Gast >= vorige.Gast));

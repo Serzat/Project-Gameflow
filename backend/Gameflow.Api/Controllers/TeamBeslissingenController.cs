@@ -96,6 +96,60 @@ public class TeamBeslissingenController(
         return NaarHttp(await service.IndienenAsync(competitieId, speler.Team, ronde, speler.TeamRol, onderdeel));
     }
 
+    // POST /api/teambeslissingen/finance/goedkeuren of /people/goedkeuren (alleen de Resort manager)
+    [HttpPost("{onderdeel}/goedkeuren")]
+    public Task<IActionResult> Goedkeuren(string onderdeel, CancellationToken ct) =>
+        ManagerActieAsync(onderdeel, ct, (competitieId, team, ronde, rol) =>
+            service.GoedkeurenAsync(competitieId, team, ronde, rol, onderdeel));
+
+    // POST /api/teambeslissingen/finance/terugsturen of /people/terugsturen, met { "reden": "..." }
+    [HttpPost("{onderdeel}/terugsturen")]
+    public Task<IActionResult> Terugsturen(string onderdeel, [FromBody] TerugsturenDto dto, CancellationToken ct) =>
+        ManagerActieAsync(onderdeel, ct, (competitieId, team, ronde, rol) =>
+            service.TerugsturenAsync(competitieId, team, ronde, rol, onderdeel, dto.Reden));
+
+    // PUT /api/teambeslissingen/notitie: de strategische notitie van de Resort manager
+    [HttpPut("notitie")]
+    public async Task<IActionResult> SlaNotitieOp([FromBody] NotitieDto dto, CancellationToken ct)
+    {
+        using var slot = await RondeSlot.NeemAsync(ct);
+        var speler = await userManager.GetUserAsync(User);
+        if (speler is null) return Unauthorized();
+        if (GeenTeamOfRol(speler) is { } fout) return fout;
+
+        var competitieId = await beslissingenService.HuidigeCompetitieIdAsync(speler.Team);
+        var ronde = await beslissingenService.HuidigeRondeAsync(speler.Team);
+
+        return NaarHttp(await service.SlaNotitieOpAsync(competitieId, speler.Team, ronde, speler.TeamRol, dto.Notitie));
+    }
+
+    // Goedkeuren en terugsturen hebben dezelfde controles: bestaat het onderdeel,
+    // zit de speler in een team met een rol, en loopt de ronde nog?
+    private async Task<IActionResult> ManagerActieAsync(
+        string onderdeel, CancellationToken ct,
+        Func<int, string, int, string, Task<OnderdeelResultaat>> actie)
+    {
+        if (!TeamBeslissingenService.Onderdelen.Contains(onderdeel))
+        {
+            return NotFound(new { message = "Dit onderdeel bestaat niet." });
+        }
+
+        using var slot = await RondeSlot.NeemAsync(ct);
+        var speler = await userManager.GetUserAsync(User);
+        if (speler is null) return Unauthorized();
+        if (GeenTeamOfRol(speler) is { } fout) return fout;
+
+        var competitieId = await beslissingenService.HuidigeCompetitieIdAsync(speler.Team);
+        var ronde = await beslissingenService.HuidigeRondeAsync(speler.Team);
+
+        if (!await simulatie.ActiefAsync(competitieId, ronde, ct))
+        {
+            return BadRequest(new { message = "Er is geen actieve ronde voor jouw team." });
+        }
+
+        return NaarHttp(await actie(competitieId, speler.Team, ronde, speler.TeamRol));
+    }
+
     private IActionResult? GeenTeamOfRol(User speler)
     {
         if (string.IsNullOrEmpty(speler.Team) || string.IsNullOrEmpty(speler.TeamRol))

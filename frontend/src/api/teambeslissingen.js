@@ -32,6 +32,36 @@ export async function slaOnderdeelOp(onderdeel, keuzes) {
   }
 }
 
+// Resort manager: een ingediend onderdeel goedkeuren
+export async function keurOnderdeelGoed(onderdeel) {
+  try {
+    return await apiRequest(`/teambeslissingen/${onderdeel}/goedkeuren`, { method: "POST" });
+  } catch (err) {
+    throw new Error(foutMelding(err, "Het onderdeel kon niet worden goedgekeurd."), { cause: err });
+  }
+}
+
+// Resort manager: een onderdeel terugsturen, met een reden
+export async function stuurOnderdeelTerug(onderdeel, reden) {
+  try {
+    return await apiRequest(`/teambeslissingen/${onderdeel}/terugsturen`, { method: "POST", body: { reden } });
+  } catch (err) {
+    // Bij een te korte reden stuurt de validatie "errors" mee in plaats van "message"
+    const validatie = err instanceof ApiError ? Object.values(err.details?.errors ?? {})[0]?.[0] : null;
+    throw new Error(validatie ?? foutMelding(err, "Het onderdeel kon niet worden teruggestuurd."), { cause: err });
+  }
+}
+
+// Resort manager: de strategische notitie voor deze ronde opslaan
+export async function slaNotitieOp(notitie) {
+  try {
+    return await apiRequest("/teambeslissingen/notitie", { method: "PUT", body: { notitie } });
+  } catch (err) {
+    const validatie = err instanceof ApiError ? Object.values(err.details?.errors ?? {})[0]?.[0] : null;
+    throw new Error(validatie ?? foutMelding(err, "De notitie kon niet worden opgeslagen."), { cause: err });
+  }
+}
+
 // Een onderdeel indienen (daarna ligt het vast)
 export async function dienOnderdeelIn(onderdeel) {
   try {

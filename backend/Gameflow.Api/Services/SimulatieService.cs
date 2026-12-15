@@ -45,9 +45,14 @@ public class SimulatieService(GameflowDb db, IEventService events, IDoelService 
                 if (await db.TeamStanden.AnyAsync(t => t.CompetitieId == competitieId && t.ResortType == team.ResortType && t.RondeNummer == nummer, ct)) continue;
                 var vorige = await db.TeamStanden.Where(t => t.CompetitieId == competitieId && t.ResortType == team.ResortType && t.RondeNummer < nummer)
                     .OrderByDescending(t => t.RondeNummer).FirstOrDefaultAsync(ct) ?? SimulatieBerekening.Start(p, competitieId);
-                var historie = await db.beslissingen.Where(b => b.CompetitieId == competitieId && b.ResortType == team.ResortType && b.RondeNummer < nummer).ToListAsync(ct);
-                var beslissing = await db.beslissingen.FirstOrDefaultAsync(b => b.CompetitieId == competitieId && b.ResortType == team.ResortType && b.RondeNummer == nummer, ct);
-                var gebruikt = beslissing ?? SimulatieBerekening.Standaard(vorige, nummer);
+                var historie = SimulatieBerekening.HistorieSamenstellen(
+                    await db.beslissingen.AsNoTracking().Where(b => b.CompetitieId == competitieId && b.ResortType == team.ResortType && b.RondeNummer < nummer).ToListAsync(ct),
+                    vorige);
+                var beslissing = await db.beslissingen.AsNoTracking().FirstOrDefaultAsync(b => b.CompetitieId == competitieId && b.ResortType == team.ResortType && b.RondeNummer == nummer, ct);
+                // Teamrollen: per onderdeel tellen alleen ingediende of goedgekeurde keuzes,
+                // anders de standaardkeuzes voor dat onderdeel
+                var standaard = SimulatieBerekening.Standaard(vorige, nummer);
+                var gebruikt = beslissing is null ? standaard : SimulatieBerekening.Samenstellen(beslissing, standaard);
                 var effecten = await events.GetEffectenVoorRondeAsync(team.ResortType, nummer, ct, competitieId);
                 var stand = SimulatieBerekening.Bereken(p, vorige, gebruikt, historie, effecten);
                 db.TeamStanden.Add(stand);
@@ -71,9 +76,12 @@ public class SimulatieService(GameflowDb db, IEventService events, IDoelService 
             !new[] { "Geen", "gezinnen", "Studenten", "Particulieren" }.Contains(SimulatieBerekening.Keuze(b.DoelGroep)) ||
             !new[] { "Geen", "Instagram", "Facebook", "X", "Threads" }.Contains(SimulatieBerekening.Keuze(b.MarketingKanaal)) ||
             !new[] { 0, 10, 15, 20, 25 }.Contains(b.Korting ?? 0)) return "Een of meer keuzes zijn ongeldig.";
-        var historie = await db.beslissingen.Where(d => d.CompetitieId == competitieId && d.ResortType == type && d.RondeNummer < ronde).ToListAsync(ct);
         var vorige = await db.TeamStanden.Where(t => t.CompetitieId == competitieId && t.ResortType == type && t.RondeNummer < ronde)
             .OrderByDescending(t => t.RondeNummer).FirstOrDefaultAsync(ct);
+        // Teamrollen: alleen investeringen die echt meetelden gelden als "al gebouwd"
+        var historie = SimulatieBerekening.HistorieSamenstellen(
+            await db.beslissingen.AsNoTracking().Where(d => d.CompetitieId == competitieId && d.ResortType == type && d.RondeNummer < ronde).ToListAsync(ct),
+            vorige ?? SimulatieBerekening.Start(p, competitieId));
         decimal budget = vorige?.Budget ?? p.Startbudget;
         b.InvesteringKosten = SimulatieBerekening.InvesteringKosten(b.TypeInvestering, historie);
         b.DuurzaamheidKosten = SimulatieBerekening.MaatregelKosten(b.DuurzaamheidMaatregel, historie);

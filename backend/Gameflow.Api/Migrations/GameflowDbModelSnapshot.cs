@@ -158,6 +158,10 @@ namespace Gameflow.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("FinanceReden")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("FinanceStatus")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -173,6 +177,10 @@ namespace Gameflow.Api.Migrations
                     b.Property<int?>("Korting")
                         .HasColumnType("int");
 
+                    b.Property<string>("ManagerNotitie")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<decimal>("MarketingBudget")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
@@ -187,6 +195,10 @@ namespace Gameflow.Api.Migrations
                     b.Property<string>("OnderhoudsNiveau")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PeopleReden")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("PeopleStatus")
                         .IsRequired()

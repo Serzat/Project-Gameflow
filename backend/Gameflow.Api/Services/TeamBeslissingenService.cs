@@ -100,16 +100,86 @@ public class TeamBeslissingenService(GameflowDb db)
             return new(OnderdeelUitkomst.NogNietOpgeslagen, "Sla je keuzes eerst op voordat je ze indient.");
         }
 
-        if (StatusVan(rij, onderdeel) == OnderdeelStatus.Ingediend)
+        if (OnderdeelStatus.LigtVast(StatusVan(rij, onderdeel)))
         {
             return new(OnderdeelUitkomst.AlIngediend, "Dit onderdeel is al ingediend.");
         }
 
-        if (onderdeel == Finance) rij.FinanceStatus = OnderdeelStatus.Ingediend;
-        else rij.PeopleStatus = OnderdeelStatus.Ingediend;
+        // Opnieuw ingediend na terugsturen: de oude reden is dan afgehandeld
+        ZetStatus(rij, onderdeel, OnderdeelStatus.Ingediend, reden: null);
 
         await db.SaveChangesAsync();
         return new(OnderdeelUitkomst.Gelukt, "Je onderdeel is ingediend.");
+    }
+
+    // ---- Resort manager (stap 4) ----
+
+    // Goedkeuren: een controle, geen voorwaarde. Ook zonder goedkeuring telt een ingediend onderdeel.
+    public async Task<OnderdeelResultaat> GoedkeurenAsync(
+        int competitieId, string team, int ronde, string teamRol, string onderdeel)
+    {
+        if (teamRol != TeamRollen.ResortManager)
+        {
+            return AlleenManager();
+        }
+
+        var rij = await VindRijAsync(competitieId, team, ronde);
+        if (rij is null || StatusVan(rij, onderdeel) != OnderdeelStatus.Ingediend)
+        {
+            return new(OnderdeelUitkomst.Ongeldig, "Je kunt alleen een ingediend onderdeel goedkeuren.");
+        }
+
+        ZetStatus(rij, onderdeel, OnderdeelStatus.Goedgekeurd, reden: null);
+        await db.SaveChangesAsync();
+        return new(OnderdeelUitkomst.Gelukt, "Het onderdeel is goedgekeurd.");
+    }
+
+    // Terugsturen (veto): het onderdeel is weer te wijzigen. Wordt het niet opnieuw
+    // ingediend vóór het einde van de ronde, dan gelden de standaardkeuzes.
+    public async Task<OnderdeelResultaat> TerugsturenAsync(
+        int competitieId, string team, int ronde, string teamRol, string onderdeel, string reden)
+    {
+        if (teamRol != TeamRollen.ResortManager)
+        {
+            return AlleenManager();
+        }
+
+        if (string.IsNullOrWhiteSpace(reden))
+        {
+            return new(OnderdeelUitkomst.Ongeldig, "Geef een reden op.");
+        }
+
+        var rij = await VindRijAsync(competitieId, team, ronde);
+        if (rij is null || !OnderdeelStatus.LigtVast(StatusVan(rij, onderdeel)))
+        {
+            return new(OnderdeelUitkomst.Ongeldig, "Je kunt alleen een ingediend of goedgekeurd onderdeel terugsturen.");
+        }
+
+        ZetStatus(rij, onderdeel, OnderdeelStatus.Teruggestuurd, reden.Trim());
+        await db.SaveChangesAsync();
+        return new(OnderdeelUitkomst.Gelukt, "Het onderdeel is teruggestuurd.");
+    }
+
+    // De strategische notitie van de manager voor deze ronde (leeg = weghalen)
+    public async Task<OnderdeelResultaat> SlaNotitieOpAsync(
+        int competitieId, string team, int ronde, string teamRol, string? notitie)
+    {
+        if (teamRol != TeamRollen.ResortManager)
+        {
+            return AlleenManager();
+        }
+
+        var rij = await VindRijAsync(competitieId, team, ronde);
+        if (rij is null)
+        {
+            // Nog niemand heeft iets opgeslagen: maak de rij aan met de standaardkeuzes
+            rij = await NieuweRijAsync(competitieId, team, ronde);
+            db.beslissingen.Add(rij);
+        }
+
+        rij.ManagerNotitie = string.IsNullOrWhiteSpace(notitie) ? null : notitie.Trim();
+        await db.SaveChangesAsync();
+        return new(OnderdeelUitkomst.Gelukt, "Je notitie is opgeslagen.");
     }
 
     // Alles wat een speler van de beslissingen van zijn team in deze ronde mag zien
@@ -137,6 +207,7 @@ public class TeamBeslissingenService(GameflowDb db)
             competitieId, ronde, teamRol, magBewerken,
             b?.FinanceStatus ?? OnderdeelStatus.Concept,
             b?.PeopleStatus ?? OnderdeelStatus.Concept,
+            b?.FinanceReden, b?.PeopleReden, b?.ManagerNotitie,
             beslissing, teamleden);
     }
 
@@ -153,7 +224,7 @@ public class TeamBeslissingenService(GameflowDb db)
 
         var rij = await VindRijAsync(competitieId, team, ronde);
 
-        if (rij is not null && StatusVan(rij, onderdeel) == OnderdeelStatus.Ingediend)
+        if (rij is not null && OnderdeelStatus.LigtVast(StatusVan(rij, onderdeel)))
         {
             return (new(OnderdeelUitkomst.AlIngediend,
                 "Dit onderdeel is al ingediend en kan niet meer worden gewijzigd."), null);
@@ -224,6 +295,24 @@ public class TeamBeslissingenService(GameflowDb db)
 
     private static string StatusVan(Beslissingen rij, string onderdeel) =>
         onderdeel == Finance ? rij.FinanceStatus : rij.PeopleStatus;
+
+    // Status en reden horen bij elkaar: alleen Teruggestuurd heeft een reden
+    private static void ZetStatus(Beslissingen rij, string onderdeel, string status, string? reden)
+    {
+        if (onderdeel == Finance)
+        {
+            rij.FinanceStatus = status;
+            rij.FinanceReden = reden;
+        }
+        else
+        {
+            rij.PeopleStatus = status;
+            rij.PeopleReden = reden;
+        }
+    }
+
+    private static OnderdeelResultaat AlleenManager() =>
+        new(OnderdeelUitkomst.Verboden, "Alleen de Resort manager mag dit doen.");
 
     private static string? LeegAlsGeen(string? waarde) =>
         string.IsNullOrEmpty(waarde) || waarde == "Geen" ? null : waarde;

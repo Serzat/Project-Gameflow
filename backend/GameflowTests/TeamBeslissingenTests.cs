@@ -167,6 +167,114 @@ public class TeamBeslissingenTests
         Assert.Empty(db.beslissingen);
     }
 
+    // ---- Stap 4: de Resort manager ----
+
+    // Finance heeft opgeslagen en ingediend; de manager kan nu reageren
+    private static async Task<TeamBeslissingenService> FinanceIngediend(GameflowDb db)
+    {
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+        await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(50), AltijdGoed);
+        await service.IndienenAsync(Competitie, "beach", Ronde, TeamRollen.Finance, TeamBeslissingenService.Finance);
+        return service;
+    }
+
+    [Fact]
+    public async Task ManagerKeurtGoed_OnderdeelLigtVast()
+    {
+        var db = MaakDb();
+        var service = await FinanceIngediend(db);
+
+        var goed = await service.GoedkeurenAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, TeamBeslissingenService.Finance);
+        var opslaan = await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(55), AltijdGoed);
+
+        Assert.Equal(OnderdeelUitkomst.Gelukt, goed.Uitkomst);
+        Assert.Equal(OnderdeelUitkomst.AlIngediend, opslaan.Uitkomst);
+        Assert.Equal(OnderdeelStatus.Goedgekeurd, db.beslissingen.Single().FinanceStatus);
+    }
+
+    [Theory]
+    [InlineData(TeamRollen.Finance)]
+    [InlineData(TeamRollen.People)]
+    public async Task AlleenDeManagerMagGoedkeurenEnTerugsturen(string rol)
+    {
+        var db = MaakDb();
+        var service = await FinanceIngediend(db);
+
+        var goed = await service.GoedkeurenAsync(Competitie, "beach", Ronde, rol, TeamBeslissingenService.Finance);
+        var terug = await service.TerugsturenAsync(Competitie, "beach", Ronde, rol, TeamBeslissingenService.Finance, "Te duur");
+        var notitie = await service.SlaNotitieOpAsync(Competitie, "beach", Ronde, rol, "Focus op gasten");
+
+        Assert.Equal(OnderdeelUitkomst.Verboden, goed.Uitkomst);
+        Assert.Equal(OnderdeelUitkomst.Verboden, terug.Uitkomst);
+        Assert.Equal(OnderdeelUitkomst.Verboden, notitie.Uitkomst);
+        Assert.Equal(OnderdeelStatus.Ingediend, db.beslissingen.Single().FinanceStatus);
+    }
+
+    [Fact]
+    public async Task GoedkeurenKanAlleenNaIndienen()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance);
+        var service = new TeamBeslissingenService(db);
+        await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(), AltijdGoed);
+
+        var goed = await service.GoedkeurenAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, TeamBeslissingenService.Finance);
+
+        Assert.Equal(OnderdeelUitkomst.Ongeldig, goed.Uitkomst);
+        Assert.Equal(OnderdeelStatus.Concept, db.beslissingen.Single().FinanceStatus);
+    }
+
+    [Fact]
+    public async Task TerugsturenZonderReden_WordtGeweigerd()
+    {
+        var db = MaakDb();
+        var service = await FinanceIngediend(db);
+
+        var terug = await service.TerugsturenAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, TeamBeslissingenService.Finance, "  ");
+
+        Assert.Equal(OnderdeelUitkomst.Ongeldig, terug.Uitkomst);
+        Assert.Equal(OnderdeelStatus.Ingediend, db.beslissingen.Single().FinanceStatus);
+    }
+
+    [Fact]
+    public async Task NaTerugsturen_KanFinanceWeerOpslaanEnOpnieuwIndienen()
+    {
+        var db = MaakDb();
+        var service = await FinanceIngediend(db);
+
+        await service.TerugsturenAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, TeamBeslissingenService.Finance, "Prijs is te hoog");
+        var rij = db.beslissingen.Single();
+        Assert.Equal(OnderdeelStatus.Teruggestuurd, rij.FinanceStatus);
+        Assert.Equal("Prijs is te hoog", rij.FinanceReden);
+
+        var opslaan = await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(45), AltijdGoed);
+        var indienen = await service.IndienenAsync(Competitie, "beach", Ronde, TeamRollen.Finance, TeamBeslissingenService.Finance);
+
+        Assert.Equal(OnderdeelUitkomst.Gelukt, opslaan.Uitkomst);
+        Assert.Equal(OnderdeelUitkomst.Gelukt, indienen.Uitkomst);
+        Assert.Equal(45m, rij.Kamerprijs);
+        Assert.Equal(OnderdeelStatus.Ingediend, rij.FinanceStatus);
+        Assert.Null(rij.FinanceReden); // de oude reden is afgehandeld
+    }
+
+    [Fact]
+    public async Task ManagerSlaatNotitieOp_OokAlsNogNiemandIetsHeeftOpgeslagen()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager);
+        var service = new TeamBeslissingenService(db);
+
+        var resultaat = await service.SlaNotitieOpAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, "Deze ronde: duurzaam investeren");
+        var team = await service.GetVoorTeamAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager);
+
+        Assert.Equal(OnderdeelUitkomst.Gelukt, resultaat.Uitkomst);
+        Assert.Equal("Deze ronde: duurzaam investeren", team.ManagerNotitie);
+        // De rij is aangemaakt met de standaardkeuzes; beide onderdelen staan nog op Concept
+        Assert.Equal(OnderdeelStatus.Concept, team.FinanceStatus);
+        Assert.Equal(45m, team.Beslissing!.Kamerprijs);
+    }
+
     [Fact]
     public async Task GetVoorTeam_ToontStatusEnWatJeMagBewerken()
     {

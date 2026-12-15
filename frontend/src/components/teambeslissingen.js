@@ -8,6 +8,11 @@ export const VELDEN = {
   people: ["aantalMedewerkers", "personeelTraining", "marketingBudget", "marketingFocus", "marketingKanaal", "doelGroep"],
 };
 
+// Statussen (zelfde als OnderdeelStatus in de backend)
+// LIGT_VAST: niet meer te wijzigen. TELT_MEE: telt aan het einde van de ronde met de ingevulde keuzes.
+export const LIGT_VAST = ["Ingediend", "Goedgekeurd"];
+export const TELT_MEE = ["Ingediend", "Goedgekeurd"];
+
 // Hoe vaak we de keuzes van het team opnieuw ophalen (in ms)
 const VERVERS_INTERVAL = 5000;
 
@@ -92,9 +97,10 @@ export function useRolFormulier(overzicht) {
   const status = (onderdeel) => (onderdeel === "finance" ? team?.financeStatus : team?.peopleStatus) ?? "Concept";
 
   // Mag ik dit onderdeel nu invullen? Alleen mijn eigen rol (of een rol die ontbreekt,
-  // als ik de manager ben), en niet meer na het indienen.
+  // als ik de manager ben), en niet als het ingediend of goedgekeurd is.
+  // Teruggestuurd mag wel: dan moet het juist opnieuw worden ingediend.
   const bewerkbaar = (onderdeel) =>
-    (team?.magBewerken ?? []).includes(onderdeel) && status(onderdeel) !== "Ingediend";
+    (team?.magBewerken ?? []).includes(onderdeel) && !LIGT_VAST.includes(status(onderdeel));
 
   const zet = (veld) => (e) => {
     const nieuw = e.target.value;
@@ -149,7 +155,7 @@ export function useRolFormulier(overzicht) {
     setMelding(null);
   };
 
-  return { team, fout, tab, setTab, waarden, zet, status, bewerkbaar, opslaan, indienen, reset, bezig, melding };
+  return { team, fout, herlaad, tab, setTab, waarden, zet, status, bewerkbaar, opslaan, indienen, reset, bezig, melding };
 }
 
 // Wat we naar de backend sturen: altijd het hele onderdeel,

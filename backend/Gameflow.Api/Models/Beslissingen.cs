@@ -1,4 +1,6 @@
-﻿namespace Gameflow.Api.Models;
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace Gameflow.Api.Models;
 
 // De beslissingen van één team in één ronde van één competitie.
 // Er is maximaal één rij per (CompetitieId, ResortType, RondeNummer).
@@ -33,4 +35,15 @@ public class Beslissingen {
     // People: medewerkers, training, marketingbudget, focus, kanaal, doelgroep.
     public string FinanceStatus { get; set; } = OnderdeelStatus.Concept;
     public string PeopleStatus { get; set; } = OnderdeelStatus.Concept;
+
+    // Waarom de Resort manager een onderdeel heeft teruggestuurd (leeg als dat niet zo is)
+    [MaxLength(500)]
+    public string? FinanceReden { get; set; }
+
+    [MaxLength(500)]
+    public string? PeopleReden { get; set; }
+
+    // De strategische lijn van de Resort manager voor deze ronde
+    [MaxLength(500)]
+    public string? ManagerNotitie { get; set; }
 }

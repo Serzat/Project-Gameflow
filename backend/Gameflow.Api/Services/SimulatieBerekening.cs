@@ -46,6 +46,40 @@ public static class SimulatieBerekening
         Kamerprijs = vorige.Kamerprijs, AantalMedewerkers = vorige.AantalMedewerkers, MarketingFocus = "Alle doelgroepen",
         TypeInvestering = "Geen", DuurzaamheidMaatregel = "Geen", OnderhoudsNiveau = "Minimaal"
     };
+    // Teamrollen: stel de beslissingen samen die echt meetellen in de berekening.
+    // Per onderdeel: Ingediend of Goedgekeurd -> de ingevulde keuzes,
+    // Concept of Teruggestuurd -> de keuzes uit "standaard" (zie Standaard hierboven).
+    // Bereken zelf verandert niet; die krijgt gewoon deze samengestelde rij.
+    public static Beslissingen Samenstellen(Beslissingen rij, Beslissingen standaard)
+    {
+        var f = OnderdeelStatus.TeltMee(rij.FinanceStatus) ? rij : standaard;
+        var p = OnderdeelStatus.TeltMee(rij.PeopleStatus) ? rij : standaard;
+
+        return new Beslissingen
+        {
+            Id = rij.Id, CompetitieId = rij.CompetitieId, ResortType = rij.ResortType, RondeNummer = rij.RondeNummer,
+            FinanceStatus = rij.FinanceStatus, PeopleStatus = rij.PeopleStatus,
+
+            // Finance & Operations
+            Kamerprijs = f.Kamerprijs, Korting = f.Korting,
+            TypeInvestering = f.TypeInvestering, InvesteringKosten = f.InvesteringKosten,
+            DuurzaamheidMaatregel = f.DuurzaamheidMaatregel, DuurzaamheidKosten = f.DuurzaamheidKosten,
+            OnderhoudsNiveau = f.OnderhoudsNiveau,
+
+            // People & Experience
+            AantalMedewerkers = p.AantalMedewerkers, PersoneelTraining = p.PersoneelTraining,
+            MarketingBudget = p.MarketingBudget, MarketingFocus = p.MarketingFocus,
+            MarketingKanaal = p.MarketingKanaal, DoelGroep = p.DoelGroep
+        };
+    }
+
+    // De beslissingen van eerdere rondes, samengesteld zoals ze toen meetelden.
+    // Uit de historie gebruikt het rekenmodel alleen de investering en de duurzaamheidsmaatregel
+    // ("al gebouwd" = geen kosten meer). Die zijn in de standaardkeuzes altijd "Geen",
+    // dus daarvoor maakt het niet uit welke vorige stand we aan Standaard meegeven.
+    public static List<Beslissingen> HistorieSamenstellen(IEnumerable<Beslissingen> historie, TeamStand vorige) =>
+        historie.Select(h => Samenstellen(h, Standaard(vorige, h.RondeNummer))).ToList();
+
     public static decimal InvesteringKosten(string keuze, IEnumerable<Beslissingen> historie) =>
         historie.Any(b => b.TypeInvestering == keuze) ? 0 : Investeringen[keuze].Kosten;
     public static decimal MaatregelKosten(string keuze, IEnumerable<Beslissingen> historie) =>

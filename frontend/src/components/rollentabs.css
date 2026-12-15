@@ -94,6 +94,51 @@
   color: #b3452f;
 }
 
+.rt-status-goedgekeurd {
+  background: #264f4b;
+  color: #f8e6c5;
+}
+
+/* MELDINGEN: teruggestuurd, laatste minuut, notitie */
+
+.rt-teruggestuurd {
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  background: #fbe7e1;
+  border: 2px solid #b3452f;
+  border-radius: 10px;
+  color: #7c2a1a;
+}
+
+.rt-teruggestuurd p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.rt-waarschuwing {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  background: #fff1d6;
+  border: 2px solid #f49a32;
+  border-radius: 10px;
+  color: #7a4a10;
+  font-weight: 600;
+}
+
+.rt-notitie-lezen {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: #fff9ef;
+  border-left: 4px solid #f49a32;
+  border-radius: 6px;
+}
+
+.rt-notitie-lezen p {
+  margin: 4px 0 0;
+  color: #5b6b62;
+  white-space: pre-line;
+}
+
 /* UITLEG BOVEN DE VELDEN */
 
 .rt-uitleg {
@@ -138,23 +183,89 @@
 
 .rt-manager-lijst li {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
   padding: 12px 14px;
   background: #fff9ef;
   border-radius: 10px;
 }
 
-.rt-manager-lijst li div {
+.rt-manager-rij {
   display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rt-manager-tekst {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
 }
 
-.rt-manager-lijst li span {
+.rt-manager-tekst span,
+.rt-manager-reden {
+  margin: 0;
   font-size: 13px;
   color: #5b6b62;
+}
+
+.rt-manager-knoppen {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rt-terugsturen,
+.rt-notitie {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rt-terugsturen label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rt-terugsturen textarea,
+.rt-notitie textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e5d6b8;
+  border-radius: 8px;
+  background: #fff;
+  color: #264f4b;
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.rt-notitie {
+  margin-top: 20px;
+}
+
+.rt-notitie h2 {
+  margin: 0;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 18px;
+  color: #264f4b;
+}
+
+.rt-notitie p {
+  margin: 0;
+  color: #5b6b62;
+  white-space: pre-line;
+}
+
+.rt-teller {
+  margin-right: auto;
+  font-size: 12px;
+  color: #7a7762;
 }
 
 @media (max-width: 768px) {

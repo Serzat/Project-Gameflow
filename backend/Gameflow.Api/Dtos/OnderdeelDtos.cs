@@ -40,6 +40,21 @@ public class PeopleInputDto
     public string? DoelGroep { get; set; }
 }
 
+// De Resort manager stuurt een onderdeel terug, met een reden
+public class TerugsturenDto
+{
+    [Required(ErrorMessage = "Geef een reden op.")]
+    [StringLength(500, MinimumLength = 3, ErrorMessage = "De reden moet 3 tot 500 tekens lang zijn.")]
+    public string Reden { get; set; } = "";
+}
+
+// De strategische notitie van de Resort manager (leeg mag)
+public class NotitieDto
+{
+    [StringLength(500, ErrorMessage = "De notitie mag maximaal 500 tekens lang zijn.")]
+    public string? Notitie { get; set; }
+}
+
 // Een lid van het team met zijn rol (voor de tabs op de beslissingenpagina's)
 public record TeamlidResponse(string Naam, string TeamRol);
 
@@ -52,5 +67,8 @@ public record TeamBeslissingenResponse(
     IList<string> MagBewerken,
     string FinanceStatus,
     string PeopleStatus,
+    string? FinanceReden,
+    string? PeopleReden,
+    string? ManagerNotitie,
     BeslissingResponse? Beslissing,
     IList<TeamlidResponse> Teamleden);
