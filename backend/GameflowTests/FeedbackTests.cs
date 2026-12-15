@@ -1,0 +1,72 @@
+using Gameflow.Api.Data;
+using Gameflow.Api.Models;
+using Gameflow.Api.Services;
+using Microsoft.EntityFrameworkCore;
+namespace GameflowTests;
+
+// Tests voor de feedback die een team na een ronde krijgt (FeedbackService).
+// Startprofiel in deze tests: bezetting 40%, gasttevredenheid 50, duurzaamheid 30.
+public class FeedbackTests {
+    private GameflowDb TestDbContext()
+    {
+        var options = new DbContextOptionsBuilder<GameflowDb>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+
+        return new GameflowDb(options);
+    }
+
+    private FeedbackService MaakService(GameflowDb database) =>
+        new FeedbackService(database, new RanglijstService(database, new StartprofielService(database)));
+
+    // Maakt een competitie met een beachteam en een startprofiel
+    private async Task<int> MaakCompetitieAsync(GameflowDb database) {
+        var competitie = new Competitie { Naam = "Test", AantalTeams = 1, Modus = "standaard", IsGestart = true };
+        database.Competities.Add(competitie);
+        await database.SaveChangesAsync();
+
+        var profiel = new ResortStartprofiel {
+            Modus = "standaard", ResortType = "beach", Locatie = "Test",
+            Startbudget = 2500, AantalKamers = 5, AantalMedewerkers = 2, Bezettingsgraad = 40,
+            Kamerprijs = 45, Gasttevredenheid = 50, Personeelstevredenheid = 50,
+            Duurzaamheidsscore = 30, Marktaandeel = 2
+        };
+        database.ResortStartprofielen.Add(profiel);
+        await database.SaveChangesAsync();
+
+        database.Teams.Add(new Team {
+            Naam = "Beach Resort", ResortType = "beach",
+            CompetitieId = competitie.Id, StartprofielId = profiel.Id
+        });
+        await database.SaveChangesAsync();
+
+        return competitie.Id;
+    }
+
+    [Fact]
+    public async Task ZonderCompetitieGeenFeedbackTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = MaakService(database);
+
+        //Act
+        var feedback = await context.GetFeedbackAsync("beach", CancellationToken.None);
+
+        //Assert
+        Assert.Null(feedback);
+    }
+
+    [Fact]
+    public async Task ZonderBerekendeRondeGeenFeedbackTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = MaakService(database);
+        await MaakCompetitieAsync(database);
+
+        //Act: er is nog geen TeamStand, dus nog geen ronde berekend
+        var feedback = await context.GetFeedbackAsync("beach", CancellationToken.None);
+
+        //Assert
+        Assert.Null(feedback);
+    }
+}
