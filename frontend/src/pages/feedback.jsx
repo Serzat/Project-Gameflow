@@ -13,43 +13,17 @@ const TEAM_MENU = [
   { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
-// Alleen voor het testen van de frontend. Dit zijn geen echte spelresultaten.
-const VOORBEELD = {
-  teamNaam: "Team 1",
+// Lege beginwaarden totdat de backend de feedback van de ronde heeft gestuurd
+const GEEN_FEEDBACK = {
+  teamNaam: "",
   rondeNummer: 1,
-  aantalRondes: 8,
-  rondeAfgerond: true,
-  afgerondOp: "10-10-2026",
-  totaalScore: 78,
-  positie: 2,
-  aantalTeams: 4,
-  puntenDezeRonde: 4,
-  kpis: [
-    { naam: "Bezettingsgraad", waarde: "70%", verschil: "+5%", gestegen: true, balkProcent: 70 },
-    { naam: "Gasttevredenheid", waarde: "70 / 100", verschil: "+5", gestegen: true, balkProcent: 70 },
-    { naam: "Winst & Cashflow", waarde: "€ 120.000", verschil: "-€20k", gestegen: false, balkProcent: 55 },
-    { naam: "Duurzaamheid", waarde: "60 / 100", verschil: "+5", gestegen: true, balkProcent: 60 },
-  ],
-  watGingGoed: [
-    "De bezettingsgraad is gestegen.",
-    "De marketingkeuze heeft meer gasten aangetrokken.",
-    "De duurzaamheidsscore is verbeterd.",
-  ],
-  watKanBeter: [
-    "De cashflow is gedaald door hoge investeringskosten.",
-    "De personeelskosten zijn deze ronde gestegen.",
-    "De winst had hoger kunnen zijn.",
-  ],
-  advies: [
-    "Kies een goedkopere investering om je cashflow te beschermen.",
-    "Houd marketing op peil, maar let beter op het totale budget.",
-    "Zoek een betere balans tussen service, personeel en kosten.",
-  ],
-  beslissingen: [
-    { beslissing: "Marketing verhoogd", effect: "meer gasten", positief: true },
-    { beslissing: "Spa & Wellness", effect: "lagere cashflow", positief: false },
-    { beslissing: "Zonnepanelen", effect: "hogere duurzaamheid", positief: true },
-  ],
+  aantalRondes: 1,
+  rondeAfgerond: false,
+  kpis: [],
+  beslissingen: [],
+  watGingGoed: [],
+  watKanBeter: [],
+  advies: [],
 };
 
 const KPI_KLEUREN = {
@@ -75,12 +49,12 @@ function KpiIcoon({ naam }) {
 
 export default function Feedback() {
   const spelstatus = useSpelstatusContext();
-  const [feedback, setFeedback] = useState(VOORBEELD);
+  const [feedback, setFeedback] = useState(GEEN_FEEDBACK);
   const [voorbeelddata, setVoorbeelddata] = useState(true);
   const [melding, setMelding] = useState("Resultaten laden…");
 
   // Feedback van de laatste ronde ophalen bij de backend.
-  // Lukt dat niet (bijv. nog geen ronde gespeeld), dan blijven de voorbeeldgegevens staan.
+  // Lukt dat niet (bijv. nog geen ronde gespeeld), dan staat er dat de resultaten nog niet beschikbaar zijn.
   useEffect(() => {
     const controller = new AbortController();
 
