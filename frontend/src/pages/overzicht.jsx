@@ -69,7 +69,8 @@ const KPI_META = {
   marktaandeel: {
     label: "Marktaandeel", kleur: "#3f7fa6", icoon: "taart",
     formaat: (w) => `${getal.format(w)}%`,
-    balk: (w) => w,
+    // Marktaandeel start rond 2-4%, dus een volle balk is 10% (anders blijft hij bijna leeg)
+    balk: (w) => w * 10,
   },
   bezetteKamers: {
     label: "Bezette kamers", kleur: "#264f4b", icoon: "sleutel",
