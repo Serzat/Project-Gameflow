@@ -146,4 +146,28 @@ public class FeedbackTests {
         Assert.Contains(feedback.Beslissingen, b => b.Beslissing == "Financieel resultaat" && !b.Positief);
         Assert.Contains("Het resort maakt verlies.", feedback.WatKanBeter);
     }
+
+    [Fact]
+    public async Task TeamnaamEnPositieKloppenTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = MaakService(database);
+        int competitieId = await MaakCompetitieAsync(database);
+
+        database.TeamStanden.Add(new TeamStand {
+            CompetitieId = competitieId, ResortType = "beach", RondeNummer = 1,
+            Bezettingsgraad = 50, Gasttevredenheid = 50, Duurzaamheidsscore = 30, Rondescore = 40
+        });
+        await database.SaveChangesAsync();
+
+        //Act
+        var feedback = await context.GetFeedbackAsync("beach", CancellationToken.None);
+
+        //Assert: één team in de competitie, dus positie 1 van 1
+        Assert.NotNull(feedback);
+        Assert.Equal("Beach Resort", feedback.TeamNaam);
+        Assert.Equal(1, feedback.Positie);
+        Assert.Equal(1, feedback.AantalTeams);
+        Assert.Equal(40m, feedback.PuntenDezeRonde);
+    }
 }
