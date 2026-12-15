@@ -1,0 +1,187 @@
+using Gameflow.Api.Accounts;
+using Gameflow.Api.Data;
+using Gameflow.Api.Dtos;
+using Gameflow.Api.Models;
+using Gameflow.Api.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace GameflowTests;
+
+// Stap 2 van de teamrollen: opslaan per onderdeel, met rolcontrole en status.
+// De controle van de hele rij (actieve ronde, budget) zit in SimulatieService en wordt
+// hier vervangen door "altijd goed", zodat we alleen de rollen en statussen testen.
+public class TeamBeslissingenTests
+{
+    private const int Competitie = 1;
+    private const int Ronde = 2;
+
+    private static readonly Func<Beslissingen, Task<string?>> AltijdGoed = _ => Task.FromResult<string?>(null);
+
+    private static GameflowDb MaakDb()
+    {
+        var options = new DbContextOptionsBuilder<GameflowDb>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        var db = new GameflowDb(options);
+
+        // De stand na ronde 1: hier komen de standaardkeuzes vandaan
+        db.TeamStanden.Add(new TeamStand
+        {
+            CompetitieId = Competitie, ResortType = "beach", RondeNummer = 1,
+            Kamerprijs = 45, AantalMedewerkers = 2
+        });
+        db.SaveChanges();
+        return db;
+    }
+
+    // Zet spelers met een rol in team beach
+    private static void Spelers(GameflowDb db, params string[] rollen)
+    {
+        foreach (var rol in rollen)
+        {
+            db.Users.Add(new User { UserName = $"{rol}@test.nl", DisplayName = rol, Team = "beach", TeamRol = rol });
+        }
+        db.SaveChanges();
+    }
+
+    private static FinanceInputDto FinanceKeuze(decimal prijs = 50) => new()
+    {
+        Kamerprijs = prijs, Korting = 10, TypeInvestering = "Bar",
+        DuurzaamheidMaatregel = "Isolatie", OnderhoudsNiveau = "Normaal"
+    };
+
+    private static PeopleInputDto PeopleKeuze(int medewerkers = 4) => new()
+    {
+        AantalMedewerkers = medewerkers, PersoneelTraining = "Basis", MarketingBudget = 300,
+        MarketingFocus = "Ouderen", MarketingKanaal = "Instagram", DoelGroep = "Geen"
+    };
+
+    [Fact]
+    public async Task FinanceSlaatOp_AlleenFinanceVeldenEnStatusConcept()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+
+        var resultaat = await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(), AltijdGoed);
+
+        Assert.Equal(OnderdeelUitkomst.Gelukt, resultaat.Uitkomst);
+        var rij = Assert.Single(db.beslissingen);
+        Assert.Equal(50m, rij.Kamerprijs);
+        Assert.Equal("Bar", rij.TypeInvestering);
+        Assert.Equal(OnderdeelStatus.Concept, rij.FinanceStatus);
+        // People heeft nog niets gedaan: zijn velden zijn de standaardkeuzes (uit de vorige stand)
+        Assert.Equal(2, rij.AantalMedewerkers);
+        Assert.Equal(0m, rij.MarketingBudget);
+        Assert.Equal(OnderdeelStatus.Concept, rij.PeopleStatus);
+    }
+
+    [Fact]
+    public async Task FinanceMagHetAantalMedewerkersNietWijzigen()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+
+        var resultaat = await service.SlaPeopleOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, PeopleKeuze(6), AltijdGoed);
+
+        Assert.Equal(OnderdeelUitkomst.Verboden, resultaat.Uitkomst);
+        Assert.Empty(db.beslissingen);
+    }
+
+    [Fact]
+    public async Task PeopleOverschrijftDePrijsVanFinanceNiet()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+
+        await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(55), AltijdGoed);
+        await service.SlaPeopleOpAsync(Competitie, "beach", Ronde, TeamRollen.People, PeopleKeuze(4), AltijdGoed);
+
+        // Nog steeds één rij, met de keuzes van allebei
+        var rij = Assert.Single(db.beslissingen);
+        Assert.Equal(55m, rij.Kamerprijs);
+        Assert.Equal(4, rij.AantalMedewerkers);
+        Assert.Equal("Instagram", rij.MarketingKanaal);
+        Assert.Null(rij.DoelGroep); // "Geen" wordt leeg opgeslagen
+    }
+
+    [Fact]
+    public async Task NaIndienenKanFinanceNietMeerOpslaan()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+        await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(50), AltijdGoed);
+
+        var indienen = await service.IndienenAsync(Competitie, "beach", Ronde, TeamRollen.Finance, TeamBeslissingenService.Finance);
+        var opnieuw = await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(55), AltijdGoed);
+
+        Assert.Equal(OnderdeelUitkomst.Gelukt, indienen.Uitkomst);
+        Assert.Equal(OnderdeelUitkomst.AlIngediend, opnieuw.Uitkomst);
+        var rij = Assert.Single(db.beslissingen);
+        Assert.Equal(OnderdeelStatus.Ingediend, rij.FinanceStatus);
+        Assert.Equal(OnderdeelStatus.Concept, rij.PeopleStatus); // People is los daarvan
+        Assert.Equal(50m, rij.Kamerprijs);
+    }
+
+    [Fact]
+    public async Task IndienenZonderOpslaan_GeeftFout()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.Finance);
+        var service = new TeamBeslissingenService(db);
+
+        var resultaat = await service.IndienenAsync(Competitie, "beach", Ronde, TeamRollen.Finance, TeamBeslissingenService.Finance);
+
+        Assert.Equal(OnderdeelUitkomst.NogNietOpgeslagen, resultaat.Uitkomst);
+    }
+
+    [Fact]
+    public async Task ManagerNeemtPeopleOverAlsNiemandDieRolHeeft()
+    {
+        // Team met alleen een manager en Finance: People ontbreekt
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance);
+        var service = new TeamBeslissingenService(db);
+
+        var people = await service.SlaPeopleOpAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, PeopleKeuze(3), AltijdGoed);
+        var finance = await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, FinanceKeuze(), AltijdGoed);
+
+        Assert.Equal(OnderdeelUitkomst.Gelukt, people.Uitkomst);
+        Assert.Equal(OnderdeelUitkomst.Verboden, finance.Uitkomst); // Finance is er wel
+    }
+
+    [Fact]
+    public async Task OngeldigeKeuze_WordtNietOpgeslagen()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.Finance);
+        var service = new TeamBeslissingenService(db);
+
+        var resultaat = await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(),
+            _ => Task.FromResult<string?>("Onvoldoende budget voor deze keuzes."));
+
+        Assert.Equal(OnderdeelUitkomst.Ongeldig, resultaat.Uitkomst);
+        Assert.Empty(db.beslissingen);
+    }
+
+    [Fact]
+    public async Task GetVoorTeam_ToontStatusEnWatJeMagBewerken()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance);
+        var service = new TeamBeslissingenService(db);
+        await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(), AltijdGoed);
+        await service.IndienenAsync(Competitie, "beach", Ronde, TeamRollen.Finance, TeamBeslissingenService.Finance);
+
+        var manager = await service.GetVoorTeamAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager);
+
+        Assert.Equal(OnderdeelStatus.Ingediend, manager.FinanceStatus);
+        Assert.Equal(OnderdeelStatus.Concept, manager.PeopleStatus);
+        Assert.Equal([TeamRollen.People], manager.MagBewerken); // People ontbreekt, dus de manager mag dat
+        Assert.Equal(2, manager.Teamleden.Count);
+        Assert.Equal(50m, manager.Beslissing!.Kamerprijs);
+    }
+}

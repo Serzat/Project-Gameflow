@@ -27,4 +27,10 @@ public class Beslissingen {
     public string? MarketingKanaal { get; set; }
     public string? PersoneelTraining { get; set; }
     public int? Korting { get; set; }
+
+    // Status per onderdeel (zie OnderdeelStatus). Elke rol werkt alleen zijn eigen onderdeel bij.
+    // Finance: kamerprijs, korting, investering, duurzaamheid, onderhoud.
+    // People: medewerkers, training, marketingbudget, focus, kanaal, doelgroep.
+    public string FinanceStatus { get; set; } = OnderdeelStatus.Concept;
+    public string PeopleStatus { get; set; } = OnderdeelStatus.Concept;
 }
