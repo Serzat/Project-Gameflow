@@ -121,4 +121,29 @@ public class FeedbackTests {
         Assert.Contains("De bezettingsgraad is nog laag.", feedback.WatKanBeter);
         Assert.Contains("Investeer in marketing om meer gasten aan te trekken.", feedback.Advies);
     }
+
+    [Fact]
+    public async Task ZonderKeuzesWordenStandaardkeuzesGetoondTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = MaakService(database);
+        int competitieId = await MaakCompetitieAsync(database);
+
+        // Het team heeft in ronde 1 geen beslissingen ingediend
+        database.TeamStanden.Add(new TeamStand {
+            CompetitieId = competitieId, ResortType = "beach", RondeNummer = 1,
+            Bezettingsgraad = 40, Gasttevredenheid = 50, Duurzaamheidsscore = 30,
+            Omzet = 1000, Kosten = 1200, Winst = -200
+        });
+        await database.SaveChangesAsync();
+
+        //Act
+        var feedback = await context.GetFeedbackAsync("beach", CancellationToken.None);
+
+        //Assert
+        Assert.NotNull(feedback);
+        Assert.Contains(feedback.Beslissingen, b => b.Beslissing == "Geen keuzes ingediend" && !b.Positief);
+        Assert.Contains(feedback.Beslissingen, b => b.Beslissing == "Financieel resultaat" && !b.Positief);
+        Assert.Contains("Het resort maakt verlies.", feedback.WatKanBeter);
+    }
 }
