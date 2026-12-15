@@ -111,4 +111,42 @@ public class OverzichtTests {
         Assert.Equal(60, bezetting.Waarde);
         Assert.Equal(40, bezetting.Vorige);
     }
+
+    [Fact]
+    public async Task TweedeRondeWordtVergelekenMetEersteRondeTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = MaakService(database);
+        var competitieId = await MaakCompetitieAsync(database);
+        database.Rondes.Add(new Ronde { Nummer = 2, CompetitieId = competitieId, GestartOpUtc = DateTime.UtcNow });
+        await VoegStandToeAsync(database, competitieId, 1, 60);
+        await VoegStandToeAsync(database, competitieId, 2, 70);
+
+        //Act
+        var overzicht = await context.GetOverzichtAsync("beach", "Speler", CancellationToken.None);
+
+        //Assert
+        var bezetting = overzicht!.Kpis.First(k => k.Key == "bezettingsgraad");
+        Assert.Equal(2, overzicht.Ronde.Huidig);
+        Assert.Equal(70, bezetting.Waarde);
+        Assert.Equal(60, bezetting.Vorige);
+    }
+
+    [Fact]
+    public async Task GeenCijfersUitEenLatereRondeTest() {
+        //Arrange: ronde 2 is nog niet gestart, maar er staat al wel een stand
+        var database = TestDbContext();
+        var context = MaakService(database);
+        var competitieId = await MaakCompetitieAsync(database);
+        await VoegStandToeAsync(database, competitieId, 1, 60);
+        await VoegStandToeAsync(database, competitieId, 2, 70);
+
+        //Act
+        var overzicht = await context.GetOverzichtAsync("beach", "Speler", CancellationToken.None);
+
+        //Assert: het overzicht blijft op ronde 1
+        var bezetting = overzicht!.Kpis.First(k => k.Key == "bezettingsgraad");
+        Assert.Equal(1, overzicht.Ronde.Huidig);
+        Assert.Equal(60, bezetting.Waarde);
+    }
 }
