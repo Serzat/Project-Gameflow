@@ -96,4 +96,7 @@ app.MapAccounts();
 // Controllers voor het Resort Manager-spel
 app.MapControllers();
 
+// Health check: laat zien of de API online draait
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+
 app.Run();
