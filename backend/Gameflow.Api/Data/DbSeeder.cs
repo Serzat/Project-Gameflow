@@ -16,15 +16,17 @@ public static class DbSeeder
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         var db = scope.ServiceProvider.GetRequiredService<GameflowDb>();
         var env = scope.ServiceProvider.GetRequiredService<IWebHostEnvironment>();
+        var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
-        await SeedRollenAsync(userManager, roleManager);
+        await SeedRollenAsync(userManager, roleManager, config, env);
         await SeedStartprofielenAsync(db);
         await SeedEventsAsync(db, env);
         await SeedDoelenAsync(db, env);
     }
 
     // ===== Rollen en het spelbegeleider-account =====
-    private static async Task SeedRollenAsync(UserManager<User> userManager, RoleManager<IdentityRole> roleManager)
+    private static async Task SeedRollenAsync(UserManager<User> userManager, RoleManager<IdentityRole> roleManager,
+        IConfiguration config, IWebHostEnvironment env)
     {
         foreach (var role in Roles.All)
         {
@@ -48,7 +50,16 @@ public static class DbSeeder
                 CreatedAt = DateTime.UtcNow
             };
 
-            await userManager.CreateAsync(begeleider, "Begeleider123!");
+            // Het wachtwoord komt uit de instellingen (online: omgevingsvariabele Seed__BegeleiderWachtwoord).
+            // Alleen lokaal in Development is er een standaardwachtwoord; online staat er dus geen bekend wachtwoord in de code.
+            var wachtwoord = config["Seed:BegeleiderWachtwoord"]
+                ?? (env.IsDevelopment() ? "Begeleider123!" : null);
+            if (wachtwoord is null)
+            {
+                return;
+            }
+
+            await userManager.CreateAsync(begeleider, wachtwoord);
         }
 
         if (!await userManager.IsInRoleAsync(begeleider, Roles.Spelbegeleider))
