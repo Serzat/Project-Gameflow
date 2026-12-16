@@ -10,9 +10,8 @@ const TEAM_MENU = [
   { label: "Overzicht", href: "/overzicht", icoon: "overzicht" },
   { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
-  { label: "Host", href: "/host", icoon: "host" },
   { label: "Feedback", href: "/feedback", icoon: "feedback" },
-  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },  
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
 // VASTE GEGEVENS VOOR DE WEERGAVE
@@ -70,7 +69,8 @@ const KPI_META = {
   marktaandeel: {
     label: "Marktaandeel", kleur: "#3f7fa6", icoon: "taart",
     formaat: (w) => `${getal.format(w)}%`,
-    balk: (w) => w,
+    // Marktaandeel start rond 2-4%, dus een volle balk is 10% (anders blijft hij bijna leeg)
+    balk: (w) => w * 10,
   },
   bezetteKamers: {
     label: "Bezette kamers", kleur: "#264f4b", icoon: "sleutel",
@@ -370,7 +370,7 @@ function Overzicht() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [spelstatus?.competitieId, spelstatus?.rondeNummer, spelstatus?.status]);
 
   // Tijdens het laden of bij een fout: alleen een melding tonen
   if (status !== "klaar") {

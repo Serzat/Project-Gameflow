@@ -9,8 +9,8 @@ import ExtraBeslissingen from "./pages/extra_beslissingen";
 import Feedback from "./pages/feedback";
 import Ranglijst from "./pages/ranglijst";
 import Startscherm from "./pages/startscherm";
-import WoordspelPagina from "./pages/woordspel";
 import Host from "./pages/host";
+import Woordspel from "./pages/woordspel"
 import BeslissingenOverzicht from "./pages/beslissingen_overzicht";
 
 // React Router kiest het component bij de URL (les 9)
@@ -29,8 +29,7 @@ export default function App() {
       <Route path="/extra-beslissingen" element={<ExtraBeslissingen />} />
       <Route path="/feedback" element={<Feedback />} />
       <Route path="/ranglijst" element={<Ranglijst />} />
-        <Route path="/woordspel" element={<WoordspelPagina />} />
-
+        <Route path="/woordspel" element={<Woordspel />} />
       {/* Onbekende URL: terug naar de loginpagina */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

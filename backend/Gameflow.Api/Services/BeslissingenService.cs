@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Gameflow.Api.Data;
 using Gameflow.Api.Models;
 using Gameflow.Api.Dtos;
@@ -13,25 +13,28 @@ public class BeslissingenService {
     }
 
     // De competitie waar het team nu in speelt (0 als er nog geen competitie is)
-    public int HuidigeCompetitieId(string resortType) {
-        return Spelronde.VindCompetitieVoorTeam(resortType)?.Id ?? 0;
+    public async Task<int> HuidigeCompetitieIdAsync(string resortType) {
+        var competitie = await Spelronde.VindCompetitieVoorTeamAsync(_context, resortType);
+        return competitie?.Id ?? 0;
     }
 
     // De competitie die de begeleider standaard ziet: de nieuwste (0 als er geen is)
-    public int NieuwsteCompetitieId() {
-        return SpelGegevens.Competities.OrderByDescending(c => c.Id).FirstOrDefault()?.Id ?? 0;
+    public async Task<int> NieuwsteCompetitieIdAsync() {
+        var competitie = await Spelronde.NieuwsteCompetitieAsync(_context);
+        return competitie?.Id ?? 0;
     }
 
     // De huidige ronde van een team. Zelfde regel als op het overzicht:
     // eerst de competitie, anders de laatste TeamStand, anders ronde 1.
     public async Task<int> HuidigeRondeAsync(string resortType) {
-        var ronde = Spelronde.HuidigeRondeVoorTeam(resortType);
+        var ronde = await Spelronde.HuidigeRondeVoorTeamAsync(_context, resortType);
         if (ronde.HasValue) {
             return ronde.Value;
         }
 
+        // Geen competitie: alleen de standen zonder competitie (CompetitieId 0) tellen mee
         var laatsteStand = await _context.TeamStanden
-            .Where(t => t.ResortType == resortType)
+            .Where(t => t.CompetitieId == 0 && t.ResortType == resortType)
             .OrderByDescending(t => t.RondeNummer)
             .FirstOrDefaultAsync();
 
@@ -49,7 +52,16 @@ public class BeslissingenService {
             beslissingen = new Beslissingen() {
                 CompetitieId = competitieId,
                 ResortType = resortType,
-                RondeNummer = ronde
+                RondeNummer = ronde,
+                Kamerprijs = dto.Kamerprijs,
+                MarketingBudget = dto.MarketingBudget,
+                MarketingFocus = dto.MarketingFocus,
+                AantalMedewerkers = dto.AantalMedewerkers,
+                TypeInvestering = dto.TypeInvestering,
+                InvesteringKosten = dto.InvesteringKosten,
+                DuurzaamheidMaatregel = dto.DuurzaamheidMaatregel,
+                DuurzaamheidKosten = dto.DuurzaamheidKosten,
+                OnderhoudsNiveau = dto.OnderhoudsNiveau
             };
 
             _context.beslissingen.Add(beslissingen);
@@ -75,9 +87,13 @@ public class BeslissingenService {
             .Where(b => b.CompetitieId == competitieId && b.RondeNummer == ronde)
             .ToListAsync();
 
-        var competitieNaam = SpelGegevens.Competities.FirstOrDefault(c => c.Id == competitieId)?.Naam;
+        var competitieNaam = await _context.Competities
+            .Where(c => c.Id == competitieId)
+            .Select(c => c.Naam)
+            .FirstOrDefaultAsync();
 
-        var teams = Spelopties.ResortTypes
+        var types = await _context.Teams.Where(t => t.CompetitieId == competitieId).Select(t => t.ResortType).ToArrayAsync();
+        var teams = (types.Length == 0 ? Spelopties.ResortTypes : types)
             .Select(type => {
                 var b = rijen.FirstOrDefault(r => r.ResortType == type);
 
@@ -89,7 +105,8 @@ public class BeslissingenService {
                     b.Kamerprijs, b.MarketingBudget, b.MarketingFocus, b.AantalMedewerkers,
                     b.TypeInvestering, b.InvesteringKosten, b.DuurzaamheidMaatregel,
                     b.DuurzaamheidKosten, b.OnderhoudsNiveau,
-                    b.DoelGroep, b.MarketingKanaal, b.PersoneelTraining, b.Korting));
+                    b.DoelGroep, b.MarketingKanaal, b.PersoneelTraining, b.Korting,
+                    b.BudgetVerdeling, b.Energiecontract, b.Gastenprogramma));
             })
             .ToList();
 

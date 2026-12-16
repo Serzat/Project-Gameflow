@@ -3,6 +3,7 @@ import { useLocation, useNavigate, Link } from "react-router";
 import { getSpelstatus } from "../api/spelstatus";
 import { getMe } from "../api/auth";
 import "./spelstatus.css";
+import StrandSprint from "./strandsprint";
 
 const SpelstatusContext = createContext(null);
 export const useSpelstatusContext = () => useContext(SpelstatusContext);
@@ -52,7 +53,8 @@ export function useSpelstatus(competitieId = null, ingeschakeld = true) {
     ? Math.max(0, Math.ceil((Date.parse(data.eindtijdUtc) - nu) / 1000)) : 0;
   let status = data.status;
   if (status === "Actief" && seconden === 0) {
-    status = data.rondeNummer === data.totaalRondes ? "Voltooid" : "Afgelopen";
+    // NIEUW: wacht op de backend totdat alle KPI-resultaten zijn opgeslagen.
+    status = "Actief";
   }
   return { spelstatus: { ...data, status, seconden, nu }, fout: null };
 }
@@ -92,6 +94,7 @@ function SpelersScherm({ children, pad, search }) {
   // De ranglijst blijft op elk moment toegankelijk voor ingelogde gebruikers.
   if (spelstatus && !spelstatus.isSpelbegeleider && pad !== "/ranglijst") {
     if (spelstatus.status === "Actief" && !ACTIEVE_PAGINAS.includes(pad)) bestemming = "/overzicht";
+    // NIEUW: na verwerking automatisch naar de feedback van de juiste ronde.
     if (["Afgelopen", "Voltooid"].includes(spelstatus.status)) {
       if (pad !== "/feedback" || zoek.get("competitie") !== String(spelstatus.competitieId) ||
           zoek.get("team") !== String(spelstatus.teamId) || zoek.get("ronde") !== String(spelstatus.rondeNummer)) {
@@ -111,7 +114,7 @@ function SpelersScherm({ children, pad, search }) {
   }
   if (spelstatus.isSpelbegeleider) return children;
   if (spelstatus.status === "Geen competitie" || spelstatus.status === "Wachten") {
-    return <div className="spel-wacht"><h1>Wachten op de spelbegeleider</h1><p>{spelstatus.competitieNaam || "Er is nog geen competitie voor jouw team."}</p><p>{spelstatus.status === "Wachten" ? "De eerste ronde is nog niet gestart." : "Zodra jouw team kan deelnemen, wordt het spel beschikbaar."}</p><Link to="/ranglijst">Bekijk de ranglijst</Link><Link to="/">Naar inloggen</Link></div>;
+    return <div className="spel-wacht"><h1>Wachten op de spelbegeleider</h1><p>{spelstatus.competitieNaam || "Er is nog geen competitie voor jouw team."}</p><p>{spelstatus.status === "Wachten" ? "De eerste ronde is nog niet gestart." : "Zodra jouw team kan deelnemen, wordt het spel beschikbaar."}</p><StrandSprint /><Link to="/ranglijst">Bekijk de ranglijst</Link><Link to="/">Naar inloggen</Link></div>;
   }
   return <SpelstatusContext.Provider value={spelstatus}>{children}</SpelstatusContext.Provider>;
 }

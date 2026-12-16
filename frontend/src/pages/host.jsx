@@ -2,17 +2,18 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import Layout from "../components/layout";
 import Icoon from "../components/icoon";
+import { teamRolLabel } from "../components/teamrollen";
 import { getSpelers, verwijderUitTeam } from "../api/spelers";
 import "./host.css";
 
 // Menu van de spelbegeleider
 const BEGELEIDER_MENU = [
   { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
-  { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
+  { label: "Competitie", href: "/competitie", icoon: "host" },
+  { label: "Spelers", href: "/host", icoon: "host" },
+  { label: "Beslissingen", href: "/beslissingen-overzicht", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
-  { label: "Host", href: "/host", icoon: "host" },
-  { label: "Feedback", href: "/feedback", icoon: "feedback" },
-  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },  
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
 // De vier teams
@@ -89,7 +90,7 @@ export default function Host() {
     <Layout
       menuItems={BEGELEIDER_MENU}
       gebruiker={{ naam: "Spelbegeleider", rol: "Beheerder" }}
-      kruimel={["Spelopzet", "Host"]}
+      kruimel={["Spelopzet", "Spelers"]}
     >
       <section className="host-kop">
         <h1>Teams en spelers</h1>
@@ -138,7 +139,10 @@ export default function Host() {
                       {leden.map((speler) => (
                         <li key={speler.id} className="host-speler">
                           <div className="host-speler-tekst">
-                            <span className="host-speler-naam">{speler.username}</span>
+                            <span className="host-speler-naam">
+                              {speler.username}
+                              {speler.teamRol ? ` · ${teamRolLabel(speler.teamRol)}` : " · nog geen rol"}
+                            </span>
                             <span className="host-speler-email">{speler.email}</span>
                           </div>
                           <button

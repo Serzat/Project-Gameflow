@@ -20,6 +20,8 @@
 .cp-knop:hover:not(:disabled) { background: #36706a; }
 .cp-beheer { margin-top: 24px; }
 .cp-ronde { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+/* Afsluitknop rechts, met een lijn erboven zodat hij niet bij een ronde lijkt te horen */
+.cp-afsluiten { display: flex; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid #dccdae; }
 .cp-melding, .cp-fout { padding: 12px; border-radius: 8px; }
 .competitie-page .cp-melding { background: #e5eee3; color: #264f4b; }
 .competitie-page .cp-fout { background: #fbe4dd; color: #972e20; }

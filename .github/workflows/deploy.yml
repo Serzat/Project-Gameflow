@@ -1,0 +1,86 @@
+# Zet Gameflow online op Microsoft Azure bij elke push naar main.
+# Alleen geteste versies komen in main (ruleset + CI), dus alleen die gaan online.
+# Nodig in GitHub (Settings -> Secrets and variables -> Actions):
+#   variables: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
+#   secret:    DB_CONNECTION (connection string van de Azure SQL-database)
+name: Deploy naar Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Namen van de onderdelen in Azure. Gameflow draait naast het portfolio in dezelfde
+# resource group en gebruikt dezelfde registry, SQL-server en Container Apps-omgeving.
+env:
+  RESOURCE_GROUP: rg-portfolio
+  ACR_NAME: acrportfoliokacper
+  ACR_LOGIN_SERVER: acrportfoliokacper.azurecr.io
+  SQL_SERVER: sqlpkk-francecentral
+  API_APP: ca-gameflow-api
+  WEB_APP: ca-gameflow-web
+
+jobs:
+  publish:
+    name: Images bouwen en naar Azure sturen
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Inloggen bij de registry
+        run: az acr login -n "$ACR_NAME"
+      - name: API-image bouwen en pushen
+        run: |
+          docker build -t "$ACR_LOGIN_SERVER/gameflow-api:$GITHUB_SHA" backend
+          docker push "$ACR_LOGIN_SERVER/gameflow-api:$GITHUB_SHA"
+      - name: Frontend-image bouwen en pushen
+        run: |
+          docker build -t "$ACR_LOGIN_SERVER/gameflow-web:$GITHUB_SHA" frontend
+          docker push "$ACR_LOGIN_SERVER/gameflow-web:$GITHUB_SHA"
+
+  deploy:
+    name: Database bijwerken en nieuwe versie online zetten
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Migratiebundle maken
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.14
+          dotnet restore backend/Gameflow.Api/Gameflow.Api.csproj
+          dotnet ef migrations bundle --project backend/Gameflow.Api/Gameflow.Api.csproj --context GameflowDb \
+            --self-contained --target-runtime linux-x64 --output out/efbundle
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Runner tijdelijk toegang geven tot de database
+        run: |
+          IP=$(curl -s https://api.ipify.org)
+          az sql server firewall-rule create -g "$RESOURCE_GROUP" -s "$SQL_SERVER" -n github-runner \
+            --start-ip-address "$IP" --end-ip-address "$IP" -o none
+      - name: Migraties toepassen
+        env:
+          DB_CONNECTION: ${{ secrets.DB_CONNECTION }}
+        run: ./out/efbundle --connection "$DB_CONNECTION"
+      - name: Firewallregel weer verwijderen
+        if: always()
+        run: az sql server firewall-rule delete -g "$RESOURCE_GROUP" -s "$SQL_SERVER" -n github-runner || true
+      - name: Nieuwe API-versie
+        run: az containerapp update -g "$RESOURCE_GROUP" -n "$API_APP" --image "$ACR_LOGIN_SERVER/gameflow-api:$GITHUB_SHA" -o none
+      - name: Nieuwe frontend-versie
+        run: az containerapp update -g "$RESOURCE_GROUP" -n "$WEB_APP" --image "$ACR_LOGIN_SERVER/gameflow-web:$GITHUB_SHA" -o none

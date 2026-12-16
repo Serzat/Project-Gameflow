@@ -9,9 +9,9 @@ export async function login(email, password) {
     });
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
-      throw new Error("Email or password is incorrect.");
+      throw new Error("Je e-mailadres of wachtwoord klopt niet.", { cause: err });
     }
-    throw new Error("Something went wrong. Please try again.");
+    throw new Error("Er ging iets mis. Probeer het opnieuw.", { cause: err });
   }
 }
 
@@ -27,11 +27,11 @@ export async function signup(username, email, password) {
     if (err instanceof ApiError && err.status === 400) {
       const errors = err.details?.errors ?? {};
       if (errors.DuplicateUserName || errors.DuplicateEmail) {
-        throw new Error("An account with this email already exists.");
+        throw new Error("Er bestaat al een account met dit e-mailadres.", { cause: err });
       }
-      throw new Error("Please check your details and try again.");
+      throw new Error("Controleer je gegevens en probeer het opnieuw.", { cause: err });
     }
-    throw new Error("Something went wrong. Please try again.");
+    throw new Error("Er ging iets mis. Probeer het opnieuw.", { cause: err });
   }
 }
 

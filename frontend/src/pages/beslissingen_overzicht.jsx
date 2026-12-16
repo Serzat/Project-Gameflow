@@ -12,6 +12,7 @@ const BEGELEIDER_MENU = [
   { label: "Spelers", href: "/host", icoon: "host" },
   { label: "Beslissingen", href: "/beslissingen-overzicht", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
 const RESORT_ICONEN = { beach: "zon", winter: "sneeuw", cruise: "anker", city: "stad" };

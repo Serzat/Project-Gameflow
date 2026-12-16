@@ -31,12 +31,26 @@ const ICONEN = {
       <path d="M21 12H9" />
     </>
   ),
+  // Woordspel: twee lettertegels
+  woordspel: (
+    <>
+      <rect x="2" y="6" width="9" height="12" rx="2" />
+      <rect x="13" y="6" width="9" height="12" rx="2" />
+      <path d="M4.5 15l2-6 2 6M5.2 13h2.6M15.5 9h2.5a1.5 1.5 0 0 1 0 3h-2.5zm0 3h3a1.5 1.5 0 0 1 0 3h-3z" />
+    </>
+  ),
 
   // Algemeen
   pin: (
     <>
       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
       <circle cx="12" cy="10" r="3" />
+    </>
+  ),
+  slot: (
+    <>
+      <rect x="3" y="11" width="18" height="11" rx="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
     </>
   ),
   klok: (

@@ -1,0 +1,49 @@
+/* STRANDSPRINT (minigame op het wachtscherm) */
+
+.ss-sprint {
+  width: 100%;
+  max-width: 760px;
+  margin: 24px auto;
+  padding: 16px;
+  box-sizing: border-box;
+
+  background: #fbf6ec;
+  border: 1px solid #dccdae;
+  border-radius: 14px;
+  box-shadow: 0 10px 24px -16px rgba(38, 79, 75, 0.3);
+}
+
+.ss-sprint-kop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+  color: #264f4b;
+}
+
+.ss-sprint-kop strong {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 18px;
+  letter-spacing: 0.5px;
+}
+
+.ss-sprint-kop span {
+  font-size: 13px;
+  color: #7a7762;
+}
+
+/* Het canvas schaalt mee met de breedte van de kaart */
+.ss-sprint-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ss-sprint-uitleg {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #7a7762;
+}

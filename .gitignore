@@ -9,3 +9,9 @@
 # Tijdelijke gebruikersbestanden
 *.user
 *.suo
+
+# IDE-instellingen (persoonlijk per ontwikkelaar)
+.idea/
+
+# Lokale wachtwoorden voor Docker (nooit committen)
+.env

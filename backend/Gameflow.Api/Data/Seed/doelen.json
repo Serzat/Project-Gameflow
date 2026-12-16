@@ -6,9 +6,9 @@
       "level": 1,
       "doelen": [
         {
-          "titel": "€1.000 winst behalen",
+          "titel": "€750 winst behalen",
           "kpi": "winst",
-          "doelwaarde": 1000
+          "doelwaarde": 750
         },
         {
           "titel": "Bezettingsgraad naar 60%",
@@ -38,19 +38,19 @@
       "level": 2,
       "doelen": [
         {
-          "titel": "€3.000 winst behalen",
+          "titel": "€1.500 winst behalen",
           "kpi": "winst",
-          "doelwaarde": 3000
+          "doelwaarde": 1500
         },
         {
-          "titel": "8 kamers",
-          "kpi": "aantalKamers",
-          "doelwaarde": 8
+          "titel": "Budget van €5.000",
+          "kpi": "budget",
+          "doelwaarde": 5000
         },
         {
-          "titel": "4 medewerkers",
-          "kpi": "aantalMedewerkers",
-          "doelwaarde": 4
+          "titel": "Personeelstevredenheid naar 75",
+          "kpi": "personeelstevredenheid",
+          "doelwaarde": 75
         },
         {
           "titel": "Gasttevredenheid naar 80",
@@ -58,9 +58,9 @@
           "doelwaarde": 80
         },
         {
-          "titel": "Marktaandeel van 5%",
+          "titel": "Marktaandeel van 4%",
           "kpi": "marktaandeel",
-          "doelwaarde": 5
+          "doelwaarde": 4
         }
       ]
     },
@@ -70,9 +70,9 @@
       "level": 1,
       "doelen": [
         {
-          "titel": "€1.200 winst behalen",
+          "titel": "€1.000 winst behalen",
           "kpi": "winst",
-          "doelwaarde": 1200
+          "doelwaarde": 1000
         },
         {
           "titel": "Bezettingsgraad naar 65%",
@@ -85,9 +85,9 @@
           "doelwaarde": 70
         },
         {
-          "titel": "Kamerprijs van €65",
+          "titel": "Kamerprijs van €60",
           "kpi": "kamerprijs",
-          "doelwaarde": 65
+          "doelwaarde": 60
         },
         {
           "titel": "Duurzaamheidsscore van 40",
@@ -102,14 +102,14 @@
       "level": 2,
       "doelen": [
         {
-          "titel": "€3.500 winst behalen",
+          "titel": "€2.000 winst behalen",
           "kpi": "winst",
-          "doelwaarde": 3500
+          "doelwaarde": 2000
         },
         {
-          "titel": "9 kamers",
-          "kpi": "aantalKamers",
-          "doelwaarde": 9
+          "titel": "Budget van €6.000",
+          "kpi": "budget",
+          "doelwaarde": 6000
         },
         {
           "titel": "Gasttevredenheid naar 85",
@@ -122,9 +122,9 @@
           "doelwaarde": 75
         },
         {
-          "titel": "Marktaandeel van 6%",
+          "titel": "Marktaandeel van 5%",
           "kpi": "marktaandeel",
-          "doelwaarde": 6
+          "doelwaarde": 5
         }
       ]
     },
@@ -134,9 +134,9 @@
       "level": 1,
       "doelen": [
         {
-          "titel": "€1.500 winst behalen",
+          "titel": "€1.000 winst behalen",
           "kpi": "winst",
-          "doelwaarde": 1500
+          "doelwaarde": 1000
         },
         {
           "titel": "Bezettingsgraad naar 60%",
@@ -144,9 +144,9 @@
           "doelwaarde": 60
         },
         {
-          "titel": "Kamerprijs van €85",
+          "titel": "Kamerprijs van €75",
           "kpi": "kamerprijs",
-          "doelwaarde": 85
+          "doelwaarde": 75
         },
         {
           "titel": "Personeelstevredenheid naar 65",
@@ -166,19 +166,19 @@
       "level": 2,
       "doelen": [
         {
-          "titel": "€4.000 winst behalen",
+          "titel": "€2.000 winst behalen",
           "kpi": "winst",
-          "doelwaarde": 4000
+          "doelwaarde": 2000
         },
         {
-          "titel": "7 kamers",
-          "kpi": "aantalKamers",
-          "doelwaarde": 7
+          "titel": "Budget van €8.000",
+          "kpi": "budget",
+          "doelwaarde": 8000
         },
         {
-          "titel": "4 medewerkers",
-          "kpi": "aantalMedewerkers",
-          "doelwaarde": 4
+          "titel": "Personeelstevredenheid naar 75",
+          "kpi": "personeelstevredenheid",
+          "doelwaarde": 75
         },
         {
           "titel": "Gasttevredenheid naar 75",
@@ -186,9 +186,9 @@
           "doelwaarde": 75
         },
         {
-          "titel": "Marktaandeel van 5%",
+          "titel": "Marktaandeel van 4%",
           "kpi": "marktaandeel",
-          "doelwaarde": 5
+          "doelwaarde": 4
         }
       ]
     },
@@ -198,9 +198,9 @@
       "level": 1,
       "doelen": [
         {
-          "titel": "€2.000 winst behalen",
+          "titel": "€1.200 winst behalen",
           "kpi": "winst",
-          "doelwaarde": 2000
+          "doelwaarde": 1200
         },
         {
           "titel": "Bezettingsgraad naar 75%",
@@ -208,9 +208,9 @@
           "doelwaarde": 75
         },
         {
-          "titel": "Kamerprijs van €110",
+          "titel": "Kamerprijs van €95",
           "kpi": "kamerprijs",
-          "doelwaarde": 110
+          "doelwaarde": 95
         },
         {
           "titel": "Gasttevredenheid naar 70",
@@ -230,19 +230,19 @@
       "level": 2,
       "doelen": [
         {
-          "titel": "€5.000 winst behalen",
+          "titel": "€2.200 winst behalen",
           "kpi": "winst",
-          "doelwaarde": 5000
+          "doelwaarde": 2200
         },
         {
-          "titel": "5 kamers",
-          "kpi": "aantalKamers",
-          "doelwaarde": 5
+          "titel": "Budget van €10.000",
+          "kpi": "budget",
+          "doelwaarde": 10000
         },
         {
-          "titel": "6 medewerkers",
-          "kpi": "aantalMedewerkers",
-          "doelwaarde": 6
+          "titel": "Personeelstevredenheid naar 70",
+          "kpi": "personeelstevredenheid",
+          "doelwaarde": 70
         },
         {
           "titel": "Duurzaamheidsscore van 55",
@@ -250,9 +250,9 @@
           "doelwaarde": 55
         },
         {
-          "titel": "Marktaandeel van 5%",
+          "titel": "Marktaandeel van 4%",
           "kpi": "marktaandeel",
-          "doelwaarde": 5
+          "doelwaarde": 4
         }
       ]
     },
@@ -262,9 +262,9 @@
       "level": 1,
       "doelen": [
         {
-          "titel": "€800 winst behalen",
+          "titel": "€500 winst behalen",
           "kpi": "winst",
-          "doelwaarde": 800
+          "doelwaarde": 500
         },
         {
           "titel": "Bezettingsgraad naar 55%",
@@ -282,9 +282,9 @@
           "doelwaarde": 55
         },
         {
-          "titel": "Marktaandeel van 6%",
+          "titel": "Marktaandeel van 5%",
           "kpi": "marktaandeel",
-          "doelwaarde": 6
+          "doelwaarde": 5
         }
       ]
     },
@@ -294,24 +294,24 @@
       "level": 2,
       "doelen": [
         {
-          "titel": "€2.500 winst behalen",
+          "titel": "€1.200 winst behalen",
           "kpi": "winst",
-          "doelwaarde": 2500
+          "doelwaarde": 1200
         },
         {
-          "titel": "12 kamers",
-          "kpi": "aantalKamers",
-          "doelwaarde": 12
+          "titel": "Budget van €3.000",
+          "kpi": "budget",
+          "doelwaarde": 3000
         },
         {
-          "titel": "5 medewerkers",
-          "kpi": "aantalMedewerkers",
-          "doelwaarde": 5
+          "titel": "Duurzaamheidsscore van 65",
+          "kpi": "duurzaamheidsscore",
+          "doelwaarde": 65
         },
         {
-          "titel": "Kamerprijs van €60",
+          "titel": "Kamerprijs van €45",
           "kpi": "kamerprijs",
-          "doelwaarde": 60
+          "doelwaarde": 45
         },
         {
           "titel": "Personeelstevredenheid naar 70",

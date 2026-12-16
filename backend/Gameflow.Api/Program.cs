@@ -42,8 +42,9 @@ builder.Services.AddScoped<IWoordspelService, WoordspelService>();
 
 builder.Services.AddScoped<TeamStatsService>();
 builder.Services.AddScoped<BeslissingenService>();
+builder.Services.AddScoped<SimulatieService>();
 builder.Services.AddScoped<ExtrabeslissingenService>();
-
+builder.Services.AddScoped<TeamBeslissingenService>();
 
 // Identity met rollen
 builder.Services.AddAuthorization();
@@ -59,6 +60,14 @@ builder.Services.AddIdentityApiEndpoints<User>(options =>
 .AddEntityFrameworkStores<GameflowDb>();
 
 var app = builder.Build();
+
+// Lokaal (Development, ook in Docker Compose) de database meteen bijwerken naar de nieuwste migratie.
+// Online doet de deploy-workflow dit met een migratiebundle.
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<GameflowDb>().Database.MigrateAsync();
+}
 
 // Rollen en het spelbegeleider-account aanmaken
 await DbSeeder.SeedAsync(app.Services);
@@ -81,7 +90,13 @@ app.UseAuthorization();
 // Standaardroutes van Identity
 app.MapGroup("/api/auth").MapIdentityApi<User>();
 
+// Eigen routes voor accounts
+app.MapAccounts();
+
 // Controllers voor het Resort Manager-spel
 app.MapControllers();
+
+// Health check: laat zien of de API online draait
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 app.Run();

@@ -101,6 +101,28 @@
   opacity: 1;
 }
 
+/* ROL IN HET TEAM (onderin de zijbalk) */
+
+.layout-teamrol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px 10px;
+}
+
+.layout-teamrol-label {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #a9bdb0;
+}
+
+.layout-teamrol-naam {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f49a32;
+}
+
 /* HOOFDGEDEELTE */
 
 .layout-main {

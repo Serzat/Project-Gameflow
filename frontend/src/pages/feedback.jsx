@@ -9,48 +9,21 @@ const TEAM_MENU = [
   { label: "Overzicht", href: "/overzicht", icoon: "overzicht" },
   { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
   { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
-  { label: "Host", href: "/host", icoon: "host" },
   { label: "Feedback", href: "/feedback", icoon: "feedback" },
-  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },  
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
 ];
 
-// Alleen voor het testen van de frontend. Dit zijn geen echte spelresultaten.
-const VOORBEELD = {
-  teamNaam: "Team 1",
+// Lege beginwaarden totdat de backend de feedback van de ronde heeft gestuurd
+const GEEN_FEEDBACK = {
+  teamNaam: "",
   rondeNummer: 1,
-  aantalRondes: 8,
-  rondeAfgerond: true,
-  afgerondOp: "10-10-2026",
-  totaalScore: 78,
-  positie: 2,
-  aantalTeams: 4,
-  puntenDezeRonde: 4,
-  kpis: [
-    { naam: "Bezettingsgraad", waarde: "70%", verschil: "+5%", gestegen: true, balkProcent: 70 },
-    { naam: "Gasttevredenheid", waarde: "70 / 100", verschil: "+5", gestegen: true, balkProcent: 70 },
-    { naam: "Winst & Cashflow", waarde: "€ 120.000", verschil: "-€20k", gestegen: false, balkProcent: 55 },
-    { naam: "Duurzaamheid", waarde: "60 / 100", verschil: "+5", gestegen: true, balkProcent: 60 },
-  ],
-  watGingGoed: [
-    "De bezettingsgraad is gestegen.",
-    "De marketingkeuze heeft meer gasten aangetrokken.",
-    "De duurzaamheidsscore is verbeterd.",
-  ],
-  watKanBeter: [
-    "De cashflow is gedaald door hoge investeringskosten.",
-    "De personeelskosten zijn deze ronde gestegen.",
-    "De winst had hoger kunnen zijn.",
-  ],
-  advies: [
-    "Kies een goedkopere investering om je cashflow te beschermen.",
-    "Houd marketing op peil, maar let beter op het totale budget.",
-    "Zoek een betere balans tussen service, personeel en kosten.",
-  ],
-  beslissingen: [
-    { beslissing: "Marketing verhoogd", effect: "meer gasten", positief: true },
-    { beslissing: "Spa & Wellness", effect: "lagere cashflow", positief: false },
-    { beslissing: "Zonnepanelen", effect: "hogere duurzaamheid", positief: true },
-  ],
+  aantalRondes: 1,
+  rondeAfgerond: false,
+  kpis: [],
+  beslissingen: [],
+  watGingGoed: [],
+  watKanBeter: [],
+  advies: [],
 };
 
 const KPI_KLEUREN = {
@@ -76,12 +49,12 @@ function KpiIcoon({ naam }) {
 
 export default function Feedback() {
   const spelstatus = useSpelstatusContext();
-  const [feedback, setFeedback] = useState(VOORBEELD);
+  const [feedback, setFeedback] = useState(GEEN_FEEDBACK);
   const [voorbeelddata, setVoorbeelddata] = useState(true);
-  const [melding, setMelding] = useState("Voorbeeldgegevens — de Feedback API is nog niet gekoppeld.");
+  const [melding, setMelding] = useState("Resultaten laden…");
 
   // Feedback van de laatste ronde ophalen bij de backend.
-  // Lukt dat niet (bijv. nog geen ronde gespeeld), dan blijven de voorbeeldgegevens staan.
+  // Lukt dat niet (bijv. nog geen ronde gespeeld), dan staat er dat de resultaten nog niet beschikbaar zijn.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -94,11 +67,11 @@ export default function Feedback() {
       .catch((err) => {
         if (err.name === "AbortError") return;
         setVoorbeelddata(true);
-        setMelding(`Voorbeeldgegevens — ${err.message}`);
+        setMelding(err.message);
       });
 
     return () => controller.abort();
-  }, []);
+  }, [spelstatus?.competitieId, spelstatus?.rondeNummer, spelstatus?.status]);
 
   const ronde = spelstatus?.rondeNummer ?? feedback.rondeNummer;
   const totaalRondes = spelstatus?.totaalRondes ?? (feedback.aantalRondes || 1);
@@ -135,9 +108,9 @@ export default function Feedback() {
           </div>
 
           {melding && <div className="melding zichtbaar" role="status">{melding}</div>}
-          {voorbeelddata && <p className="feedback-test-label">Demo: de getoonde scores zijn niet echt opgeslagen.</p>}
+          
 
-          {verkeerdeRonde ? (
+          {(voorbeelddata || verkeerdeRonde) ? (
             <div className="melding zichtbaar" role="status">
               De resultaten van ronde {ronde} zijn nog niet beschikbaar.
             </div>
@@ -145,7 +118,7 @@ export default function Feedback() {
           <div className="score-kaarten animatie">
             <div className="score-kaart blauw">
               <div>
-                <p>Totaalscore</p>
+                <p>Totaalscore (doelen & KPI)</p>
                 <h2>{feedback.totaalScore} <small>punten</small></h2>
               </div>
               <div className="ring">
@@ -172,7 +145,7 @@ export default function Feedback() {
             <div className="score-kaart paars">
               <div>
                 <p>Resultaat deze ronde</p>
-                <h2>{feedback.puntenDezeRonde >= 0 ? "+" : "-"}{Math.abs(feedback.puntenDezeRonde)} <small>punten</small></h2>
+                <h2>{feedback.puntenDezeRonde} <small>punten</small></h2>
               </div>
               <div className="groot-icoon" aria-hidden="true">↗</div>
             </div>

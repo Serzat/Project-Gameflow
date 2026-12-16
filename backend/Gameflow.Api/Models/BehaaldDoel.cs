@@ -4,6 +4,9 @@ namespace Gameflow.Api.Models;
 public class BehaaldDoel
 {
     public int Id { get; set; }
+
+    // NIEUW: resultaten horen bij één competitie.
+    public int CompetitieId { get; set; }
     public string ResortType { get; set; } = "";
     public int DoelId { get; set; }
     public Doel Doel { get; set; } = null!;

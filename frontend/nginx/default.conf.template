@@ -1,0 +1,15 @@
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+
+    # Alles onder /api gaat naar de backend (zelfde adres, dus inlog-cookies werken)
+    location /api/ {
+        proxy_pass ${API_URL};
+        proxy_ssl_server_name on;
+    }
+
+    # Andere paden (bijv. /overzicht) regelt React zelf
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

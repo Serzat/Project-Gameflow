@@ -78,6 +78,10 @@ namespace Gameflow.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("TeamRol")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
 
@@ -106,6 +110,9 @@ namespace Gameflow.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CompetitieId")
+                        .HasColumnType("int");
+
                     b.Property<int>("DoelId")
                         .HasColumnType("int");
 
@@ -120,7 +127,7 @@ namespace Gameflow.Api.Migrations
 
                     b.HasIndex("DoelId");
 
-                    b.HasIndex("ResortType", "DoelId")
+                    b.HasIndex("CompetitieId", "ResortType", "DoelId")
                         .IsUnique();
 
                     b.ToTable("BehaaldeDoelen");
@@ -137,6 +144,11 @@ namespace Gameflow.Api.Migrations
                     b.Property<int>("AantalMedewerkers")
                         .HasColumnType("int");
 
+                    b.Property<string>("BudgetVerdeling")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<int>("CompetitieId")
                         .HasColumnType("int");
 
@@ -144,23 +156,47 @@ namespace Gameflow.Api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("DuurzaamheidKosten")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<string>("DuurzaamheidMaatregel")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Energiecontract")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("FinanceReden")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("FinanceStatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Gastenprogramma")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<decimal>("InvesteringKosten")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<decimal>("Kamerprijs")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<int?>("Korting")
                         .HasColumnType("int");
 
+                    b.Property<string>("ManagerNotitie")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<decimal>("MarketingBudget")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<string>("MarketingFocus")
                         .IsRequired()
@@ -170,6 +206,14 @@ namespace Gameflow.Api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("OnderhoudsNiveau")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PeopleReden")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("PeopleStatus")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -193,6 +237,36 @@ namespace Gameflow.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("beslissingen");
+                });
+
+            modelBuilder.Entity("Gameflow.Api.Models.Competitie", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AantalTeams")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsAfgesloten")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsGestart")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Modus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Naam")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Competities");
                 });
 
             modelBuilder.Entity("Gameflow.Api.Models.Doel", b =>
@@ -294,6 +368,34 @@ namespace Gameflow.Api.Migrations
                     b.ToTable("ResortStartprofielen");
                 });
 
+            modelBuilder.Entity("Gameflow.Api.Models.Ronde", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompetitieId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DuurMinuten")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("GestartOpUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Nummer")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompetitieId", "Nummer")
+                        .IsUnique();
+
+                    b.ToTable("Rondes");
+                });
+
             modelBuilder.Entity("Gameflow.Api.Models.RondeTrekking", b =>
                 {
                     b.Property<int>("Id")
@@ -301,6 +403,9 @@ namespace Gameflow.Api.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompetitieId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Doel")
                         .IsRequired()
@@ -316,7 +421,7 @@ namespace Gameflow.Api.Migrations
 
                     b.HasIndex("SpelEventId");
 
-                    b.HasIndex("RondeNummer", "Doel")
+                    b.HasIndex("CompetitieId", "RondeNummer", "Doel")
                         .IsUnique();
 
                     b.ToTable("RondeTrekkingen");
@@ -421,6 +526,38 @@ namespace Gameflow.Api.Migrations
                     b.ToTable("Spelinstellingen");
                 });
 
+            modelBuilder.Entity("Gameflow.Api.Models.Team", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompetitieId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Naam")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResortType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("StartprofielId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartprofielId");
+
+                    b.HasIndex("CompetitieId", "ResortType")
+                        .IsUnique();
+
+                    b.ToTable("Teams");
+                });
+
             modelBuilder.Entity("Gameflow.Api.Models.TeamStand", b =>
                 {
                     b.Property<int>("Id")
@@ -442,6 +579,9 @@ namespace Gameflow.Api.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<int>("CompetitieId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Duurzaamheidsscore")
                         .HasColumnType("int");
 
@@ -452,8 +592,17 @@ namespace Gameflow.Api.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
-                    b.Property<int>("Marktaandeel")
-                        .HasColumnType("int");
+                    b.Property<decimal>("Kosten")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("Marktaandeel")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("Omzet")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<int>("Personeelstevredenheid")
                         .HasColumnType("int");
@@ -465,13 +614,17 @@ namespace Gameflow.Api.Migrations
                     b.Property<int>("RondeNummer")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("Rondescore")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("decimal(5,1)");
+
                     b.Property<decimal>("Winst")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ResortType", "RondeNummer")
+                    b.HasIndex("CompetitieId", "ResortType", "RondeNummer")
                         .IsUnique();
 
                     b.ToTable("TeamStanden");
@@ -492,7 +645,8 @@ namespace Gameflow.Api.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("HuidigBudget")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<string>("Locatie")
                         .IsRequired()
@@ -661,6 +815,15 @@ namespace Gameflow.Api.Migrations
                     b.Navigation("Doel");
                 });
 
+            modelBuilder.Entity("Gameflow.Api.Models.Ronde", b =>
+                {
+                    b.HasOne("Gameflow.Api.Models.Competitie", null)
+                        .WithMany()
+                        .HasForeignKey("CompetitieId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Gameflow.Api.Models.RondeTrekking", b =>
                 {
                     b.HasOne("Gameflow.Api.Models.SpelEvent", "SpelEvent")
@@ -680,6 +843,23 @@ namespace Gameflow.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("SpelEvent");
+                });
+
+            modelBuilder.Entity("Gameflow.Api.Models.Team", b =>
+                {
+                    b.HasOne("Gameflow.Api.Models.Competitie", null)
+                        .WithMany()
+                        .HasForeignKey("CompetitieId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Gameflow.Api.Models.ResortStartprofiel", "Startprofiel")
+                        .WithMany()
+                        .HasForeignKey("StartprofielId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Startprofiel");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

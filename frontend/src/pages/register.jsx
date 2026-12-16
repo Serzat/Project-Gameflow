@@ -17,12 +17,13 @@ function Register() {
     setError("");
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError("De wachtwoorden zijn niet hetzelfde.");
       return;
     }
 
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    // Zelfde regels als de backend: minstens 8 tekens, een kleine letter en een cijfer
+    if (password.length < 8 || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+      setError("Je wachtwoord moet minstens 8 tekens hebben, met een kleine letter en een cijfer.");
       return;
     }
 
@@ -31,7 +32,7 @@ function Register() {
     try {
       const user = await signup(username, email, password);
 
-      alert(`Account created! Welcome, ${user.username}. You can now log in.`);
+      alert(`Je account is aangemaakt! Welkom, ${user.username}. Je kunt nu inloggen.`);
 
       // Na registreren naar de loginpagina
       navigate("/");
@@ -54,25 +55,25 @@ function Register() {
             </h1>
 
             <span className="register-subtitle">
-              YOUR PARADISE AWAITS
+              DE MANAGEMENTSIMULATIE
             </span>
           </div>
 
           <div className="register-welcome">
             <div className="register-sun">☀</div>
-            <h2>Join Paradise!</h2>
-            <p>Start your resort adventure today.</p>
+            <h2>Word resortmanager!</h2>
+            <p>Maak een account, kies je team en neem samen de beslissingen.</p>
           </div>
 
           <form
             className="register-form"
             onSubmit={handleRegister}
           >
-            <label htmlFor="username">USERNAME</label>
+            <label htmlFor="username">GEBRUIKERSNAAM</label>
             <input
               id="username"
               type="text"
-              placeholder="Choose a username"
+              placeholder="Kies een gebruikersnaam"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
@@ -82,12 +83,12 @@ function Register() {
             />
 
             <label htmlFor="register-email">
-              EMAIL ADDRESS
+              E-MAILADRES
             </label>
             <input
               id="register-email"
               type="email"
-              placeholder="you@example.com"
+              placeholder="jij@voorbeeld.nl"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
@@ -95,12 +96,12 @@ function Register() {
             />
 
             <label htmlFor="register-password">
-              PASSWORD
+              WACHTWOORD
             </label>
             <input
               id="register-password"
               type="password"
-              placeholder="Create a password"
+              placeholder="Min. 8 tekens, met een kleine letter en een cijfer"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
@@ -109,12 +110,12 @@ function Register() {
             />
 
             <label htmlFor="confirm-password">
-              CONFIRM PASSWORD
+              HERHAAL WACHTWOORD
             </label>
             <input
               id="confirm-password"
               type="password"
-              placeholder="Repeat your password"
+              placeholder="Typ je wachtwoord nog een keer"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               autoComplete="new-password"
@@ -132,12 +133,12 @@ function Register() {
               className="register-button"
               disabled={loading}
             >
-              {loading ? "CREATING ACCOUNT..." : "CREATE ACCOUNT →"}
+              {loading ? "ACCOUNT AANMAKEN..." : "ACCOUNT AANMAKEN →"}
             </button>
           </form>
 
           <p className="register-login-link">
-            Already have an account?{" "}
+            Heb je al een account?{" "}
             <Link to="/">Log in</Link>
           </p>
 
@@ -147,7 +148,7 @@ function Register() {
 
       <section className="register-right">
         <div className="register-image-overlay">
-          <span>YOUR ADVENTURE BEGINS</span>
+          <span>8 RONDES · 4 RESORTS · 1 WINNAAR</span>
         </div>
       </section>
     </div>

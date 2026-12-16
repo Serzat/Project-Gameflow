@@ -1,4 +1,3 @@
-
 namespace Gameflow.Api.Models
 {
     public class Competitie
@@ -13,5 +12,8 @@ namespace Gameflow.Api.Models
         public string Modus { get; set; } = string.Empty;
 
         public bool IsGestart { get; set; } = false;
+
+        // Afgesloten door de spelbegeleider: blijft bewaard, maar spelers worden er niet meer aan gekoppeld
+        public bool IsAfgesloten { get; set; } = false;
     }
 }
