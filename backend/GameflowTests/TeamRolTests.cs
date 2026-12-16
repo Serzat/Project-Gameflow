@@ -1,21 +1,24 @@
 ﻿using System.Security.Claims;
 using Gameflow.Api.Accounts;
 using Gameflow.Api.Data;
-using Microsoft.AspNetCore.Http.HttpResults;
+using Gameflow.Api.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GameflowTests;
 
 // Tests voor het kiezen van een team en een rol op het startscherm.
-// We roepen de echte methode AccountEndpoints.KiesTeam aan, geen kopie.
+// We roepen de echte methode AccountsController.KiesTeam aan, geen kopie.
 public class TeamRolTests
 {
-    private static async Task<UserManager<User>> MaakUserManager()
+    private static async Task<(UserManager<User> UserManager, SignInManager<User> SignInManager)> MaakManagers()
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
         services.AddDbContext<GameflowDb>(o => o.UseInMemoryDatabase($"TeamRolDb_{Guid.NewGuid()}"));
 
         services.AddIdentity<User, IdentityRole>()
@@ -24,7 +27,24 @@ public class TeamRolTests
         var sp = services.BuildServiceProvider().CreateScope().ServiceProvider;
         await sp.GetRequiredService<RoleManager<IdentityRole>>().CreateAsync(new IdentityRole(Roles.Speler));
 
-        return sp.GetRequiredService<UserManager<User>>();
+        return (
+            sp.GetRequiredService<UserManager<User>>(),
+            sp.GetRequiredService<SignInManager<User>>()
+        );
+    }
+
+    private static AccountsController MaakController(
+        UserManager<User> userManager,
+        SignInManager<User> signInManager,
+        ClaimsPrincipal principal)
+    {
+        return new AccountsController(userManager, signInManager)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = principal }
+            }
+        };
     }
 
     // Maakt een speler aan en geeft de "ingelogde gebruiker" terug zoals ASP.NET die doorgeeft
@@ -50,12 +70,10 @@ public class TeamRolTests
         return (user, principal);
     }
 
-    // Results.Conflict(new { message }) geeft een Conflict met een anoniem type,
-    // daarom kijken we naar de statuscode in plaats van naar het exacte type.
-    private static void AssertConflict(Microsoft.AspNetCore.Http.IResult resultaat)
+    private static void AssertConflict(IActionResult resultaat)
     {
-        var metStatus = Assert.IsAssignableFrom<Microsoft.AspNetCore.Http.IStatusCodeHttpResult>(resultaat);
-        Assert.Equal(409, metStatus.StatusCode);
+        var conflict = Assert.IsType<ConflictObjectResult>(resultaat);
+        Assert.Equal(StatusCodes.Status409Conflict, conflict.StatusCode);
     }
 
     private static TeamKiezenRequest Kies(string team, string rol) =>
@@ -64,14 +82,16 @@ public class TeamRolTests
     [Fact]
     public async Task SpelerKiestTeamEnRol_WordtOpgeslagen()
     {
-        var userManager = await MaakUserManager();
+        var (userManager, signInManager) = await MaakManagers();
         var (user, principal) = await MaakSpeler(userManager, "anna");
+        var controller = MaakController(userManager, signInManager, principal);
 
-        var resultaat = await AccountEndpoints.KiesTeam(Kies("beach", TeamRollen.Finance), principal, userManager);
+        var resultaat = await controller.KiesTeam(Kies("beach", TeamRollen.Finance));
 
-        var ok = Assert.IsType<Ok<AccountResponse>>(resultaat);
-        Assert.Equal("beach", ok.Value!.Team);
-        Assert.Equal(TeamRollen.Finance, ok.Value.TeamRol);
+        var ok = Assert.IsType<OkObjectResult>(resultaat);
+        var account = Assert.IsType<AccountResponse>(ok.Value);
+        Assert.Equal("beach", account.Team);
+        Assert.Equal(TeamRollen.Finance, account.TeamRol);
 
         var opgeslagen = await userManager.FindByIdAsync(user.Id);
         Assert.Equal("beach", opgeslagen!.Team);
@@ -81,11 +101,12 @@ public class TeamRolTests
     [Fact]
     public async Task ZelfdeRolInZelfdeTeam_GeeftConflict()
     {
-        var userManager = await MaakUserManager();
+        var (userManager, signInManager) = await MaakManagers();
         await MaakSpeler(userManager, "anna", "beach", TeamRollen.ResortManager);
         var (bram, principal) = await MaakSpeler(userManager, "bram");
+        var controller = MaakController(userManager, signInManager, principal);
 
-        var resultaat = await AccountEndpoints.KiesTeam(Kies("beach", TeamRollen.ResortManager), principal, userManager);
+        var resultaat = await controller.KiesTeam(Kies("beach", TeamRollen.ResortManager));
 
         AssertConflict(resultaat);
         var opgeslagen = await userManager.FindByIdAsync(bram.Id);
@@ -97,22 +118,25 @@ public class TeamRolTests
     public async Task ZelfdeRolInAnderTeam_MagWel()
     {
         // De regel "elke rol één keer" geldt per team, niet over alle teams heen
-        var userManager = await MaakUserManager();
+        var (userManager, signInManager) = await MaakManagers();
         await MaakSpeler(userManager, "anna", "beach", TeamRollen.ResortManager);
         var (_, principal) = await MaakSpeler(userManager, "bram");
+        var controller = MaakController(userManager, signInManager, principal);
 
-        var resultaat = await AccountEndpoints.KiesTeam(Kies("winter", TeamRollen.ResortManager), principal, userManager);
+        var resultaat = await controller.KiesTeam(Kies("winter", TeamRollen.ResortManager));
 
-        Assert.IsType<Ok<AccountResponse>>(resultaat);
+        var ok = Assert.IsType<OkObjectResult>(resultaat);
+        Assert.IsType<AccountResponse>(ok.Value);
     }
 
     [Fact]
     public async Task SpelerMetTeamEnRol_KanNietOpnieuwKiezen()
     {
-        var userManager = await MaakUserManager();
+        var (userManager, signInManager) = await MaakManagers();
         var (_, principal) = await MaakSpeler(userManager, "anna", "beach", TeamRollen.People);
+        var controller = MaakController(userManager, signInManager, principal);
 
-        var resultaat = await AccountEndpoints.KiesTeam(Kies("winter", TeamRollen.Finance), principal, userManager);
+        var resultaat = await controller.KiesTeam(Kies("winter", TeamRollen.Finance));
 
         AssertConflict(resultaat);
     }
@@ -122,16 +146,18 @@ public class TeamRolTests
     {
         // Spelers van vóór de teamrollen: team "beach", nog geen rol.
         // Een rol in het eigen team mag (ook al is het team vol), een ander team niet.
-        var userManager = await MaakUserManager();
+        var (userManager, signInManager) = await MaakManagers();
         await MaakSpeler(userManager, "anna", "beach", TeamRollen.ResortManager);
         await MaakSpeler(userManager, "bram", "beach", TeamRollen.Finance);
         var (_, principal) = await MaakSpeler(userManager, "cleo", "beach");
+        var controller = MaakController(userManager, signInManager, principal);
 
-        var anderTeam = await AccountEndpoints.KiesTeam(Kies("winter", TeamRollen.People), principal, userManager);
+        var anderTeam = await controller.KiesTeam(Kies("winter", TeamRollen.People));
         AssertConflict(anderTeam);
 
-        var eigenTeam = await AccountEndpoints.KiesTeam(Kies("beach", TeamRollen.People), principal, userManager);
-        var ok = Assert.IsType<Ok<AccountResponse>>(eigenTeam);
-        Assert.Equal(TeamRollen.People, ok.Value!.TeamRol);
+        var eigenTeam = await controller.KiesTeam(Kies("beach", TeamRollen.People));
+        var ok = Assert.IsType<OkObjectResult>(eigenTeam);
+        var account = Assert.IsType<AccountResponse>(ok.Value);
+        Assert.Equal(TeamRollen.People, account.TeamRol);
     }
 }
