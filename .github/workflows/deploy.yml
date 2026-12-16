@@ -10,12 +10,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Namen van de onderdelen in Azure (aanpassen als ze in Azure anders heten)
+# Namen van de onderdelen in Azure. Gameflow draait naast het portfolio in dezelfde
+# resource group en gebruikt dezelfde registry, SQL-server en Container Apps-omgeving.
 env:
-  RESOURCE_GROUP: rg-gameflow
-  ACR_NAME: acrgameflow
-  ACR_LOGIN_SERVER: acrgameflow.azurecr.io
-  SQL_SERVER: sql-gameflow
+  RESOURCE_GROUP: rg-portfolio
+  ACR_NAME: acrportfoliokacper
+  ACR_LOGIN_SERVER: acrportfoliokacper.azurecr.io
+  SQL_SERVER: sqlpkk-francecentral
   API_APP: ca-gameflow-api
   WEB_APP: ca-gameflow-web
 
