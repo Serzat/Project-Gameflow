@@ -59,7 +59,13 @@ public static class DbSeeder
                 return;
             }
 
-            await userManager.CreateAsync(begeleider, wachtwoord);
+            // Voldoet het wachtwoord niet aan de eisen (bijv. geen cijfer), stop dan met een duidelijke melding
+            var resultaat = await userManager.CreateAsync(begeleider, wachtwoord);
+            if (!resultaat.Succeeded)
+            {
+                throw new InvalidOperationException("Spelbegeleider-account niet aangemaakt: "
+                    + string.Join(" ", resultaat.Errors.Select(e => e.Description)));
+            }
         }
 
         if (!await userManager.IsInRoleAsync(begeleider, Roles.Spelbegeleider))
