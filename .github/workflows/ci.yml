@@ -52,3 +52,16 @@ jobs:
 
       - name: Productieversie bouwen
         run: npm run build
+
+  docker:
+    name: Docker-images bouwen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code ophalen
+        uses: actions/checkout@v4
+
+      - name: API-image bouwen
+        run: docker build -t gameflow-api backend
+
+      - name: Frontend-image bouwen
+        run: docker build -t gameflow-web frontend

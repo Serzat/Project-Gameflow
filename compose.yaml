@@ -1,0 +1,42 @@
+# Gameflow lokaal draaien met Docker: database, API en website
+# Start: kopieer .env.example naar .env, vul de wachtwoorden in en voer 'docker compose up --build' uit.
+# Daarna staat de site op http://localhost:8080
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - gameflow-data:/var/opt/mssql
+    ports:
+      - "127.0.0.1:1434:1433"
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1"
+      interval: 10s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Gameflow: Server=db,1433;Database=GameflowDb;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=True;
+      Seed__BegeleiderWachtwoord: ${BEGELEIDER_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+    environment:
+      API_URL: http://api:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      - api
+
+volumes:
+  gameflow-data:
