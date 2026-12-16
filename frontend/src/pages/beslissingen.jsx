@@ -206,6 +206,9 @@ export default function Beslissingen() {
           Extra beslissingen
           <Icoon naam="pijlRechts" grootte={16} />
         </button>
+        <button type="button" className="bs-knop-secundair" onClick={() => navigate("/beslissingen/uitleg")}>
+          Uitleg beslissingen
+        </button>
         {form.tab !== "manager" && <OnderdeelKnoppen form={form} onderdeel={form.tab} />}
       </div>
     </Layout>
