@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import Layout from "../components/layout";
 import "./ranglijst.css";
 import { getRanglijst } from "../api/ranglijst";
@@ -100,6 +101,10 @@ export default function Ranglijst() {
             <strong>{ronde.huidig === 0 ? "Nog niet gestart" : `Ronde ${ronde.huidig} / ${ronde.totaal}`}</strong>
           </div>
         </div>
+
+        {spelstatus?.status === "Voltooid" && (
+          <Link className="ranglijst-eindstand-knop" to="/eindstand">Alle rondes zijn gespeeld · Bekijk de eindstand met podium</Link>
+        )}
 
         {melding && <div className="ranglijst-demo" role="status">{melding} De laatst opgehaalde stand blijft zichtbaar.</div>}
 

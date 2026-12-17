@@ -46,4 +46,6 @@
 .ranglijst-team-stats strong { color: #172033; font-size: 21px; }
 .ranglijst-team-bericht { color: #06783a; font-size: 12px; font-weight: bold; margin-top: 24px !important; }
 @media (max-width: 920px) { .ranglijst-stats { grid-template-columns: 1fr; } .ranglijst-onder-kaarten { grid-template-columns: 1fr; } }
+.ranglijst-eindstand-knop { display: block; margin-bottom: 18px; padding: 14px 18px; border-radius: 9px; background: #264f4b; color: #fbf6ec; font-weight: 700; text-decoration: none; text-align: center; }
+.ranglijst-eindstand-knop:hover { background: #1d3e3b; }
 @media (max-width: 570px) { .ranglijst-heading, .ranglijst-tabel-kop { align-items: flex-start; flex-direction: column; } .ranglijst-page h1 { font-size: 26px; } .ranglijst-prestatie { grid-template-columns: 1fr auto; } .ranglijst-prestatie span { grid-column: 1 / -1; } }

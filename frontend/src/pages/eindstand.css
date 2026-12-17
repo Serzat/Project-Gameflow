@@ -1,0 +1,295 @@
+/* EINDSTAND MET PODIUM */
+
+.es-pagina {
+  position: relative;
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+  color: #264f4b;
+}
+
+.es-kop {
+  margin-bottom: 28px;
+}
+
+.es-tag {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #f6dfc4;
+  color: #b4631c;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.es-kop h1 {
+  margin: 14px 0 6px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 40px;
+  color: #264f4b;
+}
+
+.es-kop p {
+  margin: 0;
+  color: #5b6b62;
+}
+
+.es-melding {
+  margin: 0 auto 20px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fbf6ec;
+  border: 1px solid #dccdae;
+  color: #4d6460;
+}
+
+/* Het podium: plek 2 links, 1 in het midden, 3 rechts */
+.es-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+  margin: 0 auto 28px;
+}
+
+.es-plek {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.es-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.es-team strong {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 18px;
+}
+
+.es-team span {
+  font-size: 13px;
+  color: #5b6b62;
+}
+
+.es-team em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e58a24;
+}
+
+.es-medaille {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px !important;
+  color: #fff !important;
+}
+
+.es-blok {
+  border-radius: 12px 12px 0 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Goud, zilver en brons, met verschillende hoogtes */
+.es-plek-1 .es-blok { height: 170px; background: #d9a441; }
+.es-plek-2 .es-blok { height: 125px; background: #9fb3b0; }
+.es-plek-3 .es-blok { height: 95px; background: #c08a5b; }
+.es-plek-1 .es-medaille { background: #d9a441; }
+.es-plek-2 .es-medaille { background: #9fb3b0; }
+.es-plek-3 .es-medaille { background: #c08a5b; }
+
+.es-plek-eigen .es-blok {
+  outline: 3px solid #264f4b;
+  outline-offset: -3px;
+}
+
+/* Teams vanaf plek 4 */
+.es-rest {
+  list-style-position: inside;
+  margin: 0 auto 24px;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.es-rest li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #fbf6ec;
+  border: 1px solid #dccdae;
+}
+
+.es-rest li::marker {
+  font-weight: 700;
+}
+
+.es-rest-eigen {
+  border-color: #264f4b !important;
+}
+
+.es-terug {
+  color: #264f4b;
+  font-weight: 700;
+}
+
+/* Animatie: de blokken groeien omhoog, eerst brons, dan zilver, dan goud */
+.es-blok {
+  transform-origin: bottom;
+  animation: es-groei 0.7s ease-out both;
+}
+.es-team {
+  animation: es-verschijn 0.4s ease-out both;
+}
+.es-plek-3 .es-blok { animation-delay: 0s; }
+.es-plek-2 .es-blok { animation-delay: 0.35s; }
+.es-plek-1 .es-blok { animation-delay: 0.7s; }
+.es-plek-3 .es-team { animation-delay: 0.6s; }
+.es-plek-2 .es-team { animation-delay: 0.95s; }
+.es-plek-1 .es-team { animation-delay: 1.3s; }
+
+@keyframes es-groei {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes es-verschijn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Geen animatie voor wie dat in zijn instellingen uit heeft staan */
+@media (prefers-reduced-motion: reduce) {
+  .es-blok, .es-team { animation: none; }
+}
+
+/* Confetti voor de winnaar: valt één keer naar beneden en verdwijnt */
+.es-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.es-confetti span {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: es-val 2.6s ease-in both;
+}
+@keyframes es-val {
+  0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(520px) rotate(540deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .es-confetti { display: none; }
+}
+
+/* Kroon boven de winnaar */
+.es-team .es-kroon {
+  font-size: 30px;
+  line-height: 1;
+  color: inherit !important;
+}
+
+/* Persoonlijke regel voor het eigen team */
+.es-eigen-tekst {
+  display: inline-block;
+  margin: 0 auto 24px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #264f4b;
+  color: #fbf6ec;
+  font-weight: 700;
+}
+
+/* Prijzen per KPI */
+.es-prijzen {
+  margin: 0 auto 24px;
+}
+.es-prijzen h2 {
+  margin: 0 0 12px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 20px;
+}
+.es-prijzen-rij {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.es-prijs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #fbf6ec;
+  border: 1px solid #dccdae;
+  border-top: 4px solid #e58a24;
+}
+.es-prijs span {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #b4631c;
+}
+.es-prijs strong {
+  font-size: 16px;
+}
+.es-prijs em {
+  font-style: normal;
+  font-size: 13px;
+  color: #5b6b62;
+}
+
+/* Telefoon: kleinere titel en lagere podiumblokken */
+@media (max-width: 600px) {
+  .es-kop h1 {
+    font-size: 28px;
+  }
+
+  .es-podium {
+    gap: 8px;
+  }
+
+  .es-team strong {
+    font-size: 14px;
+  }
+
+  .es-plek-1 .es-blok { height: 120px; }
+  .es-plek-2 .es-blok { height: 90px; }
+  .es-plek-3 .es-blok { height: 70px; }
+
+  .es-blok {
+    font-size: 24px;
+  }
+
+  .es-prijzen-rij {
+    grid-template-columns: 1fr;
+  }
+}
