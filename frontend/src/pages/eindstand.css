@@ -151,6 +151,13 @@
   border-color: #264f4b !important;
 }
 
+.es-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+
 .es-terug {
   color: #264f4b;
   font-weight: 700;
@@ -267,6 +274,77 @@
   color: #5b6b62;
 }
 
+/* Waarom wint dit team? */
+.es-waarom {
+  margin: 0 auto 28px;
+  padding: 22px;
+  border-radius: 14px;
+  background: #fbf6ec;
+  border: 1px solid #dccdae;
+  border-top: 5px solid #d9a441;
+  text-align: left;
+}
+.es-waarom h2 {
+  margin: 0 0 16px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 22px;
+}
+.es-opbouw-balk {
+  display: flex;
+  height: 16px;
+  border-radius: 8px;
+  background: #eadfca;
+  overflow: hidden;
+}
+.es-opbouw-doelen { background: #264f4b; }
+.es-opbouw-kpi { background: #e58a24; }
+.es-opbouw-uitleg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 10px 0 18px;
+  font-size: 13px;
+  color: #4d6460;
+}
+.es-opbouw-uitleg strong {
+  margin-left: auto;
+  color: #264f4b;
+}
+.es-bol {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.es-bol-doelen { background: #264f4b; }
+.es-bol-kpi { background: #e58a24; }
+.es-redenen {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.es-redenen li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f4ead6;
+  font-size: 15px;
+}
+.es-redenen li span {
+  font-size: 20px;
+}
+.es-formule {
+  margin: 0;
+  font-size: 12px;
+  color: #5b6b62;
+}
+
 /* Telefoon: kleinere titel en lagere podiumblokken */
 @media (max-width: 600px) {
   .es-kop h1 {
@@ -291,5 +369,13 @@
 
   .es-prijzen-rij {
     grid-template-columns: 1fr;
+  }
+
+  .es-waarom {
+    padding: 16px;
+  }
+
+  .es-opbouw-uitleg strong {
+    margin-left: 0;
   }
 }
