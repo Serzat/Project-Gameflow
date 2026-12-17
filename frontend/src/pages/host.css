@@ -193,3 +193,13 @@
   gap: 4px;
   color: #5b6b62;
 }
+/* Telefoon: kleinere titel en ruimte voor lange namen */
+@media (max-width: 600px) {
+  .host-kop h1 {
+    font-size: 26px;
+  }
+
+  .host-speler {
+    flex-wrap: wrap;
+  }
+}

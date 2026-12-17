@@ -261,3 +261,23 @@
     display: none;
   }
 }
+/* Telefoon: de bovenbalk mag over twee regels lopen, zodat de
+   ronde-timer en het profiel niet over elkaar heen vallen.
+   De kruimel valt weg; welke pagina actief is, zie je al in het menu. */
+@media (max-width: 520px) {
+  .layout-topbar {
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .layout-kruimel {
+    display: none;
+  }
+
+  .layout-content {
+    padding: 16px 12px;
+  }
+}
