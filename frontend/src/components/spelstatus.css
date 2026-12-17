@@ -8,6 +8,11 @@
 .spel-wacht a { color: #264f4b; text-decoration: underline; }
 .spel-wacht h1 { margin: 0 0 12px; font-family: "Josefin Sans", sans-serif; font-size: 40px; letter-spacing: 1px; color: #264f4b; }
 .spel-wacht p { margin: 4px 0; color: #4d6460; }
+/* Label met een knipperend bolletje: het spel kan elk moment beginnen */
+.spel-wacht-live { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 6px 14px; border-radius: 999px; background: #fbf6ec; border: 1px solid #dccdae; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #b4631c; }
+.spel-wacht-live i { width: 9px; height: 9px; border-radius: 50%; background: #e58a24; animation: spel-wacht-puls 1.4s ease-in-out infinite; }
+@keyframes spel-wacht-puls { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.7); } }
+@media (prefers-reduced-motion: reduce) { .spel-wacht-live i { animation: none; } }
 .cp-beheer > .spel-timer { margin: 12px 0; align-items: flex-start; }
 /* Telefoon: kleinere timer in de bovenbalk en kleinere titel op het wachtscherm */
 @media (max-width: 520px) {
