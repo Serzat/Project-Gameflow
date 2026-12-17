@@ -78,12 +78,14 @@ export function RondeTimer({ spelstatus }) {
     return <div className="spel-timer"><span>Ronde {spelstatus.rondeNummer} afgelopen</span><strong>Wachten op ronde {spelstatus.rondeNummer + 1}</strong></div>;
   }
   if (spelstatus.status === "Voltooid") {
-    return <div className="spel-timer"><strong>Competitie afgelopen</strong></div>;
+    return <div className="spel-timer"><strong>Competitie afgelopen</strong><Link to="/eindstand">Bekijk de eindstand</Link></div>;
   }
   return null;
 }
 
-const SPELER_PAGINAS = ["/overzicht", "/beslissingen", "/extra-beslissingen", "/feedback", "/ranglijst"];
+const SPELER_PAGINAS = ["/overzicht", "/beslissingen", "/extra-beslissingen", "/feedback", "/ranglijst", "/eindstand"];
+// Deze pagina's blijven altijd bereikbaar, ook als het spel je naar een ander scherm zou sturen
+const ALTIJD_OPEN = ["/ranglijst", "/eindstand"];
 const ACTIEVE_PAGINAS = ["/overzicht", "/beslissingen", "/extra-beslissingen", "/ranglijst"];
 
 function SpelersScherm({ children, pad, search }) {
@@ -91,8 +93,8 @@ function SpelersScherm({ children, pad, search }) {
   const { spelstatus, fout } = useSpelstatus();
   const zoek = new URLSearchParams(search);
   let bestemming = null;
-  // De ranglijst blijft op elk moment toegankelijk voor ingelogde gebruikers.
-  if (spelstatus && !spelstatus.isSpelbegeleider && pad !== "/ranglijst") {
+  // De ranglijst en de eindstand blijven op elk moment toegankelijk voor ingelogde gebruikers.
+  if (spelstatus && !spelstatus.isSpelbegeleider && !ALTIJD_OPEN.includes(pad)) {
     if (spelstatus.status === "Actief" && !ACTIEVE_PAGINAS.includes(pad)) bestemming = "/overzicht";
     // NIEUW: na verwerking automatisch naar de feedback van de juiste ronde.
     if (["Afgelopen", "Voltooid"].includes(spelstatus.status)) {
@@ -109,7 +111,7 @@ function SpelersScherm({ children, pad, search }) {
   if (bestemming) return <div className="spel-wacht"><p>Volgend scherm wordt geladen…</p></div>;
   if (fout) return <div className="spel-wacht"><h1>Spelstatus niet beschikbaar</h1><p>{fout.status === 401 ? "Log eerst in." : "Verbinding met de backend wordt opnieuw geprobeerd."}</p><Link to="/">Naar inloggen</Link></div>;
   if (!spelstatus) return <div className="spel-wacht"><p>Spelstatus ophalen…</p></div>;
-  if (pad === "/ranglijst") {
+  if (ALTIJD_OPEN.includes(pad)) {
     return <SpelstatusContext.Provider value={spelstatus}>{children}</SpelstatusContext.Provider>;
   }
   if (spelstatus.isSpelbegeleider) return children;
