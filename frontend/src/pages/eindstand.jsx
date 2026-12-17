@@ -35,8 +35,10 @@ const PRIJZEN = [
   { key: "duurzaam", titel: "Meest duurzaam", eenheid: " / 100" },
 ];
 
-function winnaarVan(teams, key) {
-  return teams.reduce((beste, team) => (!beste || team[key] > beste[key] ? team : beste), null);
+// Alle teams met de hoogste waarde. Bij een gelijke stand delen ze de prijs.
+function winnaarsVan(teams, key) {
+  const hoogste = Math.max(...teams.map((team) => team[key]));
+  return teams.filter((team) => team[key] === hoogste);
 }
 
 // WAAROM WINT DIT TEAM?
@@ -235,12 +237,16 @@ export default function Eindstand() {
             <h2>Prijzen per onderdeel</h2>
             <div className="es-prijzen-rij">
               {PRIJZEN.map((prijs) => {
-                const winnaar = winnaarVan(ranglijst, prijs.key);
+                const winnaars = winnaarsVan(ranglijst, prijs.key);
+                const gedeeld = winnaars.length > 1;
                 return (
                   <div key={prijs.key} className="es-prijs">
                     <span>{prijs.titel}</span>
-                    <strong>{winnaar.naam}</strong>
-                    <em>{winnaar[prijs.key]}{prijs.eenheid}</em>
+                    <strong>{gedeeld ? "Gedeeld" : winnaars[0].naam}</strong>
+                    <em>
+                      {winnaars[0][prijs.key]}{prijs.eenheid}
+                      {gedeeld && ` · ${winnaars.map((team) => team.naam).join(", ")}`}
+                    </em>
                   </div>
                 );
               })}
