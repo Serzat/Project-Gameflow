@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router";
 import { getSpelstatus } from "../api/spelstatus";
-import { getMe } from "../api/auth";
+import { getMe, logout } from "../api/auth";
+import Icoon from "./icoon";
 import "./spelstatus.css";
 import StrandSprint from "./strandsprint";
 import Introductie from "./introductie";
@@ -86,6 +87,41 @@ export function RondeTimer({ spelstatus }) {
   return null;
 }
 
+// Knoppen onderaan het wachtscherm: ranglijst, woordspel en uitloggen
+function WachtKnoppen() {
+  const navigate = useNavigate();
+
+  // Eerst de backend het inlog-cookie laten verwijderen, daarna naar het inlogscherm
+  async function uitloggen() {
+    try {
+      await logout();
+    } catch {
+      // Al uitgelogd? Dan gewoon door naar het inlogscherm.
+    }
+    navigate("/", { replace: true });
+  }
+
+  return (
+    <nav className="spel-wacht-knoppen" aria-label="Wat kun je doen tijdens het wachten?">
+      <Link to="/ranglijst" className="spel-wacht-knop">
+        <span className="spel-wacht-knop-icoon"><Icoon naam="ranglijst" /></span>
+        <strong>Bekijk de ranglijst</strong>
+        <small>Wie staat er bovenaan?</small>
+      </Link>
+      <Link to="/woordspel" className="spel-wacht-knop">
+        <span className="spel-wacht-knop-icoon"><Icoon naam="woordspel" /></span>
+        <strong>Speel het woordspel</strong>
+        <small>Raad het woord voordat het spel begint</small>
+      </Link>
+      <button type="button" onClick={uitloggen} className="spel-wacht-knop spel-wacht-knop-rustig">
+        <span className="spel-wacht-knop-icoon"><Icoon naam="logout" /></span>
+        <strong>Uitloggen</strong>
+        <small>Inloggen met een ander account</small>
+      </button>
+    </nav>
+  );
+}
+
 const SPELER_PAGINAS = ["/overzicht", "/beslissingen", "/extra-beslissingen", "/feedback", "/ranglijst", "/eindstand"];
 // Deze pagina's blijven altijd bereikbaar, ook als het spel je naar een ander scherm zou sturen
 const ALTIJD_OPEN = ["/ranglijst", "/eindstand"];
@@ -150,7 +186,7 @@ function SpelersScherm({ children, pad, search }) {
   if (ALTIJD_OPEN.includes(pad)) return metStatus;
   if (spelstatus.isSpelbegeleider) return children;
   if (spelstatus.status === "Geen competitie" || spelstatus.status === "Wachten") {
-    return <div className="spel-wacht"><span className="spel-wacht-live"><i aria-hidden="true" />Wachten op de start</span><h1>Wachten op de spelbegeleider</h1><p>{spelstatus.competitieNaam || "Er is nog geen competitie voor jouw team."}</p><p>{spelstatus.status === "Wachten" ? "De eerste ronde is nog niet gestart." : "Zodra jouw team kan deelnemen, wordt het spel beschikbaar."}</p><Introductie competitieId={spelstatus.competitieId} totaalRondes={spelstatus.totaalRondes} /><StrandSprint /><Link to="/ranglijst">Bekijk de ranglijst</Link><Link to="/">Naar inloggen</Link></div>;
+    return <div className="spel-wacht"><span className="spel-wacht-live"><i aria-hidden="true" />Wachten op de start</span><h1>Wachten op de spelbegeleider</h1><p>{spelstatus.competitieNaam || "Er is nog geen competitie voor jouw team."}</p><p>{spelstatus.status === "Wachten" ? "De eerste ronde is nog niet gestart." : "Zodra jouw team kan deelnemen, wordt het spel beschikbaar."}</p><Introductie competitieId={spelstatus.competitieId} totaalRondes={spelstatus.totaalRondes} /><StrandSprint /><WachtKnoppen /></div>;
   }
   return metStatus;
 }
