@@ -116,3 +116,20 @@
 .ws-knop-secundair:hover {
     background: #e6d8bc;
 }
+/* Telefoon: iets kleinere vakjes zodat het woord op één regel past */
+@media (max-width: 420px) {
+  .ws-vakjes {
+    gap: 6px;
+  }
+
+  .ws-vakje {
+    width: 40px;
+    height: 46px;
+    font-size: 20px;
+  }
+
+  .ws-input {
+    min-width: 0;
+    flex: 1;
+  }
+}
