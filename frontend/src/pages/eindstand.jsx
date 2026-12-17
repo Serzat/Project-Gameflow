@@ -28,6 +28,26 @@ function sorteer(teams) {
     b.score - a.score || b.behaaldeDoelen - a.behaaldeDoelen || b.gemiddeldeKpi - a.gemiddeldeKpi || a.naam.localeCompare(b.naam));
 }
 
+// Confetti-stukjes: plek, kleur en vertraging volgen uit het nummer, zodat het er elke keer hetzelfde uitziet
+const CONFETTI_KLEUREN = ["#d9a441", "#e58a24", "#264f4b", "#9fb3b0", "#c08a5b"];
+
+function Confetti() {
+  return (
+    <div className="es-confetti" aria-hidden="true">
+      {Array.from({ length: 30 }, (_, i) => (
+        <span
+          key={i}
+          style={{
+            left: `${(i * 37) % 100}%`,
+            background: CONFETTI_KLEUREN[i % CONFETTI_KLEUREN.length],
+            animationDelay: `${1.4 + (i % 10) * 0.15}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 // Eén blok op het podium
 function PodiumPlek({ team, plek, isSpelbegeleider }) {
   if (!team) return <div className={`es-plek es-plek-${plek} es-plek-leeg`} />;
@@ -77,6 +97,7 @@ export default function Eindstand() {
       kruimel={["Eindstand"]}
     >
       <div className="es-pagina">
+        {afgelopen && ranglijst.length > 0 && <Confetti />}
         <div className="es-kop">
           <span className="es-tag">{afgelopen ? "Competitie afgelopen" : "Tussenstand"}</span>
           <h1>{afgelopen && eerste ? `${eerste.naam} wint!` : "Eindstand"}</h1>

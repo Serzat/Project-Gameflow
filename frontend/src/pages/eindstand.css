@@ -1,6 +1,7 @@
 /* EINDSTAND MET PODIUM */
 
 .es-pagina {
+  position: relative;
   max-width: 900px;
   margin: 0 auto;
   text-align: center;
@@ -182,6 +183,30 @@
 /* Geen animatie voor wie dat in zijn instellingen uit heeft staan */
 @media (prefers-reduced-motion: reduce) {
   .es-blok, .es-team { animation: none; }
+}
+
+/* Confetti voor de winnaar: valt één keer naar beneden en verdwijnt */
+.es-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.es-confetti span {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: es-val 2.6s ease-in both;
+}
+@keyframes es-val {
+  0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(520px) rotate(540deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .es-confetti { display: none; }
 }
 
 /* Telefoon: kleinere titel en lagere podiumblokken */
