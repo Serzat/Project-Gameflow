@@ -39,6 +39,82 @@ function winnaarVan(teams, key) {
   return teams.reduce((beste, team) => (!beste || team[key] > beste[key] ? team : beste), null);
 }
 
+// WAAROM WINT DIT TEAM?
+// De score is 60% doelen + 40% gemiddelde KPI-score (zie ScoreBerekening.Totaal in de backend).
+const getal = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 1 });
+const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+
+const doelPunten = (team) => (team.totaalDoelen > 0 ? (60 * team.behaaldeDoelen) / team.totaalDoelen : 0);
+const kpiPunten = (team) => 0.4 * team.gemiddeldeKpi;
+
+// Onderdelen waarop de winnaar de beste van alle teams kan zijn
+const BESTE_IN = [
+  { key: "winst", icoon: "💰", tekst: (t) => `Meeste winst in de laatste ronde: ${euro.format(t.winst)}` },
+  { key: "bezetting", icoon: "🏨", tekst: (t) => `Hoogste bezettingsgraad: ${t.bezetting}%` },
+  { key: "gast", icoon: "😊", tekst: (t) => `Tevredenste gasten: ${t.gast} / 100` },
+  { key: "duurzaam", icoon: "🌱", tekst: (t) => `Meest duurzaam: ${t.duurzaam} / 100` },
+];
+
+function redenenVoor(winnaar, nummer2, teams) {
+  const redenen = [];
+  if (nummer2) {
+    if (winnaar.behaaldeDoelen > nummer2.behaaldeDoelen) {
+      redenen.push({ icoon: "🎯", tekst: `Meeste doelen behaald: ${winnaar.behaaldeDoelen} van ${winnaar.totaalDoelen} (${nummer2.naam} haalde er ${nummer2.behaaldeDoelen})` });
+    } else if (winnaar.behaaldeDoelen === nummer2.behaaldeDoelen && winnaar.gemiddeldeKpi === nummer2.gemiddeldeKpi) {
+      redenen.push({ icoon: "🤝", tekst: `Staat precies gelijk met ${nummer2.naam}. Bij een gelijke stand beslist de alfabetische volgorde.` });
+    } else if (winnaar.behaaldeDoelen === nummer2.behaaldeDoelen) {
+      redenen.push({ icoon: "📈", tekst: `Evenveel doelen als ${nummer2.naam}, maar een hogere KPI-score: ${getal.format(winnaar.gemiddeldeKpi)} tegen ${getal.format(nummer2.gemiddeldeKpi)}` });
+    } else {
+      redenen.push({ icoon: "📈", tekst: `Minder doelen dan ${nummer2.naam}, maar goedgemaakt met een veel hogere KPI-score: ${getal.format(winnaar.gemiddeldeKpi)} tegen ${getal.format(nummer2.gemiddeldeKpi)}` });
+    }
+  }
+  // Alleen als de winnaar écht de beste is, dus hoger dan alle andere teams (niet gelijk)
+  const anderen = teams.filter((t) => t !== winnaar);
+  for (const onderdeel of BESTE_IN) {
+    if (anderen.length > 0 && anderen.every((t) => winnaar[onderdeel.key] > t[onderdeel.key])) {
+      redenen.push({ icoon: onderdeel.icoon, tekst: onderdeel.tekst(winnaar) });
+    }
+  }
+  if (nummer2 && winnaar.score > nummer2.score) {
+    redenen.push({ icoon: "🥇", tekst: `Voorsprong op nummer 2: ${getal.format(winnaar.score - nummer2.score)} punten` });
+  }
+  return redenen;
+}
+
+function WaaromGewonnen({ ranglijst, afgelopen }) {
+  const [winnaar, nummer2] = ranglijst;
+  const doelen = doelPunten(winnaar);
+  const kpi = kpiPunten(winnaar);
+  return (
+    <section className="es-waarom" aria-label={`Waarom wint ${winnaar.naam}`}>
+      <h2>{afgelopen ? `Waarom wint ${winnaar.naam}?` : `Waarom staat ${winnaar.naam} bovenaan?`}</h2>
+
+      <div className="es-opbouw">
+        <div className="es-opbouw-balk" aria-hidden="true">
+          <div className="es-opbouw-doelen" style={{ width: `${doelen}%` }} />
+          <div className="es-opbouw-kpi" style={{ width: `${kpi}%` }} />
+        </div>
+        <div className="es-opbouw-uitleg">
+          <span><i className="es-bol es-bol-doelen" />Doelen: {getal.format(doelen)} van 60 punten</span>
+          <span><i className="es-bol es-bol-kpi" />KPI-score: {getal.format(kpi)} van 40 punten</span>
+          <strong>Totaal: {getal.format(winnaar.score)} punten</strong>
+        </div>
+      </div>
+
+      <ul className="es-redenen">
+        {redenenVoor(winnaar, nummer2, ranglijst).map((reden) => (
+          <li key={reden.tekst}>
+            <span aria-hidden="true">{reden.icoon}</span>
+            {reden.tekst}
+          </li>
+        ))}
+      </ul>
+
+      <p className="es-formule">De score bestaat voor 60% uit behaalde doelen en voor 40% uit de gemiddelde KPI-score over alle rondes.</p>
+    </section>
+  );
+}
+
 // Confetti-stukjes: plek, kleur en vertraging volgen uit het nummer, zodat het er elke keer hetzelfde uitziet
 const CONFETTI_KLEUREN = ["#d9a441", "#e58a24", "#264f4b", "#9fb3b0", "#c08a5b"];
 
@@ -151,6 +227,8 @@ export default function Eindstand() {
             ))}
           </ol>
         )}
+
+        {ranglijst.length > 0 && <WaaromGewonnen ranglijst={ranglijst} afgelopen={afgelopen} />}
 
         {ranglijst.length > 0 && (
           <section className="es-prijzen" aria-label="Prijzen per KPI">
