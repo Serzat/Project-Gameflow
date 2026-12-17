@@ -8,3 +8,10 @@
 .spel-wacht h1 { margin: 0 0 12px; font-family: "Josefin Sans", sans-serif; font-size: 40px; letter-spacing: 1px; color: #264f4b; }
 .spel-wacht p { margin: 4px 0; color: #4d6460; }
 .cp-beheer > .spel-timer { margin: 12px 0; align-items: flex-start; }
+/* Telefoon: kleinere timer in de bovenbalk en kleinere titel op het wachtscherm */
+@media (max-width: 520px) {
+  .spel-timer { padding: 4px 10px; }
+  .spel-timer strong { font-size: 14px; }
+  .spel-timer [role="timer"] { font-size: 18px; }
+  .spel-wacht h1 { font-size: 28px; }
+}
