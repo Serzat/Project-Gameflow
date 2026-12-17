@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getMe } from "../api/auth";
 import { getStartprofiel } from "../api/startprofielen";
 import { getTeams } from "../api/teams";
@@ -128,6 +128,46 @@ function maakStappen({ resortNaam, info, profiel, ikRol, bezetteRollen, totaalRo
   ];
 }
 
+// Live balk: hoeveel teamleden hebben zich al aangemeld, en welke rollen zijn bezet?
+// Komt er iemand bij, dan licht de balk even op.
+function TeamAanwezig({ mijnTeam, ikRol }) {
+  const aantal = mijnTeam?.aantalSpelers ?? 0;
+  const maximum = mijnTeam?.maximum ?? TEAMROLLEN.length;
+  const vorigAantal = useRef(aantal);
+  const [nieuw, setNieuw] = useState(false);
+
+  useEffect(() => {
+    if (aantal > vorigAantal.current) {
+      setNieuw(true);
+      const timer = setTimeout(() => setNieuw(false), 1500);
+      vorigAantal.current = aantal;
+      return () => clearTimeout(timer);
+    }
+    vorigAantal.current = aantal;
+  }, [aantal]);
+
+  if (!mijnTeam) return null;
+  const compleet = aantal >= maximum;
+
+  return (
+    <div className={`team-aanwezig${nieuw ? " team-aanwezig-nieuw" : ""}${compleet ? " team-aanwezig-compleet" : ""}`} role="status">
+      <span className="team-aanwezig-tekst">
+        {compleet ? "✓ Jullie team is compleet!" : `${aantal} van ${maximum} teamleden hebben zich aangemeld`}
+      </span>
+      <div className="team-aanwezig-rollen">
+        {TEAMROLLEN.map((rol) => {
+          const bezet = rol.waarde === ikRol || mijnTeam.bezetteRollen.includes(rol.waarde);
+          return (
+            <span key={rol.waarde} className={bezet ? "bezet" : ""} title={bezet ? `${rol.label}: bezet` : `${rol.label}: nog vrij`}>
+              {rol.label}{rol.waarde === ikRol ? " (jij)" : ""}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // Introductie op het wachtscherm: een korte uitleg in stappen over je eigen resort, je startcijfers,
 // kansen en gevaren, je rol in het team en hoe je wint.
 export default function Introductie({ competitieId, totaalRondes }) {
@@ -136,9 +176,10 @@ export default function Introductie({ competitieId, totaalRondes }) {
   const [stap, setStap] = useState(0);
   const [ik, setIk] = useState(null);
   const [profiel, setProfiel] = useState(null);
-  const [bezetteRollen, setBezetteRollen] = useState([]);
+  const [mijnTeam, setMijnTeam] = useState(null);
+  const bezetteRollen = mijnTeam?.bezetteRollen ?? [];
 
-  // Wie ben ik, welk resort heb ik, en wie zitten er al in mijn team?
+  // Wie ben ik, welk resort heb ik, en met welk startprofiel beginnen we?
   useEffect(() => {
     const controller = new AbortController();
     async function laden() {
@@ -147,12 +188,7 @@ export default function Introductie({ competitieId, totaalRondes }) {
         if (controller.signal.aborted) return;
         setIk(account);
         if (!account.team) return;
-        const [startprofiel, teams] = await Promise.all([
-          getStartprofiel(account.team, controller.signal),
-          getTeams(controller.signal),
-        ]);
-        setProfiel(startprofiel);
-        setBezetteRollen(teams.find((team) => team.resortType === account.team)?.bezetteRollen ?? []);
+        setProfiel(await getStartprofiel(account.team, controller.signal));
       } catch {
         // Lukt het laden niet, dan laten we de stappen zien met wat we wel hebben
       }
@@ -160,6 +196,27 @@ export default function Introductie({ competitieId, totaalRondes }) {
     laden();
     return () => controller.abort();
   }, []);
+
+  // Live: elke 5 seconden kijken wie er al in ons team zit
+  const team = ik?.team;
+  useEffect(() => {
+    if (!team) return;
+    const controller = new AbortController();
+    async function verversen() {
+      try {
+        const teams = await getTeams(controller.signal);
+        setMijnTeam(teams.find((t) => t.resortType === team) ?? null);
+      } catch {
+        // Even geen verbinding: bij de volgende keer opnieuw proberen
+      }
+    }
+    verversen();
+    const timer = setInterval(verversen, 5000);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
+  }, [team]);
 
   const stappen = maakStappen({
     resortNaam: RESORT_NAMEN[ik?.team] ?? "resort",
@@ -196,6 +253,7 @@ export default function Introductie({ competitieId, totaalRondes }) {
     return (
       <>
         <ResortSfeer resort={ik.team} />
+        <TeamAanwezig mijnTeam={mijnTeam} ikRol={ik.teamRol} />
         <button type="button" className="intro-opnieuw" onClick={() => { setStap(0); setOpen(true); }}>
           Uitleg over jullie resort opnieuw bekijken
         </button>
@@ -206,6 +264,7 @@ export default function Introductie({ competitieId, totaalRondes }) {
   return (
     <>
       <ResortSfeer resort={ik.team} />
+      <TeamAanwezig mijnTeam={mijnTeam} ikRol={ik.teamRol} />
       <section className="intro" style={{ "--resort-kleur": kleur }} aria-label="Uitleg over jullie resort">
         <div className="intro-kop">
           <span className="intro-tag">Uitleg · stap {stap + 1} van {stappen.length}</span>

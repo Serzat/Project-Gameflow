@@ -256,6 +256,58 @@
   cursor: pointer;
 }
 
+/* Live balk met de teamleden */
+.team-aanwezig {
+  width: 100%;
+  max-width: 620px;
+  margin: 18px auto 0;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 14px;
+  background: rgba(251, 246, 236, 0.92);
+  border: 1px solid #dccdae;
+  color: #264f4b;
+  transition: box-shadow 0.3s, border-color 0.3s;
+}
+.team-aanwezig-tekst {
+  font-weight: 700;
+  font-size: 14px;
+}
+.team-aanwezig-rollen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.team-aanwezig-rollen span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed #c9b994;
+  font-size: 12px;
+  color: #8a9a92;
+}
+.team-aanwezig-rollen span.bezet {
+  border-style: solid;
+  border-color: #264f4b;
+  background: #264f4b;
+  color: #fbf6ec;
+}
+/* Er is net iemand bijgekomen: de balk licht even op */
+.team-aanwezig-nieuw {
+  border-color: #e58a24;
+  box-shadow: 0 0 0 4px rgba(229, 138, 36, 0.35);
+}
+.team-aanwezig-compleet {
+  border-color: #5c8f6b;
+}
+.team-aanwezig-compleet .team-aanwezig-tekst {
+  color: #3d7a4c;
+}
+
 @keyframes intro-in {
   from { opacity: 0; transform: translateX(24px); }
   to { opacity: 1; transform: translateX(0); }
@@ -268,6 +320,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .team-aanwezig {
+    transition: none;
+  }
   .intro-stap,
   .intro-groot-icoon {
     animation: none;
@@ -303,5 +358,9 @@
   }
   .intro-knoppen button {
     padding: 10px 16px;
+  }
+  .team-aanwezig {
+    justify-content: center;
+    text-align: center;
   }
 }
