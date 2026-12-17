@@ -4,6 +4,7 @@ import { getSpelstatus } from "../api/spelstatus";
 import { getMe } from "../api/auth";
 import "./spelstatus.css";
 import StrandSprint from "./strandsprint";
+import Introductie from "./introductie";
 import { useSpelMeldingen, Meldingen } from "./meldingen";
 
 const SpelstatusContext = createContext(null);
@@ -135,7 +136,7 @@ function SpelersScherm({ children, pad, search }) {
   if (ALTIJD_OPEN.includes(pad)) return metStatus;
   if (spelstatus.isSpelbegeleider) return children;
   if (spelstatus.status === "Geen competitie" || spelstatus.status === "Wachten") {
-    return <div className="spel-wacht"><h1>Wachten op de spelbegeleider</h1><p>{spelstatus.competitieNaam || "Er is nog geen competitie voor jouw team."}</p><p>{spelstatus.status === "Wachten" ? "De eerste ronde is nog niet gestart." : "Zodra jouw team kan deelnemen, wordt het spel beschikbaar."}</p><StrandSprint /><Link to="/ranglijst">Bekijk de ranglijst</Link><Link to="/">Naar inloggen</Link></div>;
+    return <div className="spel-wacht"><h1>Wachten op de spelbegeleider</h1><p>{spelstatus.competitieNaam || "Er is nog geen competitie voor jouw team."}</p><p>{spelstatus.status === "Wachten" ? "De eerste ronde is nog niet gestart." : "Zodra jouw team kan deelnemen, wordt het spel beschikbaar."}</p><Introductie competitieId={spelstatus.competitieId} totaalRondes={spelstatus.totaalRondes} /><StrandSprint /><Link to="/ranglijst">Bekijk de ranglijst</Link><Link to="/">Naar inloggen</Link></div>;
   }
   return metStatus;
 }
