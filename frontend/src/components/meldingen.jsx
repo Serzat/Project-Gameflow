@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import "./meldingen.css";
 
-const ZICHTBAAR_MS = 3500;
+// Hoe lang een pop-up blijft staan (10 seconden), zodat je rustig kunt lezen en op Oké kunt klikken
+const ZICHTBAAR_MS = 10000;
 
 // Kijkt naar de spelstatus en maakt een melding als er iets verandert in het spel:
 // een nieuwe ronde, nog 1 minuut of een ronde afgelopen.
