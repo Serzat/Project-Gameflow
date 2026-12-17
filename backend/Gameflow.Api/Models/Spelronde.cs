@@ -43,4 +43,20 @@ public static class Spelronde
 
         return ronde?.Nummer ?? 1;
     }
+
+    // Loopt deze ronde op dit moment?
+    public static bool LooptNu(Ronde ronde, DateTime nuUtc) =>
+        ronde.GestartOpUtc is DateTime gestart && nuUtc < gestart.AddMinutes(ronde.DuurMinuten);
+
+    // De begeleider stopt een lopende ronde: de duur wordt ingekort tot de minuten die al
+    // voorbij zijn (naar beneden afgerond), zodat de ronde meteen als afgelopen telt.
+    // De volgende ronde start NIET vanzelf: de spelers krijgen eerst hun feedback.
+    // Geeft false als de ronde niet loopt.
+    public static bool Stop(Ronde ronde, DateTime nuUtc)
+    {
+        if (!LooptNu(ronde, nuUtc)) return false;
+
+        ronde.DuurMinuten = Math.Max(0, (int)Math.Floor((nuUtc - ronde.GestartOpUtc!.Value).TotalMinutes));
+        return true;
+    }
 }

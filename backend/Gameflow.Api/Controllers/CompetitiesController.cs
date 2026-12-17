@@ -202,11 +202,39 @@ namespace Gameflow.Api.Controllers
             return Ok(rondes);
         }
 
-        // Start a round manually (optioneel met ?versnel=true om de vorige ronde direct te stoppen)
+        // Een lopende ronde direct stoppen. De volgende ronde start bewust niet vanzelf:
+        // de spelers zien eerst hun feedback, daarna start de begeleider zelf de volgende ronde.
+        [HttpPost("{competitieId}/rondes/{nummer}/stoppen")]
+        [Authorize(Roles = Roles.Spelbegeleider)]
+        public async Task<IActionResult> StopRonde(int competitieId, int nummer, CancellationToken ct)
+        {
+            using var slot = await RondeSlot.NeemAsync(ct);
+
+            var competitie = await _db.Competities.AsNoTracking().FirstOrDefaultAsync(c => c.Id == competitieId, ct);
+            if (competitie == null) return NotFound("De competitie bestaat niet.");
+            if (competitie.IsAfgesloten) return BadRequest("Deze competitie is afgesloten.");
+
+            var ronde = await _db.Rondes.FirstOrDefaultAsync(r => r.CompetitieId == competitieId && r.Nummer == nummer, ct);
+            if (ronde == null) return NotFound("De ronde bestaat niet.");
+
+            if (!Spelronde.Stop(ronde, DateTime.UtcNow))
+            {
+                return BadRequest("Deze ronde loopt niet.");
+            }
+
+            await _db.SaveChangesAsync(ct);
+
+            // Meteen de resultaten en feedback van de ronde berekenen
+            await _simulatie.VerwerkAfgelopenRondesAsync(competitieId, ct);
+
+            return Ok(ronde);
+        }
+
+        // Start a round manually
         [HttpPost("{competitieId}/rondes/{nummer}/start")]
         [Authorize(Roles = Roles.Spelbegeleider)]
         public async Task<IActionResult> StartRonde(
-            int competitieId, int nummer, CancellationToken ct, [FromQuery] bool versnel = false)
+            int competitieId, int nummer, CancellationToken ct)
         {
             // NIEUW: vergrendel ook de databaseversie van de ronde.
             using var slot = await RondeSlot.NeemAsync(ct);
@@ -266,20 +294,11 @@ namespace Gameflow.Api.Controllers
                     vorigeRonde.GestartOpUtc.Value
                         .AddMinutes(vorigeRonde.DuurMinuten);
 
+                // Wil de begeleider niet wachten, dan stopt hij eerst de ronde (StopRonde)
                 if (DateTime.UtcNow < vorigeEindtijd)
                 {
-                    if (!versnel)
-                    {
-                        return BadRequest(
-                            "De vorige ronde is nog bezig.");
-                    }
-
-                    // Verkort de duur van de vorige ronde zodat hij direct als afgelopen geldt
-                    int verstrekenMinuten = Math.Max(
-                        0,
-                        (int)Math.Floor((DateTime.UtcNow - vorigeRonde.GestartOpUtc.Value).TotalMinutes));
-                    vorigeRonde.DuurMinuten = verstrekenMinuten;
-                    await _db.SaveChangesAsync(ct);
+                    return BadRequest(
+                        "De vorige ronde is nog bezig. Stop hem eerst.");
                 }
             }
 
