@@ -349,6 +349,18 @@
   justify-content: center;
 }
 
+.ov-kpi-info:focus-visible {
+  outline: 2px solid #e58a24;
+  outline-offset: 2px;
+}
+
+/* Wie minder beweging wil (instelling van het apparaat), krijgt geen draai-animatie */
+@media (prefers-reduced-motion: reduce) {
+  .ov-kpi-binnen {
+    transition: none;
+  }
+}
+
 .ov-kpi-info:hover {
   border-color: var(--kpi-kleur);
   color: var(--kpi-kleur);

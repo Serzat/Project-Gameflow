@@ -144,7 +144,8 @@ function maakKpi(kpi, team) {
 
 // ONDERDELEN
 
-// Een KPI-kaart met twee kanten: voor de cijfers, achter de uitleg (klik op het i-icoontje)
+// Een KPI-kaart met twee kanten: voor de cijfers, achter de uitleg (klik op het i-icoontje).
+// De kant die je niet ziet is 'inert': niet aan te klikken en niet bereikbaar met Tab.
 function KpiKaart({ kpi }) {
   const [omgedraaid, setOmgedraaid] = useState(false);
 
@@ -162,7 +163,7 @@ function KpiKaart({ kpi }) {
   return (
     <div className={omgedraaid ? "ov-kpi-flip omgedraaid" : "ov-kpi-flip"} style={{ "--kpi-kleur": kpi.kleur }}>
       <div className="ov-kpi-binnen">
-        <div className="ov-kpi" aria-hidden={omgedraaid}>
+        <div className="ov-kpi" inert={omgedraaid}>
           <div className="ov-kpi-kop">
             <span className="ov-kpi-icoon">
               <Icoon naam={kpi.icoon} grootte={16} />
@@ -192,7 +193,7 @@ function KpiKaart({ kpi }) {
         </div>
 
         {kpi.uitleg && (
-          <div className="ov-kpi ov-kpi-achter" aria-hidden={!omgedraaid}>
+          <div className="ov-kpi ov-kpi-achter" inert={!omgedraaid}>
             <div className="ov-kpi-kop">
               <span className="ov-kpi-icoon">
                 <Icoon naam={kpi.icoon} grootte={16} />
