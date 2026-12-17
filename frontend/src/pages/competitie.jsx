@@ -124,6 +124,17 @@ export default function Competitie() {
     finally { setBezig(false); }
   }
 
+  async function stopEnStartVolgendeRonde() {
+    if (!actief || !volgendeRonde) return;
+    setBezig(true); setFout(""); setMelding("");
+    try {
+      await startRonde(actief.id, volgendeRonde.nummer, { versnel: true });
+      setRondes(await getRondes(actief.id));
+      setMelding(`Huidige ronde gestopt. Ronde ${volgendeRonde.nummer} is direct gestart.`);
+    } catch (err) { setFout(foutTekst(err)); }
+    finally { setBezig(false); }
+  }
+
   // De competitie afsluiten: hij blijft in de database, maar verdwijnt uit de lijst
   async function afsluiten() {
     if (!window.confirm(`Weet je zeker dat je "${actief.naam}" wilt afsluiten? Dit kan niet ongedaan worden gemaakt.`)) return;
@@ -140,44 +151,68 @@ export default function Competitie() {
   }
 
   if (!user || !opties) return (
-    <Layout menuItems={[]} gebruiker={{ naam: "", rol: "" }} kruimel={["Competitie"]}>
-      <div className="competitie-page"><h1>Competitie</h1><p role="status">{fout || "Gegevens laden..."}</p>{fout && <a href="/">Naar inloggen</a>}</div>
-    </Layout>
+      <Layout menuItems={[]} gebruiker={{ naam: "", rol: "" }} kruimel={["Competitie"]}>
+        <div className="competitie-page"><h1>Competitie</h1><p role="status">{fout || "Gegevens laden..."}</p>{fout && <a href="/">Naar inloggen</a>}</div>
+      </Layout>
   );
 
   const volgende = actueleRondes.findIndex(ronde => !ronde.gestartOpUtc);
   const magStarten = !!spelstatus && volgende >= 0 && (volgende === 0 || rondeStatus(actueleRondes[volgende - 1], nu) === "Afgelopen");
 
+  const laatstGestartIndex = [...actueleRondes]
+      .map((ronde, index) => ({ ronde, index }))
+      .reverse()
+      .find(({ ronde }) => !!ronde.gestartOpUtc)?.index ?? -1;
+
+  const volgendeRonde =
+      laatstGestartIndex >= 0 && laatstGestartIndex + 1 < actueleRondes.length
+          ? actueleRondes[laatstGestartIndex + 1]
+          : null;
+
   return (
-    <Layout menuItems={HOST_MENU} gebruiker={{ naam: user.username, rol: "Spelbegeleider" }} kruimel={["Spelopzet", "Competitie"]}>
-      <div className="competitie-page">
-        <header className="cp-kop"><span>✦ SPELOPZET ✦</span><h1>Competitie instellen</h1><p>Stel de deelnemende teams en rondes in voordat het spel begint.</p></header>
-        <form onSubmit={opslaan}>
-          <fieldset className="cp-kaart" disabled={bezig}>
-            <legend>Competitiegegevens</legend>
-            <div className="cp-basis">
-              <label>Naam competitie<input required maxLength={100} value={naam} onChange={e => setNaam(e.target.value)} placeholder="Naam van de competitie" /></label>
-              <label>Aantal teams<select value={teams.length} onChange={e => wijzigAantal(Number(e.target.value))}>{[2, 3, 4].map(n => <option key={n}>{n}</option>)}</select></label>
-            </div>
-            <div className="cp-modus"><span>Actief startprofiel: <strong>{modus === "custom" ? "Custom" : "Standaard"}</strong></span><a href="/startprofiel">Wijzig startprofiel</a></div>
-            <h2>Deelnemende teams</h2>
-            <div className="cp-grid">{teams.map((type, i) => <label key={i}>Team {i + 1}<select value={type} onChange={e => setTeams(vorige => vorige.map((t, j) => j === i ? e.target.value : t))}>{opties.resortTypes.map(t => <option key={t} value={t} disabled={t !== type && teams.includes(t)}>{TEAM_NAMEN[t]}</option>)}</select></label>)}</div>
-          </fieldset>
-          <fieldset className="cp-kaart" disabled={bezig}>
-            <legend>Ronde-instellingen</legend><p>Kies per ronde een speelduur.</p>
-            <div className="cp-grid">{duren.map((duur, i) => <label key={i}>Ronde {i + 1}<select value={duur} onChange={e => setDuren(vorige => vorige.map((d, j) => i === j ? Number(e.target.value) : d))}>{opties.rondeDuren.map(d => <option key={d} value={d}>{d} minuten</option>)}</select></label>)}</div>
-            <p>Totale speeltijd: <strong>{duren.reduce((a, b) => a + b, 0)} minuten</strong></p>
-          </fieldset>
-          <button className="cp-knop" disabled={bezig} type="submit">Competitie aanmaken</button>
-        </form>
-        {competities.length > 0 && <section className="cp-kaart cp-beheer">
-          <h2>Competitie beheren</h2>
-          <label>Kies een competitie<select value={actief?.id ?? ""} disabled={bezig} onChange={e => selecteerCompetitie(e.target.value)}><option value="" disabled>Selecteer competitie</option>{competities.map(c => <option key={c.id} value={c.id}>{c.naam} (#{c.id})</option>)}</select></label>
-          {actief && <><p>Teams: {actieveTeams.map(t => t.naam).join(", ")}</p><p>Startprofiel: {actief.modus}</p><RondeTimer spelstatus={spelstatus} />{statusFout && <p role="alert">Spelstatus niet beschikbaar. Opnieuw verbinden…</p>}<div className="cp-grid">{actueleRondes.map((r, i) => <div className="cp-ronde" key={r.id}><strong>Ronde {r.nummer}</strong><span>{r.duurMinuten} minuten</span><span>{rondeStatus(r, nu)}</span>{i === volgende && <button className="cp-knop" disabled={bezig || !magStarten} onClick={() => starten(r.nummer)}>Start ronde {r.nummer}</button>}</div>)}</div><div className="cp-afsluiten"><button className="cp-knop" type="button" disabled={bezig} onClick={afsluiten}>Competitie afsluiten</button></div></>}
-        </section>}
-        {melding && <p className="cp-melding" role="status">{melding}</p>}
-        {fout && <p className="cp-fout" role="alert">{fout}</p>}
-      </div>
-    </Layout>
+      <Layout menuItems={HOST_MENU} gebruiker={{ naam: user.username, rol: "Spelbegeleider" }} kruimel={["Spelopzet", "Competitie"]}>
+        <div className="competitie-page">
+          <header className="cp-kop"><span>✦ SPELOPZET ✦</span><h1>Competitie instellen</h1><p>Stel de deelnemende teams en rondes in voordat het spel begint.</p></header>
+          <form onSubmit={opslaan}>
+            <fieldset className="cp-kaart" disabled={bezig}>
+              <legend>Competitiegegevens</legend>
+              <div className="cp-basis">
+                <label>Naam competitie<input required maxLength={100} value={naam} onChange={e => setNaam(e.target.value)} placeholder="Naam van de competitie" /></label>
+                <label>Aantal teams<select value={teams.length} onChange={e => wijzigAantal(Number(e.target.value))}>{[2, 3, 4].map(n => <option key={n}>{n}</option>)}</select></label>
+              </div>
+              <div className="cp-modus"><span>Actief startprofiel: <strong>{modus === "custom" ? "Custom" : "Standaard"}</strong></span><a href="/startprofiel">Wijzig startprofiel</a></div>
+              <h2>Deelnemende teams</h2>
+              <div className="cp-grid">{teams.map((type, i) => <label key={i}>Team {i + 1}<select value={type} onChange={e => setTeams(vorige => vorige.map((t, j) => j === i ? e.target.value : t))}>{opties.resortTypes.map(t => <option key={t} value={t} disabled={t !== type && teams.includes(t)}>{TEAM_NAMEN[t]}</option>)}</select></label>)}</div>
+            </fieldset>
+            <fieldset className="cp-kaart" disabled={bezig}>
+              <legend>Ronde-instellingen</legend><p>Kies per ronde een speelduur.</p>
+              <div className="cp-grid">{duren.map((duur, i) => <label key={i}>Ronde {i + 1}<select value={duur} onChange={e => setDuren(vorige => vorige.map((d, j) => i === j ? Number(e.target.value) : d))}>{opties.rondeDuren.map(d => <option key={d} value={d}>{d} minuten</option>)}</select></label>)}</div>
+              <p>Totale speeltijd: <strong>{duren.reduce((a, b) => a + b, 0)} minuten</strong></p>
+            </fieldset>
+            <button className="cp-knop" disabled={bezig} type="submit">Competitie aanmaken</button>
+          </form>
+          {competities.length > 0 && <section className="cp-kaart cp-beheer">
+            <h2>Competitie beheren</h2>
+            <label>Kies een competitie<select value={actief?.id ?? ""} disabled={bezig} onChange={e => selecteerCompetitie(e.target.value)}><option value="" disabled>Selecteer competitie</option>{competities.map(c => <option key={c.id} value={c.id}>{c.naam} (#{c.id})</option>)}</select></label>
+            {actief && <>
+              <p>Teams: {actieveTeams.map(t => t.naam).join(", ")}</p>
+              <p>Startprofiel: {actief.modus}</p>
+              <RondeTimer spelstatus={spelstatus} />
+              {statusFout && <p role="alert">Spelstatus niet beschikbaar. Opnieuw verbinden…</p>}
+              <div className="cp-grid">{actueleRondes.map((r, i) => <div className="cp-ronde" key={r.id}><strong>Ronde {r.nummer}</strong><span>{r.duurMinuten} minuten</span><span>{rondeStatus(r, nu)}</span>{i === volgende && <button className="cp-knop" disabled={bezig || !magStarten} onClick={() => starten(r.nummer)}>Start ronde {r.nummer}</button>}</div>)}</div>
+              <div className="cp-afsluiten">
+                {volgendeRonde && (
+                    <button className="cp-knop cp-knop-versnel" type="button" disabled={bezig} onClick={stopEnStartVolgendeRonde}>
+                      Stop ronde &amp; start ronde {volgendeRonde.nummer}
+                    </button>
+                )}
+                <button className="cp-knop" type="button" disabled={bezig} onClick={afsluiten}>Competitie afsluiten</button>
+              </div>
+            </>}
+          </section>}
+          {melding && <p className="cp-melding" role="status">{melding}</p>}
+          {fout && <p className="cp-fout" role="alert">{fout}</p>}
+        </div>
+      </Layout>
   );
 }
