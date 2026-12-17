@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router";
 import { getSpelstatus } from "../api/spelstatus";
 import { getMe } from "../api/auth";
@@ -98,8 +98,11 @@ function SpelersScherm({ children, pad, search }) {
   // De ranglijst en de eindstand blijven op elk moment toegankelijk voor ingelogde gebruikers.
   if (spelstatus && !spelstatus.isSpelbegeleider && !ALTIJD_OPEN.includes(pad)) {
     if (spelstatus.status === "Actief" && !ACTIEVE_PAGINAS.includes(pad)) bestemming = "/overzicht";
+    // Laatste ronde klaar: iedereen gaat meteen naar de eindstand met het podium.
+    // Vanaf de eindstand mag je nog wel zelf naar de feedback van de laatste ronde.
+    if (spelstatus.status === "Voltooid" && pad !== "/feedback") bestemming = "/eindstand";
     // NIEUW: na verwerking automatisch naar de feedback van de juiste ronde.
-    if (["Afgelopen", "Voltooid"].includes(spelstatus.status)) {
+    if (spelstatus.status === "Afgelopen") {
       if (pad !== "/feedback" || zoek.get("competitie") !== String(spelstatus.competitieId) ||
           zoek.get("team") !== String(spelstatus.teamId) || zoek.get("ronde") !== String(spelstatus.rondeNummer)) {
         bestemming = `/feedback?competitie=${spelstatus.competitieId}&team=${spelstatus.teamId}&ronde=${spelstatus.rondeNummer}`;
@@ -109,6 +112,15 @@ function SpelersScherm({ children, pad, search }) {
   useEffect(() => {
     if (bestemming) navigate(bestemming, { replace: true });
   }, [bestemming, navigate]);
+
+  // Op het moment dat het spel klaar is, gaat iedereen naar de eindstand, ook wie op de ranglijst stond.
+  const vorigeStatus = useRef(null);
+  useEffect(() => {
+    if (!spelstatus || spelstatus.isSpelbegeleider) return;
+    const wasBezig = vorigeStatus.current && vorigeStatus.current !== "Voltooid";
+    vorigeStatus.current = spelstatus.status;
+    if (wasBezig && spelstatus.status === "Voltooid" && pad !== "/eindstand") navigate("/eindstand");
+  }, [spelstatus, pad, navigate]);
 
   if (bestemming) return <div className="spel-wacht"><p>Volgend scherm wordt geladen…</p></div>;
   if (fout) return <div className="spel-wacht"><h1>Spelstatus niet beschikbaar</h1><p>{fout.status === 401 ? "Log eerst in." : "Verbinding met de backend wordt opnieuw geprobeerd."}</p><Link to="/">Naar inloggen</Link></div>;
