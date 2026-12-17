@@ -155,6 +155,35 @@
   font-weight: 700;
 }
 
+/* Animatie: de blokken groeien omhoog, eerst brons, dan zilver, dan goud */
+.es-blok {
+  transform-origin: bottom;
+  animation: es-groei 0.7s ease-out both;
+}
+.es-team {
+  animation: es-verschijn 0.4s ease-out both;
+}
+.es-plek-3 .es-blok { animation-delay: 0s; }
+.es-plek-2 .es-blok { animation-delay: 0.35s; }
+.es-plek-1 .es-blok { animation-delay: 0.7s; }
+.es-plek-3 .es-team { animation-delay: 0.6s; }
+.es-plek-2 .es-team { animation-delay: 0.95s; }
+.es-plek-1 .es-team { animation-delay: 1.3s; }
+
+@keyframes es-groei {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes es-verschijn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Geen animatie voor wie dat in zijn instellingen uit heeft staan */
+@media (prefers-reduced-motion: reduce) {
+  .es-blok, .es-team { animation: none; }
+}
+
 /* Telefoon: kleinere titel en lagere podiumblokken */
 @media (max-width: 600px) {
   .es-kop h1 {
