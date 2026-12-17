@@ -284,6 +284,76 @@
   line-height: 1.25;
 }
 
+/* KPI-kaart die omdraait: voor de cijfers, achter de uitleg */
+.ov-kpi-flip {
+  perspective: 1000px;
+}
+
+.ov-kpi-binnen {
+  position: relative;
+  height: 100%;
+  transition: transform 0.5s;
+  transform-style: preserve-3d;
+}
+
+.ov-kpi-flip.omgedraaid .ov-kpi-binnen {
+  transform: rotateY(180deg);
+}
+
+.ov-kpi-binnen > .ov-kpi {
+  height: 100%;
+  box-sizing: border-box;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ov-kpi-binnen > .ov-kpi:hover {
+  transform: none;
+}
+
+/* De achterkant ligt precies over de voorkant en staat al omgedraaid */
+.ov-kpi-binnen > .ov-kpi-achter,
+.ov-kpi-binnen > .ov-kpi-achter:hover {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  overflow-y: auto;
+}
+
+.ov-kpi-uitleg {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #4d6460;
+}
+
+/* Rond knopje: i op de voorkant, x op de achterkant */
+.ov-kpi-info {
+  margin-left: auto;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid #8aa39f;
+  background: transparent;
+  color: #4d6460;
+  font-family: inherit;
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ov-kpi-info:hover {
+  border-color: var(--kpi-kleur);
+  color: var(--kpi-kleur);
+}
+
 .ov-kpi-midden {
   display: flex;
   align-items: baseline;

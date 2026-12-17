@@ -134,6 +134,7 @@ function maakKpi(kpi, team) {
     label: meta.label,
     kleur: meta.kleur,
     icoon: meta.icoon,
+    uitleg: meta.uitleg,
     waarde: meta.formaat(kpi.waarde),
     eenheid: typeof meta.eenheid === "function" ? meta.eenheid(team) : meta.eenheid,
     balk: tussen0en100(meta.balk(kpi.waarde, team)),
@@ -143,34 +144,65 @@ function maakKpi(kpi, team) {
 
 // ONDERDELEN
 
+// Een KPI-kaart met twee kanten: voor de cijfers, achter de uitleg (klik op het i-icoontje)
 function KpiKaart({ kpi }) {
+  const [omgedraaid, setOmgedraaid] = useState(false);
+
+  const knop = (kant) => (
+    <button
+      type="button"
+      className="ov-kpi-info"
+      onClick={() => setOmgedraaid(kant === "voor")}
+      aria-label={kant === "voor" ? `Uitleg over ${kpi.label}` : "Terug naar de cijfers"}
+    >
+      {kant === "voor" ? "i" : "×"}
+    </button>
+  );
+
   return (
-    <div className="ov-kpi" style={{ "--kpi-kleur": kpi.kleur }}>
-      <div className="ov-kpi-kop">
-        <span className="ov-kpi-icoon">
-          <Icoon naam={kpi.icoon} grootte={16} />
-        </span>
-        <span className="ov-kpi-label">{kpi.label}</span>
-      </div>
+    <div className={omgedraaid ? "ov-kpi-flip omgedraaid" : "ov-kpi-flip"} style={{ "--kpi-kleur": kpi.kleur }}>
+      <div className="ov-kpi-binnen">
+        <div className="ov-kpi" aria-hidden={omgedraaid}>
+          <div className="ov-kpi-kop">
+            <span className="ov-kpi-icoon">
+              <Icoon naam={kpi.icoon} grootte={16} />
+            </span>
+            <span className="ov-kpi-label">{kpi.label}</span>
+            {kpi.uitleg && knop("voor")}
+          </div>
+          <div className="ov-kpi-midden">
+            <span className="ov-kpi-waarde">
+              {kpi.waarde}
+              {kpi.eenheid && <small>{kpi.eenheid}</small>}
+            </span>
 
-      <div className="ov-kpi-midden">
-        <span className="ov-kpi-waarde">
-          {kpi.waarde}
-          {kpi.eenheid && <small>{kpi.eenheid}</small>}
-        </span>
+            {kpi.verschil !== null && kpi.verschil !== 0 && (
+              <span className={kpi.verschil > 0 ? "ov-trend ov-trend-goed" : "ov-trend ov-trend-slecht"}>
+                <Icoon naam={kpi.verschil > 0 ? "omhoog" : "omlaag"} grootte={12} />
+                {metTeken(kpi.verschil)}
+              </span>
+            )}
+          </div>
 
-        {kpi.verschil !== null && kpi.verschil !== 0 && (
-          <span className={kpi.verschil > 0 ? "ov-trend ov-trend-goed" : "ov-trend ov-trend-slecht"}>
-            <Icoon naam={kpi.verschil > 0 ? "omhoog" : "omlaag"} grootte={12} />
-            {metTeken(kpi.verschil)}
-          </span>
+          {kpi.verschil === null && <span className="ov-kpi-subtekst">Startwaarde</span>}
+
+          <div className="ov-kpi-balk">
+            <div className="ov-kpi-vulling" style={{ width: `${kpi.balk}%` }} />
+          </div>
+        </div>
+
+        {kpi.uitleg && (
+          <div className="ov-kpi ov-kpi-achter" aria-hidden={!omgedraaid}>
+            <div className="ov-kpi-kop">
+              <span className="ov-kpi-icoon">
+                <Icoon naam={kpi.icoon} grootte={16} />
+              </span>
+              <span className="ov-kpi-label">{kpi.label}</span>
+              {knop("achter")}
+            </div>
+            <p className="ov-kpi-uitleg">{kpi.uitleg}</p>
+          </div>
         )}
-      </div>
-
-      {kpi.verschil === null && <span className="ov-kpi-subtekst">Startwaarde</span>}
-
-      <div className="ov-kpi-balk">
-        <div className="ov-kpi-vulling" style={{ width: `${kpi.balk}%` }} />
       </div>
     </div>
   );
