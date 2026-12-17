@@ -1,0 +1,115 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import Layout from "../components/layout";
+import { getRanglijst } from "../api/ranglijst";
+import { useSpelstatusContext } from "../components/spelstatus";
+import "./eindstand.css";
+
+const TEAM_MENU = [
+  { label: "Overzicht", href: "/overzicht", icoon: "overzicht" },
+  { label: "Beslissingen", href: "/beslissingen", icoon: "beslissingen" },
+  { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
+  { label: "Feedback", href: "/feedback", icoon: "feedback" },
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
+];
+
+const HOST_MENU = [
+  { label: "Startprofiel", href: "/startprofiel", icoon: "profiel" },
+  { label: "Competitie", href: "/competitie", icoon: "host" },
+  { label: "Spelers", href: "/host", icoon: "host" },
+  { label: "Beslissingen", href: "/beslissingen-overzicht", icoon: "beslissingen" },
+  { label: "Ranglijst", href: "/ranglijst", icoon: "ranglijst" },
+  { label: "Woordspel", href: "/woordspel", icoon: "woordspel" },
+];
+
+// Zelfde volgorde als de ranglijst: score, dan doelen, dan KPI-score, dan naam
+function sorteer(teams) {
+  return [...teams].sort((a, b) =>
+    b.score - a.score || b.behaaldeDoelen - a.behaaldeDoelen || b.gemiddeldeKpi - a.gemiddeldeKpi || a.naam.localeCompare(b.naam));
+}
+
+// Eén blok op het podium
+function PodiumPlek({ team, plek, isSpelbegeleider }) {
+  if (!team) return <div className={`es-plek es-plek-${plek} es-plek-leeg`} />;
+  return (
+    <div className={`es-plek es-plek-${plek}${!isSpelbegeleider && team.eigen ? " es-plek-eigen" : ""}`}>
+      <div className="es-team">
+        <span className="es-medaille">{plek}</span>
+        <strong>{team.naam}</strong>
+        <span>{team.score} punten</span>
+        {!isSpelbegeleider && team.eigen && <em>Jouw team</em>}
+      </div>
+      <div className="es-blok">{plek}</div>
+    </div>
+  );
+}
+
+export default function Eindstand() {
+  const spelstatus = useSpelstatusContext();
+  const isSpelbegeleider = spelstatus?.isSpelbegeleider === true;
+  const afgelopen = spelstatus?.status === "Voltooid";
+  const [teams, setTeams] = useState([]);
+  const [melding, setMelding] = useState("Eindstand laden…");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getRanglijst(controller.signal)
+      .then((gegevens) => {
+        setTeams(Array.isArray(gegevens?.teams) ? gegevens.teams : []);
+        setMelding("");
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") setMelding(err.message);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const ranglijst = sorteer(teams);
+  const [eerste, tweede, derde] = ranglijst;
+  const rest = ranglijst.slice(3);
+
+  return (
+    <Layout
+      menuItems={isSpelbegeleider ? HOST_MENU : TEAM_MENU}
+      gebruiker={isSpelbegeleider
+        ? { naam: "Spelbegeleider", rol: "Spelbegeleider" }
+        : { naam: spelstatus?.teamNaam || "Speler", rol: "Speler" }}
+      kruimel={["Eindstand"]}
+    >
+      <div className="es-pagina">
+        <div className="es-kop">
+          <span className="es-tag">{afgelopen ? "Competitie afgelopen" : "Tussenstand"}</span>
+          <h1>{afgelopen && eerste ? `${eerste.naam} wint!` : "Eindstand"}</h1>
+          <p>
+            {afgelopen
+              ? "Alle rondes zijn gespeeld. Dit is de definitieve stand."
+              : "Het spel is nog bezig. De eindstand staat vast na de laatste ronde."}
+          </p>
+        </div>
+
+        {melding && <div className="es-melding" role="status">{melding}</div>}
+
+        {ranglijst.length > 0 && (
+          <div className="es-podium" aria-label="Podium met de top 3">
+            <PodiumPlek team={tweede} plek={2} isSpelbegeleider={isSpelbegeleider} />
+            <PodiumPlek team={eerste} plek={1} isSpelbegeleider={isSpelbegeleider} />
+            <PodiumPlek team={derde} plek={3} isSpelbegeleider={isSpelbegeleider} />
+          </div>
+        )}
+
+        {rest.length > 0 && (
+          <ol className="es-rest" start={4}>
+            {rest.map((team) => (
+              <li key={team.resortType ?? team.naam} className={!isSpelbegeleider && team.eigen ? "es-rest-eigen" : ""}>
+                <span>{team.naam}{!isSpelbegeleider && team.eigen ? " (jouw team)" : ""}</span>
+                <strong>{team.score} punten</strong>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <Link className="es-terug" to="/ranglijst">Bekijk de volledige ranglijst</Link>
+      </div>
+    </Layout>
+  );
+}
