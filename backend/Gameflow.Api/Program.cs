@@ -59,6 +59,30 @@ builder.Services.AddIdentityApiEndpoints<User>(options =>
 .AddRoles<IdentityRole>()
 .AddEntityFrameworkStores<GameflowDb>();
 
+// Beveiliging van het inlog-cookie (zelfde aanpak als in mijn portfolio-backend):
+// - HttpOnly: JavaScript kan het cookie niet uitlezen (beschermt tegen XSS)
+// - SameSite Lax: andere websites kunnen het cookie niet meesturen bij formulieren (beschermt tegen CSRF)
+// - Secure online: het cookie gaat alleen over https
+// - Een API stuurt geen gebruikers door naar een inlogpagina, maar geeft 401 (niet ingelogd) of 403 (geen toegang)
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
+    options.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+
 var app = builder.Build();
 
 // Lokaal (Development, ook in Docker Compose) de database meteen bijwerken naar de nieuwste migratie.

@@ -37,6 +37,19 @@ function hoogsteTeam(teams, veld) {
   return teams.reduce((hoogste, team) => !hoogste || team[veld] > hoogste[veld] ? team : hoogste, null);
 }
 
+// Pijltje naast de positie: gestegen (▲), gezakt (▼) of gelijk gebleven (–) sinds de vorige ronde
+function PlekPijl({ vorigePlek, plek }) {
+  if (!vorigePlek) return null; // ronde 1: nog niets om mee te vergelijken
+  const verschil = vorigePlek - plek;
+  if (verschil > 0) {
+    return <span className="ranglijst-pijl ranglijst-pijl-omhoog" title={`${verschil} plek(ken) gestegen`}>▲{verschil}</span>;
+  }
+  if (verschil < 0) {
+    return <span className="ranglijst-pijl ranglijst-pijl-omlaag" title={`${-verschil} plek(ken) gezakt`}>▼{-verschil}</span>;
+  }
+  return <span className="ranglijst-pijl ranglijst-pijl-gelijk" title="Zelfde plek als vorige ronde">–</span>;
+}
+
 export default function Ranglijst() {
   const spelstatus = useSpelstatusContext();
   const [sortering, setSortering] = useState("score");
@@ -146,7 +159,10 @@ export default function Ranglijst() {
                 {ranglijst.length === 0 && <tr><td colSpan={10}>Nog geen teams in de competitie.</td></tr>}
                 {ranglijst.map((team, index) => (
                   <tr key={team.resortType ?? team.naam} className={!isSpelbegeleider && team.eigen ? "ranglijst-eigen-team" : ""}>
-                    <td className={index === 0 ? "ranglijst-eerste" : ""}><strong>{index + 1}</strong></td>
+                    <td className={index === 0 ? "ranglijst-eerste" : ""}>
+                      <strong>{index + 1}</strong>
+                      {sortering === "score" && <PlekPijl vorigePlek={team.vorigePlek} plek={index + 1} />}
+                    </td>
                     <td><strong>{team.naam}{!isSpelbegeleider && team.eigen ? " (jouw team)" : ""}</strong></td>
                     <td><strong>{team.score}</strong></td>
                     <td>{team.behaaldeDoelen}/{team.totaalDoelen}</td><td>{team.gemiddeldeKpi}</td>
