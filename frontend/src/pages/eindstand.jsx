@@ -28,6 +28,17 @@ function sorteer(teams) {
     b.score - a.score || b.behaaldeDoelen - a.behaaldeDoelen || b.gemiddeldeKpi - a.gemiddeldeKpi || a.naam.localeCompare(b.naam));
 }
 
+// Prijzen per KPI: welk team scoorde het hoogst op dit onderdeel?
+const PRIJZEN = [
+  { key: "bezetting", titel: "Beste bezetting", eenheid: "%" },
+  { key: "gast", titel: "Beste gastbeleving", eenheid: " / 100" },
+  { key: "duurzaam", titel: "Meest duurzaam", eenheid: " / 100" },
+];
+
+function winnaarVan(teams, key) {
+  return teams.reduce((beste, team) => (!beste || team[key] > beste[key] ? team : beste), null);
+}
+
 // Confetti-stukjes: plek, kleur en vertraging volgen uit het nummer, zodat het er elke keer hetzelfde uitziet
 const CONFETTI_KLEUREN = ["#d9a441", "#e58a24", "#264f4b", "#9fb3b0", "#c08a5b"];
 
@@ -139,6 +150,24 @@ export default function Eindstand() {
               </li>
             ))}
           </ol>
+        )}
+
+        {ranglijst.length > 0 && (
+          <section className="es-prijzen" aria-label="Prijzen per KPI">
+            <h2>Prijzen per onderdeel</h2>
+            <div className="es-prijzen-rij">
+              {PRIJZEN.map((prijs) => {
+                const winnaar = winnaarVan(ranglijst, prijs.key);
+                return (
+                  <div key={prijs.key} className="es-prijs">
+                    <span>{prijs.titel}</span>
+                    <strong>{winnaar.naam}</strong>
+                    <em>{winnaar[prijs.key]}{prijs.eenheid}</em>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         )}
 
         <Link className="es-terug" to="/ranglijst">Bekijk de volledige ranglijst</Link>

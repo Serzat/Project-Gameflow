@@ -227,6 +227,46 @@
   font-weight: 700;
 }
 
+/* Prijzen per KPI */
+.es-prijzen {
+  margin: 0 auto 24px;
+}
+.es-prijzen h2 {
+  margin: 0 0 12px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 20px;
+}
+.es-prijzen-rij {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.es-prijs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #fbf6ec;
+  border: 1px solid #dccdae;
+  border-top: 4px solid #e58a24;
+}
+.es-prijs span {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #b4631c;
+}
+.es-prijs strong {
+  font-size: 16px;
+}
+.es-prijs em {
+  font-style: normal;
+  font-size: 13px;
+  color: #5b6b62;
+}
+
 /* Telefoon: kleinere titel en lagere podiumblokken */
 @media (max-width: 600px) {
   .es-kop h1 {
@@ -247,5 +287,9 @@
 
   .es-blok {
     font-size: 24px;
+  }
+
+  .es-prijzen-rij {
+    grid-template-columns: 1fr;
   }
 }
