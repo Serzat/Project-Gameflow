@@ -48,4 +48,26 @@
 @media (max-width: 920px) { .ranglijst-stats { grid-template-columns: 1fr; } .ranglijst-onder-kaarten { grid-template-columns: 1fr; } }
 .ranglijst-eindstand-knop { display: block; margin-bottom: 18px; padding: 14px 18px; border-radius: 9px; background: #264f4b; color: #fbf6ec; font-weight: 700; text-decoration: none; text-align: center; }
 .ranglijst-eindstand-knop:hover { background: #1d3e3b; }
+/* Pijltjes naast de positie */
+.ranglijst-pijl {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.ranglijst-pijl-omhoog { background: #e3efdf; color: #3d7a4c; animation: ranglijst-pijl-in 0.5s ease-out; }
+.ranglijst-pijl-omlaag { background: #f6e0da; color: #b2492f; animation: ranglijst-pijl-in 0.5s ease-out; }
+.ranglijst-pijl-gelijk { color: #8a9a92; }
+
+@keyframes ranglijst-pijl-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ranglijst-pijl { animation: none; }
+}
+
 @media (max-width: 570px) { .ranglijst-heading, .ranglijst-tabel-kop { align-items: flex-start; flex-direction: column; } .ranglijst-page h1 { font-size: 26px; } .ranglijst-prestatie { grid-template-columns: 1fr auto; } .ranglijst-prestatie span { grid-column: 1 / -1; } }

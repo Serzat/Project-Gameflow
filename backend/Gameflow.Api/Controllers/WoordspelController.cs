@@ -1,9 +1,12 @@
 ﻿using Gameflow.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Gameflow.Api.Controllers;
 
+// Beveiliging: het woordspel is alleen voor ingelogde gebruikers
 [ApiController]
+[Authorize]
 [Route("api/woordspel")]
 [Tags("Woordspel")]
 public class WoordspelController : ControllerBase

@@ -18,6 +18,8 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
         var doelen = await db.Doelen.AsNoTracking().Where(d => d.Modus == competitie.Modus).ToListAsync(ct);
         var behaald = await db.BehaaldeDoelen.AsNoTracking().Where(b => b.CompetitieId == competitie.Id).ToListAsync(ct);
         var teams = new List<RanglijstTeam>();
+        // Stand na de vorige ronde per team: score, doelen en gemiddelde (voor de pijltjes)
+        var vorige = new Dictionary<string, (decimal Score, int Doelen, decimal Gemiddelde)>();
         foreach (var team in deelnemers)
         {
             var p = team.Startwaarden ?? await startprofielService.GetProfielAsync(team.ResortType, ct);
@@ -31,6 +33,20 @@ public class RanglijstService(GameflowDb db, IStartprofielService startprofielSe
             teams.Add(new RanglijstTeam(team.Naam, Score(ronde), nu.Bezettingsgraad, nu.Gasttevredenheid, nu.Duurzaamheidsscore,
                 Score(ronde) - Score(ronde - 1), team.ResortType == eigenResort, Aantal(ronde), ids.Count,
                 Math.Round(Gemiddelde(ronde), 1), team.ResortType, nu.Winst));
+            vorige[team.ResortType] = (Score(ronde - 1), Aantal(ronde - 1), Math.Round(Gemiddelde(ronde - 1), 1));
+        }
+
+        // Vanaf ronde 2: op welke plek stond elk team na de vorige ronde? (zelfde volgorde-regels als hieronder)
+        if (ronde >= 2)
+        {
+            var vorigeVolgorde = teams
+                .OrderByDescending(t => vorige[t.ResortType].Score)
+                .ThenByDescending(t => vorige[t.ResortType].Doelen)
+                .ThenByDescending(t => vorige[t.ResortType].Gemiddelde)
+                .ThenBy(t => t.Naam)
+                .Select(t => t.ResortType)
+                .ToList();
+            teams = teams.Select(t => t with { VorigePlek = vorigeVolgorde.IndexOf(t.ResortType) + 1 }).ToList();
         }
         return new RanglijstResponse(ronde, Spelopties.AantalRondes, teams.OrderByDescending(t => t.Score)
             .ThenByDescending(t => t.BehaaldeDoelen).ThenByDescending(t => t.GemiddeldeKpi).ThenBy(t => t.Naam).ToList());

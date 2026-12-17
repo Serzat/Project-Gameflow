@@ -1,0 +1,366 @@
+/* INTRODUCTIE OP HET WACHTSCHERM: uitleg in stappen over je eigen resort */
+
+.intro {
+  --resort-kleur: #264f4b;
+  width: 100%;
+  max-width: 620px;
+  margin: 22px auto 4px;
+  padding: 22px 26px 20px;
+  box-sizing: border-box;
+  text-align: center;
+  background: #fbf6ec;
+  border: 1px solid #dccdae;
+  border-top: 6px solid var(--resort-kleur);
+  border-radius: 20px;
+  box-shadow: 0 18px 40px -24px rgba(38, 79, 75, 0.45);
+  color: #264f4b;
+}
+
+.intro-kop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.intro-tag {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #f6dfc4;
+  color: #b4631c;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.intro-overslaan {
+  border: none;
+  background: none;
+  color: #5b6b62;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Voortgangsbalk in de kleur van het resort */
+.intro-balk {
+  height: 5px;
+  margin: 14px 0 18px;
+  border-radius: 3px;
+  background: #eadfca;
+  overflow: hidden;
+}
+.intro-balk div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--resort-kleur);
+  transition: width 0.35s ease-out;
+}
+
+/* Eén stap. Bij elke nieuwe stap schuift de inhoud zacht in beeld. */
+.intro-stap {
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: intro-in 0.4s ease-out;
+}
+
+.intro-stap h2 {
+  margin: 6px 0 8px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 30px;
+  color: #264f4b;
+}
+
+.intro-groot-icoon {
+  font-size: 64px;
+  line-height: 1;
+  animation: intro-stuiter 1.2s ease-in-out 0.3s;
+}
+
+.intro-tekst {
+  max-width: 460px;
+  margin: 4px auto 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #4d6460 !important;
+}
+
+.intro-klein {
+  margin-top: 14px !important;
+  font-size: 12px;
+  color: #8a9a92 !important;
+}
+
+/* Startcijfers in een raster van 3 x 2 */
+.intro-cijfers {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.intro-cijfers div {
+  padding: 12px 8px;
+  border-radius: 12px;
+  background: #f4ead6;
+}
+.intro-cijfers span {
+  display: block;
+  font-size: 12px;
+  color: #5b6b62;
+}
+.intro-cijfers strong {
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 22px;
+}
+
+/* Kansen (groen) en gevaren (rood) */
+.intro-lijst {
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.intro-lijst li {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f4ead6;
+  font-size: 15px;
+}
+.intro-kans {
+  border-left: 5px solid #5c8f6b;
+}
+.intro-kans::before {
+  content: "▲ ";
+  color: #3d7a4c;
+}
+.intro-gevaar {
+  border-left: 5px solid #d4654f;
+}
+.intro-gevaar::before {
+  content: "▼ ";
+  color: #b2492f;
+}
+.intro-lijst-uitleg li {
+  border-left: 5px solid var(--resort-kleur);
+}
+
+/* De drie rollen, je eigen rol springt eruit */
+.intro-rollen {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.intro-rol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 10px;
+  border-radius: 12px;
+  background: #f4ead6;
+  font-size: 13px;
+}
+.intro-rol span {
+  color: #5b6b62;
+}
+.intro-rol em {
+  margin-top: auto;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 12px;
+  color: #5b6b62;
+}
+.intro-rol-jij {
+  background: var(--resort-kleur);
+  color: #fbf6ec;
+  transform: scale(1.04);
+}
+.intro-rol-jij span,
+.intro-rol-jij em {
+  color: #fbf6ec;
+}
+
+/* Puntjes om direct naar een stap te springen */
+.intro-punten {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin: 18px 0 14px;
+}
+.intro-punten button {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: #dccdae;
+  cursor: pointer;
+  transition: width 0.25s, background 0.25s;
+}
+.intro-punten button.actief {
+  width: 26px;
+  background: var(--resort-kleur);
+}
+
+.intro-knoppen {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.intro-knoppen button {
+  font: inherit;
+  padding: 11px 22px;
+  border: 1px solid #dccdae;
+  border-radius: 999px;
+  background: #fbf6ec;
+  color: #264f4b;
+  font-weight: 700;
+  cursor: pointer;
+}
+.intro-knoppen button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.intro-knoppen .intro-hoofdknop {
+  border-color: var(--resort-kleur);
+  background: var(--resort-kleur);
+  color: #fff;
+}
+
+.intro button:focus-visible,
+.intro-opnieuw:focus-visible {
+  outline: 3px solid #e58a24;
+  outline-offset: 2px;
+}
+
+/* Na het sluiten: een kleine knop om de uitleg opnieuw te zien */
+.intro-opnieuw {
+  font: inherit;
+  font-size: 14px;
+  margin: 18px auto 0;
+  padding: 9px 18px;
+  border: 1px solid #dccdae;
+  border-radius: 999px;
+  background: #fbf6ec;
+  color: #264f4b;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Live balk met de teamleden */
+.team-aanwezig {
+  width: 100%;
+  max-width: 620px;
+  margin: 18px auto 0;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 14px;
+  background: rgba(251, 246, 236, 0.92);
+  border: 1px solid #dccdae;
+  color: #264f4b;
+  transition: box-shadow 0.3s, border-color 0.3s;
+}
+.team-aanwezig-tekst {
+  font-weight: 700;
+  font-size: 14px;
+}
+.team-aanwezig-rollen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.team-aanwezig-rollen span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed #c9b994;
+  font-size: 12px;
+  color: #8a9a92;
+}
+.team-aanwezig-rollen span.bezet {
+  border-style: solid;
+  border-color: #264f4b;
+  background: #264f4b;
+  color: #fbf6ec;
+}
+/* Er is net iemand bijgekomen: de balk licht even op */
+.team-aanwezig-nieuw {
+  border-color: #e58a24;
+  box-shadow: 0 0 0 4px rgba(229, 138, 36, 0.35);
+}
+.team-aanwezig-compleet {
+  border-color: #5c8f6b;
+}
+.team-aanwezig-compleet .team-aanwezig-tekst {
+  color: #3d7a4c;
+}
+
+@keyframes intro-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes intro-stuiter {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-12px) rotate(-6deg); }
+  70% { transform: translateY(0) rotate(4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-aanwezig {
+    transition: none;
+  }
+  .intro-stap,
+  .intro-groot-icoon {
+    animation: none;
+  }
+  .intro-balk div,
+  .intro-punten button {
+    transition: none;
+  }
+}
+
+/* Telefoon: alles onder elkaar en iets kleiner */
+@media (max-width: 560px) {
+  .intro {
+    padding: 18px 16px 16px;
+  }
+  .intro-stap {
+    min-height: 0;
+  }
+  .intro-stap h2 {
+    font-size: 24px;
+  }
+  .intro-groot-icoon {
+    font-size: 52px;
+  }
+  .intro-cijfers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .intro-rollen {
+    grid-template-columns: 1fr;
+  }
+  .intro-rol-jij {
+    transform: none;
+  }
+  .intro-knoppen button {
+    padding: 10px 16px;
+  }
+  .team-aanwezig {
+    justify-content: center;
+    text-align: center;
+  }
+}

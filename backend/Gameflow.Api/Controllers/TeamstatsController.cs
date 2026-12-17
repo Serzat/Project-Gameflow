@@ -1,9 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Gameflow.Api.Accounts;
 using Gameflow.Api.Services;
 using Gameflow.Api.Dtos;
 namespace Gameflow.Api.Controllers;
 
+// Beveiliging: alleen ingelogde gebruikers; toevoegen en verwijderen mag alleen de spelbegeleider
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class TeamstatsController : ControllerBase{
     
@@ -26,6 +30,7 @@ public class TeamstatsController : ControllerBase{
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.Spelbegeleider)]
     public async Task<IActionResult> PostTeamStats(TeamsStatsInputDto dto) {
         await _service.postTS(dto);
         
@@ -33,6 +38,7 @@ public class TeamstatsController : ControllerBase{
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = Roles.Spelbegeleider)]
     public async Task<IActionResult> DeleteTeamStats(int id) {
         if (!await _service.deleteTS(id)) {
             return NotFound(new { message = "Id not found" });

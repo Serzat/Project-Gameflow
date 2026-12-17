@@ -168,4 +168,45 @@ public class RanglijstTests {
         //Assert: de winst van ronde 2, niet die van ronde 1
         Assert.Equal(450m, beach.Winst);
     }
+
+    [Fact]
+    public async Task VorigePlekVoorDePijltjesTest() {
+        //Arrange: in ronde 1 staat beach bovenaan, in ronde 2 haalt winter hem in
+        var database = TestDbContext();
+        var context = new RanglijstService(database, new StartprofielService(database));
+        int competitieId = await MaakCompetitieAsync(database);
+
+        database.TeamStanden.Add(new TeamStand { CompetitieId = competitieId, ResortType = "beach", RondeNummer = 1, Rondescore = 80 });
+        database.TeamStanden.Add(new TeamStand { CompetitieId = competitieId, ResortType = "winter", RondeNummer = 1, Rondescore = 40 });
+        database.TeamStanden.Add(new TeamStand { CompetitieId = competitieId, ResortType = "beach", RondeNummer = 2, Rondescore = 40 });
+        database.TeamStanden.Add(new TeamStand { CompetitieId = competitieId, ResortType = "winter", RondeNummer = 2, Rondescore = 100 });
+        await database.SaveChangesAsync();
+
+        //Act
+        var ranglijst = await context.GetRanglijstAsync(null, CancellationToken.None);
+        var beach = ranglijst.Teams.First(t => t.ResortType == "beach");
+        var winter = ranglijst.Teams.First(t => t.ResortType == "winter");
+
+        //Assert: winter staat nu 1e (gemiddelde 70 tegen 60) en stond eerst 2e
+        Assert.Equal("Winter Resort", ranglijst.Teams[0].Naam);
+        Assert.Equal(2, winter.VorigePlek);
+        Assert.Equal(1, beach.VorigePlek);
+    }
+
+    [Fact]
+    public async Task InRonde1GeenVorigePlekTest() {
+        //Arrange
+        var database = TestDbContext();
+        var context = new RanglijstService(database, new StartprofielService(database));
+        int competitieId = await MaakCompetitieAsync(database);
+
+        database.TeamStanden.Add(new TeamStand { CompetitieId = competitieId, ResortType = "beach", RondeNummer = 1, Rondescore = 80 });
+        await database.SaveChangesAsync();
+
+        //Act
+        var ranglijst = await context.GetRanglijstAsync(null, CancellationToken.None);
+
+        //Assert: na ronde 1 is er nog geen vorige plek, dus geen pijltjes
+        Assert.All(ranglijst.Teams, t => Assert.Null(t.VorigePlek));
+    }
 }

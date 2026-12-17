@@ -1,11 +1,15 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Gameflow.Api.Accounts;
 using Microsoft.EntityFrameworkCore;
 using Gameflow.Api.Models;
 using Gameflow.Api.Data;
 
 namespace Gameflow.Api.Controllers
 {
+    // Beveiliging: alleen de spelbegeleider mag de teams en startprofielen van een competitie opvragen
     [ApiController]
+    [Authorize(Roles = Roles.Spelbegeleider)]
     [Route("api/competities/{competitieId}/teams")]
     public class TeamsController : ControllerBase
     {

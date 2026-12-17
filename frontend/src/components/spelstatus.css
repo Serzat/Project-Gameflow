@@ -6,8 +6,23 @@
 .spel-timer-laatste { color: #972e20; border-color: #d78a72; background: #fbe4dd; }
 .spel-wacht { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; background: #efe3cb; color: #264f4b; font-family: "DM Sans", sans-serif; }
 .spel-wacht a { color: #264f4b; text-decoration: underline; }
-.spel-wacht h1 { margin: 0 0 12px; font-family: "Josefin Sans", sans-serif; font-size: 40px; letter-spacing: 1px; color: #264f4b; }
+.spel-wacht h1 { margin: 0 0 12px; font-family: "Josefin Sans", sans-serif; font-size: 40px; line-height: 1.15; letter-spacing: 1px; color: #264f4b; }
 .spel-wacht p { margin: 4px 0; color: #4d6460; }
+/* Label met een knipperend bolletje: het spel kan elk moment beginnen */
+.spel-wacht-live { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 6px 14px; border-radius: 999px; background: #fbf6ec; border: 1px solid #dccdae; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #b4631c; }
+.spel-wacht-live i { width: 9px; height: 9px; border-radius: 50%; background: #e58a24; animation: spel-wacht-puls 1.4s ease-in-out infinite; }
+@keyframes spel-wacht-puls { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.7); } }
+@media (prefers-reduced-motion: reduce) { .spel-wacht-live i { animation: none; } }
+/* Knoppen onderaan het wachtscherm: drie kaarten naast elkaar */
+.spel-wacht-knoppen { width: 100%; max-width: 760px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px auto 0; }
+.spel-wacht .spel-wacht-knop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 12px; border: 1px solid #dccdae; border-radius: 14px; background: #fbf6ec; color: #264f4b; font: inherit; text-decoration: none; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
+.spel-wacht .spel-wacht-knop:hover { transform: translateY(-2px); border-color: #e58a24; box-shadow: 0 12px 24px -16px rgba(38, 79, 75, 0.45); }
+.spel-wacht .spel-wacht-knop:focus-visible { outline: 3px solid #e58a24; outline-offset: 2px; }
+.spel-wacht-knop-icoon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 4px; border-radius: 50%; background: #264f4b; color: #fbf6ec; }
+.spel-wacht-knop strong { font-size: 15px; }
+.spel-wacht-knop small { font-size: 12px; color: #5b6b62; }
+.spel-wacht .spel-wacht-knop-rustig .spel-wacht-knop-icoon { background: #eadfca; color: #264f4b; }
+@media (prefers-reduced-motion: reduce) { .spel-wacht .spel-wacht-knop { transition: none; } .spel-wacht .spel-wacht-knop:hover { transform: none; } }
 .cp-beheer > .spel-timer { margin: 12px 0; align-items: flex-start; }
 /* Telefoon: kleinere timer in de bovenbalk en kleinere titel op het wachtscherm */
 @media (max-width: 520px) {
@@ -15,4 +30,8 @@
   .spel-timer strong { font-size: 14px; }
   .spel-timer [role="timer"] { font-size: 18px; }
   .spel-wacht h1 { font-size: 28px; }
+  .spel-wacht-knoppen { grid-template-columns: 1fr; }
+  .spel-wacht .spel-wacht-knop { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; text-align: left; column-gap: 12px; }
+  .spel-wacht-knop-icoon { margin-bottom: 0; }
+  .spel-wacht-knop small { flex-basis: 100%; padding-left: 52px; margin-top: -8px; }
 }
