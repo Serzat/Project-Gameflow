@@ -175,3 +175,15 @@
   background: #e3efe0;
   color: #3e6b34;
 }
+/* Telefoon: titel en vernieuw-knop onder elkaar, kleinere titel.
+   De tabel scrolt al zijwaarts in zijn eigen vak. */
+@media (max-width: 600px) {
+  .bo-kop {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .bo-kop h1 {
+    font-size: 26px;
+  }
+}
