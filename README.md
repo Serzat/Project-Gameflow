@@ -1,5 +1,7 @@
 # Gameflow – Resort Management
 
+Site: https://ca-gameflow-web.purpleforest-80a6dee6.germanywestcentral.azurecontainerapps.io/
+
 Gameflow is een bedrijfssimulatie voor het semester SE3 van De Haagse Hogeschool. Teams beheren een resort (beach, winter, cruise of city) en nemen per ronde beslissingen over prijs, marketing, personeel, investeringen en duurzaamheid. Een spelbegeleider maakt de competitie aan en volgt de teams.
 
 ## Techniek
