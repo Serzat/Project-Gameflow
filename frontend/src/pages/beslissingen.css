@@ -238,6 +238,56 @@
   color: #264f4b;
 }
 
+/* UITLEG BESLISSINGEN */
+
+.bs-terug-boven {
+  margin-bottom: 12px;
+}
+
+.bs-sectie-titel {
+  margin: 0 0 12px;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #264f4b;
+  text-align: left;
+}
+
+.bs-uitleg-tekst {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4d6460;
+}
+
+.bs-kleur-amber {
+  --bs-kleur: #e0822a;
+}
+
+.bs-kleur-rood {
+  --bs-kleur: #b3452f;
+}
+
+.bs-kleur-groen {
+  --bs-kleur: #4f8a4a;
+}
+
+.bs-kleur-petrol {
+  --bs-kleur: #264f4b;
+}
+
+.bs-kleur-blauwgroen {
+  --bs-kleur: #327b81;
+}
+
+.bs-kleur-paars {
+  --bs-kleur: #7b5ea7;
+}
+
+.bs-kleur-goud {
+  --bs-kleur: #d4a017;
+}
+
 /* KLEINERE SCHERMEN */
 
 @media (max-width: 1100px) {

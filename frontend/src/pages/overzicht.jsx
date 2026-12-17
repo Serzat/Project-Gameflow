@@ -35,45 +35,54 @@ const getal = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 1 });
 // Hoe elke KPI eruitziet. De naam (bijv. "bezettingsgraad") is de key uit de backend.
 // formaat: hoe de waarde wordt getoond
 // balk:    hoe vol het balkje is (0 t/m 100)
+// uitleg:  korte uitleg voor de speler, zichtbaar via het i-icoontje
 const KPI_META = {
   bezettingsgraad: {
     label: "Bezettingsgraad", kleur: "#327b81", icoon: "bed",
+    uitleg: "Hoeveel procent van je kamers bezet is. Stijgt door een prijs onder de marktprijs, marketing, extra personeel en blije gasten. Je personeel bepaalt het maximum: één medewerker kan 3 kamers bedienen.",
     formaat: (w) => `${getal.format(w)}%`,
     balk: (w) => w,
   },
   kamerprijs: {
     label: "Gem. kamerprijs", kleur: "#5c8f6b", icoon: "tag",
+    uitleg: "Wat een gast per nacht betaalt. Boven de marktprijs komen er minder gasten en worden ze minder tevreden; eronder trek je meer gasten maar verdien je minder per nacht.",
     formaat: (w) => euro.format(w),
     balk: (w) => (w / 300) * 100,
   },
   winst: {
     label: "Winst & cashflow", kleur: "#e58a24", icoon: "trend",
+    uitleg: "Omzet min kosten van deze ronde. Omzet = bezette kamernachten × kamerprijs (plus extra omzet van investeringen). Kosten zijn o.a. personeel (€ 400 p.p.), kamers (€ 100 per kamer), € 10 per nacht, energie, marketing en je andere keuzes.",
     formaat: (w) => euro.format(w),
     balk: (w, team) => (team.budget > 0 ? (w / team.budget) * 100 : 0),
   },
   gasttevredenheid: {
     label: "Gasttevredenheid", kleur: "#d4654f", icoon: "ster", eenheid: "/100",
+    uitleg: "Hoe blij je gasten zijn (0–100). Stijgt door onderhoud, nieuwe investeringen, genoeg personeel en een prijs onder de markt. Daalt als je resort overvol is (boven 95%). Blije gasten zorgen weer voor meer boekingen.",
     formaat: (w) => getal.format(w),
     balk: (w) => w,
   },
   personeelstevredenheid: {
     label: "Personeelstevredenheid", kleur: "#8a6fb0", icoon: "host", eenheid: "/100",
+    uitleg: "Hoe blij je medewerkers zijn (0–100). Training en een lage werkdruk (weinig kamers per medewerker) helpen. Elke ontslagen medewerker kost 5 punten.",
     formaat: (w) => getal.format(w),
     balk: (w) => w,
   },
   duurzaamheidsscore: {
     label: "Duurzaamheidsscore", kleur: "#6b9a5b", icoon: "blad", eenheid: "/100",
+    uitleg: "Hoe groen je resort is (0–100). Stijgt eenmalig bij elke nieuwe duurzaamheidsmaatregel en elke ronde met een groen energiecontract.",
     formaat: (w) => getal.format(w),
     balk: (w) => w,
   },
   marktaandeel: {
     label: "Marktaandeel", kleur: "#3f7fa6", icoon: "taart",
+    uitleg: "Jouw deel van de markt. Stijgt als je bezetting stijgt (elke 10% extra bezetting = +1% marktaandeel) en daalt als je bezetting zakt.",
     formaat: (w) => `${getal.format(w)}%`,
     // Marktaandeel start rond 2-4%, dus een volle balk is 10% (anders blijft hij bijna leeg)
     balk: (w) => w * 10,
   },
   bezetteKamers: {
     label: "Bezette kamers", kleur: "#264f4b", icoon: "sleutel",
+    uitleg: "Hoeveel kamers gemiddeld bezet zijn: je aantal kamers × de bezettingsgraad.",
     formaat: (w) => getal.format(w),
     eenheid: (team) => `/${team.aantalKamers}`,
     balk: (w, team) => (team.aantalKamers > 0 ? (w / team.aantalKamers) * 100 : 0),
@@ -125,6 +134,7 @@ function maakKpi(kpi, team) {
     label: meta.label,
     kleur: meta.kleur,
     icoon: meta.icoon,
+    uitleg: meta.uitleg,
     waarde: meta.formaat(kpi.waarde),
     eenheid: typeof meta.eenheid === "function" ? meta.eenheid(team) : meta.eenheid,
     balk: tussen0en100(meta.balk(kpi.waarde, team)),
@@ -134,34 +144,66 @@ function maakKpi(kpi, team) {
 
 // ONDERDELEN
 
+// Een KPI-kaart met twee kanten: voor de cijfers, achter de uitleg (klik op het i-icoontje).
+// De kant die je niet ziet is 'inert': niet aan te klikken en niet bereikbaar met Tab.
 function KpiKaart({ kpi }) {
+  const [omgedraaid, setOmgedraaid] = useState(false);
+
+  const knop = (kant) => (
+    <button
+      type="button"
+      className="ov-kpi-info"
+      onClick={() => setOmgedraaid(kant === "voor")}
+      aria-label={kant === "voor" ? `Uitleg over ${kpi.label}` : "Terug naar de cijfers"}
+    >
+      {kant === "voor" ? "i" : "×"}
+    </button>
+  );
+
   return (
-    <div className="ov-kpi" style={{ "--kpi-kleur": kpi.kleur }}>
-      <div className="ov-kpi-kop">
-        <span className="ov-kpi-icoon">
-          <Icoon naam={kpi.icoon} grootte={16} />
-        </span>
-        <span className="ov-kpi-label">{kpi.label}</span>
-      </div>
+    <div className={omgedraaid ? "ov-kpi-flip omgedraaid" : "ov-kpi-flip"} style={{ "--kpi-kleur": kpi.kleur }}>
+      <div className="ov-kpi-binnen">
+        <div className="ov-kpi" inert={omgedraaid}>
+          <div className="ov-kpi-kop">
+            <span className="ov-kpi-icoon">
+              <Icoon naam={kpi.icoon} grootte={16} />
+            </span>
+            <span className="ov-kpi-label">{kpi.label}</span>
+            {kpi.uitleg && knop("voor")}
+          </div>
+          <div className="ov-kpi-midden">
+            <span className="ov-kpi-waarde">
+              {kpi.waarde}
+              {kpi.eenheid && <small>{kpi.eenheid}</small>}
+            </span>
 
-      <div className="ov-kpi-midden">
-        <span className="ov-kpi-waarde">
-          {kpi.waarde}
-          {kpi.eenheid && <small>{kpi.eenheid}</small>}
-        </span>
+            {kpi.verschil !== null && kpi.verschil !== 0 && (
+              <span className={kpi.verschil > 0 ? "ov-trend ov-trend-goed" : "ov-trend ov-trend-slecht"}>
+                <Icoon naam={kpi.verschil > 0 ? "omhoog" : "omlaag"} grootte={12} />
+                {metTeken(kpi.verschil)}
+              </span>
+            )}
+          </div>
 
-        {kpi.verschil !== null && kpi.verschil !== 0 && (
-          <span className={kpi.verschil > 0 ? "ov-trend ov-trend-goed" : "ov-trend ov-trend-slecht"}>
-            <Icoon naam={kpi.verschil > 0 ? "omhoog" : "omlaag"} grootte={12} />
-            {metTeken(kpi.verschil)}
-          </span>
+          {kpi.verschil === null && <span className="ov-kpi-subtekst">Startwaarde</span>}
+
+          <div className="ov-kpi-balk">
+            <div className="ov-kpi-vulling" style={{ width: `${kpi.balk}%` }} />
+          </div>
+        </div>
+
+        {kpi.uitleg && (
+          <div className="ov-kpi ov-kpi-achter" inert={!omgedraaid}>
+            <div className="ov-kpi-kop">
+              <span className="ov-kpi-icoon">
+                <Icoon naam={kpi.icoon} grootte={16} />
+              </span>
+              <span className="ov-kpi-label">{kpi.label}</span>
+              {knop("achter")}
+            </div>
+            <p className="ov-kpi-uitleg">{kpi.uitleg}</p>
+          </div>
         )}
-      </div>
-
-      {kpi.verschil === null && <span className="ov-kpi-subtekst">Startwaarde</span>}
-
-      <div className="ov-kpi-balk">
-        <div className="ov-kpi-vulling" style={{ width: `${kpi.balk}%` }} />
       </div>
     </div>
   );
