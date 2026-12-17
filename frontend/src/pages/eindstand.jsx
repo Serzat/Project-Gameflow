@@ -54,6 +54,7 @@ function PodiumPlek({ team, plek, isSpelbegeleider }) {
   return (
     <div className={`es-plek es-plek-${plek}${!isSpelbegeleider && team.eigen ? " es-plek-eigen" : ""}`}>
       <div className="es-team">
+        {plek === 1 && <span className="es-kroon" aria-hidden="true">👑</span>}
         <span className="es-medaille">{plek}</span>
         <strong>{team.naam}</strong>
         <span>{team.score} punten</span>
@@ -88,6 +89,15 @@ export default function Eindstand() {
   const [eerste, tweede, derde] = ranglijst;
   const rest = ranglijst.slice(3);
 
+  // Persoonlijke regel voor het eigen team, bijvoorbeeld "Jullie zijn 2e geworden!"
+  const eigenPlek = ranglijst.findIndex((team) => team.eigen) + 1;
+  let eigenTekst = "";
+  if (!isSpelbegeleider && eigenPlek > 0) {
+    if (!afgelopen) eigenTekst = `Jullie staan nu ${eigenPlek}e.`;
+    else if (eigenPlek === 1) eigenTekst = "Gefeliciteerd, jullie hebben gewonnen!";
+    else eigenTekst = `Jullie zijn ${eigenPlek}e geworden!`;
+  }
+
   return (
     <Layout
       menuItems={isSpelbegeleider ? HOST_MENU : TEAM_MENU}
@@ -107,6 +117,8 @@ export default function Eindstand() {
               : "Het spel is nog bezig. De eindstand staat vast na de laatste ronde."}
           </p>
         </div>
+
+        {eigenTekst && <p className="es-eigen-tekst">{eigenTekst}</p>}
 
         {melding && <div className="es-melding" role="status">{melding}</div>}
 
