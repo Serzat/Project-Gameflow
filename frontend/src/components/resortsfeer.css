@@ -16,15 +16,15 @@
 
 /* Winter: koele kleuren en vallende sneeuw */
 .sfeer-winter {
-  background: linear-gradient(180deg, #dfeaee 0%, #efe3cb 70%);
+  background: linear-gradient(180deg, #c8dbe4 0%, #e3e8e2 45%, #efe3cb 80%);
 }
 .sfeer-sneeuw {
   position: absolute;
   top: -12px;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
-  opacity: 0.85;
+  box-shadow: 0 0 4px 1px rgba(110, 145, 165, 0.55);
+  opacity: 0.95;
   animation: sfeer-val linear infinite;
 }
 @keyframes sfeer-val {
