@@ -154,3 +154,26 @@
   color: #264f4b;
   font-weight: 700;
 }
+
+/* Telefoon: kleinere titel en lagere podiumblokken */
+@media (max-width: 600px) {
+  .es-kop h1 {
+    font-size: 28px;
+  }
+
+  .es-podium {
+    gap: 8px;
+  }
+
+  .es-team strong {
+    font-size: 14px;
+  }
+
+  .es-plek-1 .es-blok { height: 120px; }
+  .es-plek-2 .es-blok { height: 90px; }
+  .es-plek-3 .es-blok { height: 70px; }
+
+  .es-blok {
+    font-size: 24px;
+  }
+}
