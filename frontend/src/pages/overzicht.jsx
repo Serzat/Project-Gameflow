@@ -176,6 +176,8 @@ function maakKpi(kpi, team) {
 function KpiKaart({ kpi }) {
   const [omgedraaid, setOmgedraaid] = useState(false);
   const getoond = useOptellen(kpi.getal);
+  // Gestegen? Kaart licht kort groen op. Gedaald? Kort rood.
+  const flits = !kpi.verschil ? "" : kpi.verschil > 0 ? " ov-kpi-gestegen" : " ov-kpi-gedaald";
 
   const knop = (kant) => (
     <button
@@ -191,7 +193,7 @@ function KpiKaart({ kpi }) {
   return (
     <div className={omgedraaid ? "ov-kpi-flip omgedraaid" : "ov-kpi-flip"} style={{ "--kpi-kleur": kpi.kleur }}>
       <div className="ov-kpi-binnen">
-        <div className="ov-kpi" inert={omgedraaid}>
+        <div className={`ov-kpi${flits}`} inert={omgedraaid}>
           <div className="ov-kpi-kop">
             <span className="ov-kpi-icoon">
               <Icoon naam={kpi.icoon} grootte={16} />
