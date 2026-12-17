@@ -25,3 +25,6 @@ export async function kiesModus(modus) {
     throw new Error("Het profiel kon niet worden opgeslagen.", { cause: err });
   }
 }
+// Het startprofiel van één resorttype (budget, kamers, personeel, ...)
+export const getStartprofiel = (resortType, signal) =>
+  apiRequest(`/startprofielen/${resortType}`, { signal });

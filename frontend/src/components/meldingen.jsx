@@ -20,7 +20,8 @@ export function useSpelMeldingen(spelstatus) {
     if (!oud) return;
 
     let nieuw = null;
-    if (status === "Actief" && (oud.status !== "Actief" || oud.rondeNummer !== rondeNummer)) {
+    // Van wachten naar ronde 1: geen pop-up, want dan tellen we af (zie aftellen.jsx)
+    if (status === "Actief" && oud.status !== "Wachten" && (oud.status !== "Actief" || oud.rondeNummer !== rondeNummer)) {
       nieuw = { icoon: "🚀", titel: `Ronde ${rondeNummer}`, tekst: `van ${totaalRondes} is gestart. Succes!`, soort: "start" };
     } else if (status === "Actief" && oud.seconden > 60 && seconden <= 60 && seconden > 0) {
       nieuw = { icoon: "⏰", titel: "Nog 1 minuut!", tekst: "Vergeet je beslissingen niet op te slaan.", soort: "haast" };
