@@ -47,3 +47,16 @@
   font-size: 13px;
   color: #7a7762;
 }
+
+/* Telefoon: minder ruimte rondom, zodat het spelveld zo breed mogelijk is */
+@media (max-width: 520px) {
+  .ss-sprint {
+    margin: 16px auto;
+    padding: 10px;
+  }
+
+  .ss-sprint-kop {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
