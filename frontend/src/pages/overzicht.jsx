@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Layout from "../components/layout";
 import Icoon from "../components/icoon";
 import { getOverzicht } from "../api/overzicht";
@@ -121,6 +121,32 @@ function metTeken(n) {
   return n >= 0 ? `+${tekst}` : `−${tekst}`;
 }
 
+// Laat een getal in ongeveer een seconde omhoog (of omlaag) tellen naar de nieuwe waarde.
+// Wie minder beweging wil (instelling van het apparaat), ziet meteen het eindgetal.
+function useOptellen(doel, duur = 900) {
+  const [waarde, setWaarde] = useState(0);
+  const vorige = useRef(0);
+
+  useEffect(() => {
+    const geenBeweging = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const tijd = geenBeweging ? 0 : duur;
+    const start = vorige.current;
+    const begin = performance.now();
+    let frame;
+    function stap(nu) {
+      const voortgang = tijd === 0 ? 1 : Math.min(1, (nu - begin) / tijd);
+      const zacht = 1 - Math.pow(1 - voortgang, 3); // snel beginnen, rustig eindigen
+      vorige.current = start + (doel - start) * zacht;
+      setWaarde(vorige.current);
+      if (voortgang < 1) frame = requestAnimationFrame(stap);
+    }
+    frame = requestAnimationFrame(stap);
+    return () => cancelAnimationFrame(frame);
+  }, [doel, duur]);
+
+  return waarde;
+}
+
 // Zet een KPI uit de backend ({ key, waarde, vorige }) om naar wat de kaart nodig heeft
 function maakKpi(kpi, team) {
   const meta = KPI_META[kpi.key];
@@ -135,7 +161,8 @@ function maakKpi(kpi, team) {
     kleur: meta.kleur,
     icoon: meta.icoon,
     uitleg: meta.uitleg,
-    waarde: meta.formaat(kpi.waarde),
+    getal: kpi.waarde,
+    formaat: meta.formaat,
     eenheid: typeof meta.eenheid === "function" ? meta.eenheid(team) : meta.eenheid,
     balk: tussen0en100(meta.balk(kpi.waarde, team)),
     verschil,
@@ -148,6 +175,9 @@ function maakKpi(kpi, team) {
 // De kant die je niet ziet is 'inert': niet aan te klikken en niet bereikbaar met Tab.
 function KpiKaart({ kpi }) {
   const [omgedraaid, setOmgedraaid] = useState(false);
+  const getoond = useOptellen(kpi.getal);
+  // Gestegen? Kaart licht kort groen op. Gedaald? Kort rood.
+  const flits = !kpi.verschil ? "" : kpi.verschil > 0 ? " ov-kpi-gestegen" : " ov-kpi-gedaald";
 
   const knop = (kant) => (
     <button
@@ -163,7 +193,7 @@ function KpiKaart({ kpi }) {
   return (
     <div className={omgedraaid ? "ov-kpi-flip omgedraaid" : "ov-kpi-flip"} style={{ "--kpi-kleur": kpi.kleur }}>
       <div className="ov-kpi-binnen">
-        <div className="ov-kpi" inert={omgedraaid}>
+        <div className={`ov-kpi${flits}`} inert={omgedraaid}>
           <div className="ov-kpi-kop">
             <span className="ov-kpi-icoon">
               <Icoon naam={kpi.icoon} grootte={16} />
@@ -173,7 +203,7 @@ function KpiKaart({ kpi }) {
           </div>
           <div className="ov-kpi-midden">
             <span className="ov-kpi-waarde">
-              {kpi.waarde}
+              {kpi.formaat(getoond)}
               {kpi.eenheid && <small>{kpi.eenheid}</small>}
             </span>
 

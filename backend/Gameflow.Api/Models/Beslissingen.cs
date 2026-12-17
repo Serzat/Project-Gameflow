@@ -53,6 +53,10 @@ public class Beslissingen {
     [MaxLength(10)]
     public string BudgetVerdeling { get; set; } = "50/50";
 
+    // Heeft de Resort manager het budget vrijgegeven? Pas dan mogen Finance en People
+    // opslaan en indienen, en ligt de verdeling vast voor de rest van de ronde.
+    public bool BudgetVrijgegeven { get; set; }
+
     // Finance & Operations: "Grijs" of "Groen" (leeg = Grijs)
     [MaxLength(20)]
     public string? Energiecontract { get; set; }

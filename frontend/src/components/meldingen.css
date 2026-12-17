@@ -1,0 +1,121 @@
+/* MELDINGEN: grote pop-up in het midden van het scherm tijdens het spel */
+
+.melding-achtergrond {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 40, 38, 0.55);
+  backdrop-filter: blur(3px);
+  animation: melding-achtergrond-in 0.3s ease-out;
+}
+
+.melding {
+  --melding-kleur: #e58a24;
+  position: relative;
+  width: min(440px, 100%);
+  padding: 34px 28px 26px;
+  border-radius: 22px;
+  background: #fbf6ec;
+  color: #264f4b;
+  text-align: center;
+  border-top: 8px solid var(--melding-kleur);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
+  animation: melding-in 0.55s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+/* Elke soort melding een eigen kleur */
+.melding-start { --melding-kleur: #327b81; }
+.melding-haast { --melding-kleur: #d4654f; }
+.melding-klaar { --melding-kleur: #5c8f6b; }
+.melding-einde { --melding-kleur: #d9a441; }
+
+.melding-icoon {
+  display: block;
+  font-size: 64px;
+  line-height: 1;
+  margin-bottom: 12px;
+  animation: melding-stuiter 1s ease-in-out 0.4s 2;
+}
+
+.melding strong {
+  display: block;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 40px;
+  line-height: 1.1;
+  color: var(--melding-kleur);
+}
+
+.melding p {
+  margin: 10px 0 22px;
+  font-size: 17px;
+  color: #4d6460;
+}
+
+.melding button {
+  padding: 11px 34px;
+  border: none;
+  border-radius: 999px;
+  background: var(--melding-kleur);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.melding button:focus-visible {
+  outline: 3px solid #264f4b;
+  outline-offset: 3px;
+}
+
+/* De laatste minuut: de pop-up schudt even */
+.melding-haast {
+  animation: melding-in 0.55s cubic-bezier(0.2, 1.6, 0.4, 1), melding-schud 0.5s ease-in-out 0.6s 2;
+}
+
+@keyframes melding-achtergrond-in {
+  from { opacity: 0; }
+}
+
+@keyframes melding-in {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes melding-stuiter {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-14px) rotate(-8deg); }
+  70% { transform: translateY(0) rotate(6deg); }
+}
+
+@keyframes melding-schud {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .melding-achtergrond,
+  .melding,
+  .melding-icoon {
+    animation: none;
+  }
+}
+
+/* Telefoon: iets kleinere tekst */
+@media (max-width: 520px) {
+  .melding {
+    padding: 28px 20px 22px;
+  }
+
+  .melding strong {
+    font-size: 30px;
+  }
+
+  .melding-icoon {
+    font-size: 52px;
+  }
+}

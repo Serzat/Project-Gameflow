@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { keurOnderdeelGoed, slaNotitieOp, stuurOnderdeelTerug, zetBudgetVerdeling } from "../api/teambeslissingen";
+import { geefBudgetVrij, keurOnderdeelGoed, slaNotitieOp, stuurOnderdeelTerug } from "../api/teambeslissingen";
 import { useSpelstatusContext } from "./spelstatus";
 import { euro, LIGT_VAST, TELT_MEE } from "./teambeslissingen";
 import { TEAMROLLEN, teamRolLabel } from "./teamrollen";
@@ -67,6 +67,16 @@ function LaatsteMinuutWaarschuwing({ form }) {
   const spelstatus = useSpelstatusContext();
   if (spelstatus?.status !== "Actief" || spelstatus.seconden > LAATSTE_MINUUT) return null;
 
+  // De manager die het budget nog niet heeft vrijgegeven: dan kan het hele team niets indienen
+  if (form.team?.mijnRol === "manager" && !form.budgetVrij) {
+    return (
+      <p className="rt-waarschuwing" role="alert">
+        Nog minder dan een minuut! Je hebt het budget nog niet vrijgegeven, dus je team kan niets indienen.
+        Geef het budget nu vrij, anders gelden de standaardkeuzes.
+      </p>
+    );
+  }
+
   const open = (form.team?.magBewerken ?? []).filter((o) => !TELT_MEE.includes(form.status(o)));
   if (open.length === 0) return null;
 
@@ -107,11 +117,23 @@ export function OnderdeelUitleg({ form, onderdeel, ookOp }) {
           <p>Pas je keuzes aan en dien opnieuw in vóór het einde van de ronde, anders gelden de standaardkeuzes.</p>
         </div>
       )}
-      <div className="rt-uitleg">
-        <StatusLabel status={status} />
-        <p>{tekst}</p>
-      </div>
-      <BudgetRegel team={form.team} onderdeel={onderdeel} />
+      {form.budgetVrij ? (
+        <>
+          <div className="rt-uitleg">
+            <StatusLabel status={status} />
+            <p>{tekst}</p>
+          </div>
+          <BudgetRegel team={form.team} onderdeel={onderdeel} />
+        </>
+      ) : (
+        <div className="rt-wacht-budget" role="status">
+          <strong>Wacht op de Resort manager</strong>
+          <p>
+            {naamVan(form.team, "manager") || "De Resort manager"} verdeelt eerst het budget over Finance en People.
+            Je kunt alvast kiezen, maar pas opslaan en indienen als het budget is vrijgegeven.
+          </p>
+        </div>
+      )}
       {form.team?.managerNotitie && (
         <div className="rt-notitie-lezen">
           <strong>Strategie van de Resort manager</strong>
@@ -143,15 +165,21 @@ function BudgetRegel({ team, onderdeel }) {
 export function OnderdeelKnoppen({ form, onderdeel }) {
   if (!form.bewerkbaar(onderdeel)) return null;
 
+  // Zolang het budget niet is vrijgegeven: wel resetten, niet opslaan of indienen
+  const geblokkeerd = form.bezig || !form.magOpslaan(onderdeel);
+  const uitleg = form.budgetVrij ? undefined : "Wacht tot de Resort manager het budget heeft vrijgegeven";
+
   return (
     <div className="bs-acties-rechts">
       <button type="button" className="bs-knop-tekst" onClick={() => form.reset(onderdeel)} disabled={form.bezig}>
         Resetten
       </button>
-      <button type="button" className="bs-knop-secundair" onClick={() => form.opslaan(onderdeel)} disabled={form.bezig}>
+      <button type="button" className="bs-knop-secundair" onClick={() => form.opslaan(onderdeel)}
+        disabled={geblokkeerd} title={uitleg}>
         Opslaan als concept
       </button>
-      <button type="button" className="ov-knop-primair" onClick={() => form.indienen(onderdeel)} disabled={form.bezig}>
+      <button type="button" className="ov-knop-primair" onClick={() => form.indienen(onderdeel)}
+        disabled={geblokkeerd} title={uitleg}>
         {form.bezig ? "BEZIG..." : "INDIENEN"}
       </button>
     </div>
@@ -169,6 +197,7 @@ export function ManagerOverzicht({ form }) {
   const [terugBij, setTerugBij] = useState(null); // onderdeel waarvoor het redenveld open staat
   const [reden, setReden] = useState("");
   const [notitie, setNotitie] = useState(null); // null = nog niet gewijzigd, toon de opgeslagen notitie
+  const [gekozenVerdeling, setGekozenVerdeling] = useState("50/50"); // keuze vóór het vrijgeven
 
   const opgeslagenNotitie = form.team?.managerNotitie ?? "";
   const notitieTekst = notitie ?? opgeslagenNotitie;
@@ -201,12 +230,60 @@ export function ManagerOverzicht({ form }) {
     if (await doe(() => slaNotitieOp(notitieTekst))) setNotitie(null);
   }
 
-  // Budgetverdeling: direct opslaan bij het kiezen (de backend controleert of alles nog past)
+  // Budget vrijgeven: eenmalig per ronde, daarna ligt de verdeling vast
   const verdeling = form.team?.budgetVerdeling ?? "50/50";
   const budget = form.team?.budget ?? 0;
 
+  async function budgetVrijgeven() {
+    const finance = financeDeelBij(budget, gekozenVerdeling);
+    if (!window.confirm(
+      `Budget vrijgeven met ${gekozenVerdeling}: Finance ${euro(finance)} / People ${euro(budget - finance)}?\n` +
+      "Daarna ligt de verdeling vast voor deze ronde.")) {
+      return;
+    }
+    await doe(() => geefBudgetVrij(gekozenVerdeling));
+  }
+
   return (
     <section className="rt-manager">
+      {/* Budget vrijgeven (eerst, aan het begin van de ronde) */}
+      <div className="rt-budget-vrijgeven">
+        <h2>Budget {form.budgetVrij ? "vrijgegeven" : "vrijgeven"}</h2>
+        <p>Budget deze ronde: <strong>{euro(budget)}</strong>. Elk onderdeel mag alleen zijn eigen deel uitgeven.</p>
+        {form.budgetVrij ? (
+          <>
+            <p>
+              {verdeling}: Finance <strong>{euro(form.team?.financeDeel)}</strong> / People{" "}
+              <strong>{euro(form.team?.peopleDeel)}</strong>. De verdeling ligt vast voor deze ronde.
+            </p>
+            <p className="rt-teller">
+              Opgeslagen uitgaven: Finance {euro(form.team?.financeUitgaven)}, People {euro(form.team?.peopleUitgaven)}
+            </p>
+          </>
+        ) : isManager ? (
+          <>
+            <p>Finance en People kunnen pas opslaan en indienen als jij het budget hebt vrijgegeven.</p>
+            <div className="rt-manager-knoppen">
+              <label className="rt-verdeling">
+                <span>Finance / People</span>
+                <select value={gekozenVerdeling} disabled={bezig} onChange={(e) => setGekozenVerdeling(e.target.value)}>
+                  {Object.keys(VERDELINGEN).map((v) => (
+                    <option key={v} value={v}>
+                      {v}: Finance {euro(financeDeelBij(budget, v))} / People {euro(budget - financeDeelBij(budget, v))}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="ov-knop-primair" disabled={bezig} onClick={budgetVrijgeven}>
+                BUDGET VRIJGEVEN
+              </button>
+            </div>
+          </>
+        ) : (
+          <p>{naamVan(form.team, "manager") || "De Resort manager"} heeft het budget nog niet vrijgegeven.</p>
+        )}
+      </div>
+
       <p className="rt-manager-intro">
         {isManager
           ? "Bekijk de keuzes van je team in de andere tabs. Keur een ingediend onderdeel goed of stuur het terug met een reden."
@@ -272,34 +349,6 @@ export function ManagerOverzicht({ form }) {
           );
         })}
       </ul>
-
-      {/* Budgetverdeling (extra beslissing van de Resort manager) */}
-      <div className="rt-notitie">
-        <h2>Budgetverdeling</h2>
-        <p>
-          Vrij budget deze ronde: <strong>{euro(budget)}</strong>. Elk onderdeel mag alleen zijn eigen deel uitgeven.
-        </p>
-        {isManager ? (
-          <label className="rt-verdeling">
-            <span>Finance / People</span>
-            <select value={verdeling} disabled={bezig}
-              onChange={(e) => doe(() => zetBudgetVerdeling(e.target.value))}>
-              {Object.keys(VERDELINGEN).map((v) => (
-                <option key={v} value={v}>
-                  {v}: Finance {euro(financeDeelBij(budget, v))} / People {euro(budget - financeDeelBij(budget, v))}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <p>
-            {verdeling}: Finance {euro(form.team?.financeDeel)} / People {euro(form.team?.peopleDeel)}
-          </p>
-        )}
-        <p className="rt-teller">
-          Opgeslagen uitgaven: Finance {euro(form.team?.financeUitgaven)}, People {euro(form.team?.peopleUitgaven)}
-        </p>
-      </div>
 
       {/* Strategische notitie */}
       <div className="rt-notitie">

@@ -164,7 +164,7 @@ export default function Beslissingen() {
           <OnderdeelUitleg form={form} onderdeel="people" ookOp="Extra beslissingen (training, kanaal en doelgroep)" />
           <section className="bs-grid">
             <BeslissingKaart icoon="host" kleur="#7b5ea7" titel="Personeel"
-              uitleg="Pas het aantal medewerkers aan.">
+              uitleg="Pas het aantal medewerkers aan. Elke extra medewerker kost € 400 per ronde en telt mee in het budget van People.">
               <label className="bs-veld">
                 <span>Aantal medewerkers</span>
                 <select value={w.aantalMedewerkers} onChange={form.zet("aantalMedewerkers")} disabled={uitPeople}>

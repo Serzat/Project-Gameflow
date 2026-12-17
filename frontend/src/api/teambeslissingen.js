@@ -62,13 +62,14 @@ export async function slaNotitieOp(notitie) {
   }
 }
 
-// Resort manager: het vrije budget verdelen over Finance en People ("70/30", "50/50" of "30/70")
-export async function zetBudgetVerdeling(budgetVerdeling) {
+// Resort manager: het budget verdelen over Finance en People ("70/30", "50/50" of "30/70") en vrijgeven.
+// Daarna mogen Finance en People opslaan en ligt de verdeling vast voor deze ronde.
+export async function geefBudgetVrij(budgetVerdeling) {
   try {
-    return await apiRequest("/teambeslissingen/verdeling", { method: "PUT", body: { budgetVerdeling } });
+    return await apiRequest("/teambeslissingen/budget/vrijgeven", { method: "POST", body: { budgetVerdeling } });
   } catch (err) {
     const validatie = err instanceof ApiError ? Object.values(err.details?.errors ?? {})[0]?.[0] : null;
-    throw new Error(validatie ?? foutMelding(err, "De budgetverdeling kon niet worden opgeslagen."), { cause: err });
+    throw new Error(validatie ?? foutMelding(err, "Het budget kon niet worden vrijgegeven."), { cause: err });
   }
 }
 

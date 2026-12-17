@@ -123,9 +123,10 @@ public class TeamBeslissingenController(
         return NaarHttp(await service.SlaNotitieOpAsync(competitieId, speler.Team, ronde, speler.TeamRol, dto.Notitie));
     }
 
-    // PUT /api/teambeslissingen/verdeling: de Resort manager verdeelt het vrije budget (stap 5)
-    [HttpPut("verdeling")]
-    public async Task<IActionResult> ZetVerdeling([FromBody] VerdelingDto dto, CancellationToken ct)
+    // POST /api/teambeslissingen/budget/vrijgeven: de Resort manager verdeelt het budget en geeft het vrij.
+    // Daarna ligt de verdeling vast voor de rest van de ronde.
+    [HttpPost("budget/vrijgeven")]
+    public async Task<IActionResult> GeefBudgetVrij([FromBody] VerdelingDto dto, CancellationToken ct)
     {
         using var slot = await RondeSlot.NeemAsync(ct);
         var speler = await userManager.GetUserAsync(User);
@@ -135,7 +136,7 @@ public class TeamBeslissingenController(
         var competitieId = await beslissingenService.HuidigeCompetitieIdAsync(speler.Team);
         var ronde = await beslissingenService.HuidigeRondeAsync(speler.Team);
 
-        var resultaat = await service.ZetVerdelingAsync(competitieId, speler.Team, ronde, speler.TeamRol, dto.BudgetVerdeling,
+        var resultaat = await service.GeefBudgetVrijAsync(competitieId, speler.Team, ronde, speler.TeamRol, dto.BudgetVerdeling,
             rij => simulatie.ValideerAsync(competitieId, speler.Team, ronde, rij, ct));
 
         return NaarHttp(resultaat);
@@ -186,7 +187,7 @@ public class TeamBeslissingenController(
         {
             OnderdeelUitkomst.Gelukt => Ok(body),
             OnderdeelUitkomst.Verboden => StatusCode(StatusCodes.Status403Forbidden, body),
-            OnderdeelUitkomst.AlIngediend => Conflict(body),
+            OnderdeelUitkomst.AlIngediend or OnderdeelUitkomst.WachtOpBudget => Conflict(body),
             _ => BadRequest(body)
         };
     }

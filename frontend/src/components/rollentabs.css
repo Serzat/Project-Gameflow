@@ -280,6 +280,50 @@
   color: #b3452f;
 }
 
+/* BUDGET VRIJGEVEN */
+
+.rt-budget-vrijgeven {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e5d6b8;
+  border-radius: 10px;
+}
+
+.rt-budget-vrijgeven h2 {
+  margin: 0;
+  font-family: "Josefin Sans", sans-serif;
+  font-size: 18px;
+  color: #264f4b;
+}
+
+.rt-budget-vrijgeven p {
+  margin: 0;
+  color: #5b6b62;
+}
+
+.rt-budget-vrijgeven .rt-manager-knoppen {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.rt-wacht-budget {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: #fff6d9;
+  border: 1px solid #e8c766;
+  border-radius: 10px;
+  color: #6b5414;
+}
+
+.rt-wacht-budget p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
 .rt-verdeling {
   display: flex;
   flex-direction: column;

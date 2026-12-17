@@ -13,7 +13,8 @@ public enum OnderdeelUitkomst
     Verboden,           // 403: deze rol mag dit onderdeel niet invullen
     AlIngediend,        // 409: het onderdeel is al ingediend en ligt vast
     NogNietOpgeslagen,  // 400: indienen kan pas na opslaan
-    Ongeldig            // 400: een keuze is ongeldig of het budget is te laag
+    Ongeldig,           // 400: een keuze is ongeldig of het budget is te laag
+    WachtOpBudget       // 409: de Resort manager heeft het budget nog niet vrijgegeven
 }
 
 public record OnderdeelResultaat(OnderdeelUitkomst Uitkomst, string Melding);
@@ -41,6 +42,14 @@ public class TeamBeslissingenService(GameflowDb db)
 
         return teamRol == TeamRollen.ResortManager && !rollenInTeam.Contains(onderdeel);
     }
+
+    // Mogen Finance en People al opslaan? Pas als de Resort manager het budget heeft vrijgegeven.
+    // Zit er geen manager in het team, dan kan niemand vrijgeven: dan geldt meteen 50/50.
+    public static bool BudgetIsVrij(Beslissingen? rij, IEnumerable<string> rollenInTeam) =>
+        rij?.BudgetVrijgegeven == true || !rollenInTeam.Contains(TeamRollen.ResortManager);
+
+    private static readonly OnderdeelResultaat WachtOpManager = new(OnderdeelUitkomst.WachtOpBudget,
+        "Wacht tot de Resort manager het budget heeft vrijgegeven. Je kunt alvast kiezen, maar nog niet opslaan.");
 
     // Welke rollen zijn in dit team al gekozen?
     public Task<List<string>> RollenInTeamAsync(string team) =>
@@ -91,12 +100,18 @@ public class TeamBeslissingenService(GameflowDb db)
     public async Task<OnderdeelResultaat> IndienenAsync(
         int competitieId, string team, int ronde, string teamRol, string onderdeel)
     {
-        if (!MagBewerken(teamRol, onderdeel, await RollenInTeamAsync(team)))
+        var rollen = await RollenInTeamAsync(team);
+        if (!MagBewerken(teamRol, onderdeel, rollen))
         {
             return GeenToegang(onderdeel);
         }
 
         var rij = await VindRijAsync(competitieId, team, ronde);
+        if (!BudgetIsVrij(rij, rollen))
+        {
+            return WachtOpManager;
+        }
+
         if (rij is null)
         {
             return new(OnderdeelUitkomst.NogNietOpgeslagen, "Sla je keuzes eerst op voordat je ze indient.");
@@ -222,7 +237,7 @@ public class TeamBeslissingenService(GameflowDb db)
                     .ToListAsync(),
                 vorige ?? new TeamStand { CompetitieId = competitieId, ResortType = team });
             financeUit = SimulatieBerekening.FinanceUitgaven(b, historie);
-            peopleUit = SimulatieBerekening.PeopleUitgaven(b);
+            peopleUit = SimulatieBerekening.PeopleUitgaven(b, vorige?.AantalMedewerkers ?? b.AantalMedewerkers);
         }
 
         return new TeamBeslissingenResponse(
@@ -231,13 +246,14 @@ public class TeamBeslissingenService(GameflowDb db)
             b?.PeopleStatus ?? OnderdeelStatus.Concept,
             b?.FinanceReden, b?.PeopleReden, b?.ManagerNotitie,
             beslissing, teamleden,
-            budget, verdeling, financeDeel, budget - financeDeel, financeUit, peopleUit);
+            budget, verdeling, financeDeel, budget - financeDeel, financeUit, peopleUit,
+            BudgetIsVrij(b, rollen));
     }
 
-    // Resort manager: de verdeling van het vrije budget over Finance en People.
-    // De hele rij wordt opnieuw gecontroleerd: geeft een onderdeel al meer uit dan zijn
-    // nieuwe deel, dan wordt de verdeling niet opgeslagen.
-    public async Task<OnderdeelResultaat> ZetVerdelingAsync(
+    // Resort manager: aan het begin van de ronde het budget verdelen en vrijgeven.
+    // Daarna mogen Finance en People opslaan, en ligt de verdeling vast voor deze ronde:
+    // zo kan niemand al geld uitgeven voordat de verdeling bekend is, en verandert hij niet halverwege.
+    public async Task<OnderdeelResultaat> GeefBudgetVrijAsync(
         int competitieId, string team, int ronde, string teamRol, string verdeling,
         Func<Beslissingen, Task<string?>> valideer)
     {
@@ -247,9 +263,16 @@ public class TeamBeslissingenService(GameflowDb db)
         }
 
         var rij = await VindRijAsync(competitieId, team, ronde) ?? await NieuweRijAsync(competitieId, team, ronde);
-        rij.BudgetVerdeling = verdeling;
+        if (rij.BudgetVrijgegeven)
+        {
+            return new(OnderdeelUitkomst.AlIngediend,
+                "Het budget is al vrijgegeven. De verdeling ligt vast voor deze ronde.");
+        }
 
-        return await ValideerEnBewaarAsync(rij, valideer, $"De budgetverdeling is nu {verdeling} (Finance/People).");
+        rij.BudgetVerdeling = verdeling;
+        rij.BudgetVrijgegeven = true;
+
+        return await ValideerEnBewaarAsync(rij, valideer, $"Het budget is vrijgegeven: {verdeling} (Finance/People).");
     }
 
     // ---- hulpmethoden ----
@@ -258,12 +281,18 @@ public class TeamBeslissingenService(GameflowDb db)
     private async Task<(OnderdeelResultaat? fout, Beslissingen? rij)> RijVoorOpslaanAsync(
         int competitieId, string team, int ronde, string teamRol, string onderdeel)
     {
-        if (!MagBewerken(teamRol, onderdeel, await RollenInTeamAsync(team)))
+        var rollen = await RollenInTeamAsync(team);
+        if (!MagBewerken(teamRol, onderdeel, rollen))
         {
             return (GeenToegang(onderdeel), null);
         }
 
         var rij = await VindRijAsync(competitieId, team, ronde);
+
+        if (!BudgetIsVrij(rij, rollen))
+        {
+            return (WachtOpManager, null);
+        }
 
         if (rij is not null && OnderdeelStatus.LigtVast(StatusVan(rij, onderdeel)))
         {
