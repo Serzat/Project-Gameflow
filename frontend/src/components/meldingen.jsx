@@ -4,7 +4,7 @@ import "./meldingen.css";
 const ZICHTBAAR_MS = 3500;
 
 // Kijkt naar de spelstatus en maakt een melding als er iets verandert in het spel:
-// een nieuwe ronde, nog 1 minuut, een ronde afgelopen of het hele spel afgelopen.
+// een nieuwe ronde, nog 1 minuut of een ronde afgelopen.
 export function useSpelMeldingen(spelstatus) {
   const [melding, setMelding] = useState(null);
   const vorige = useRef(null);
@@ -25,9 +25,8 @@ export function useSpelMeldingen(spelstatus) {
       nieuw = { icoon: "⏰", titel: "Nog 1 minuut!", tekst: "Vergeet je beslissingen niet op te slaan.", soort: "haast" };
     } else if (status === "Afgelopen" && oud.status === "Actief") {
       nieuw = { icoon: "✅", titel: `Ronde ${rondeNummer} klaar`, tekst: "Bekijk hoe jouw resort het deed.", soort: "klaar" };
-    } else if (status === "Voltooid" && oud.status !== "Voltooid") {
-      nieuw = { icoon: "🏆", titel: "Spel afgelopen!", tekst: "Wie staat er op het podium?", soort: "einde" };
     }
+    // Einde van het spel: geen pop-up, want dan ga je meteen naar de eindstand met het podium.
     if (!nieuw) return;
 
     const id = volgendId.current++;

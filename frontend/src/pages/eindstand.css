@@ -151,6 +151,13 @@
   border-color: #264f4b !important;
 }
 
+.es-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+
 .es-terug {
   color: #264f4b;
   font-weight: 700;

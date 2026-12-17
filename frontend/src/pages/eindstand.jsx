@@ -170,7 +170,17 @@ export default function Eindstand() {
           </section>
         )}
 
-        <Link className="es-terug" to="/ranglijst">Bekijk de volledige ranglijst</Link>
+        <div className="es-links">
+          <Link className="es-terug" to="/ranglijst">Bekijk de volledige ranglijst</Link>
+          {afgelopen && !isSpelbegeleider && spelstatus?.teamId && (
+            <Link
+              className="es-terug"
+              to={`/feedback?competitie=${spelstatus.competitieId}&team=${spelstatus.teamId}&ronde=${spelstatus.rondeNummer}`}
+            >
+              Feedback van de laatste ronde
+            </Link>
+          )}
+        </div>
       </div>
     </Layout>
   );
