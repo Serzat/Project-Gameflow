@@ -1,0 +1,59 @@
+/* AFTELLEN (3, 2, 1, GO!) zodra de eerste ronde start */
+
+.aftellen {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(20, 40, 38, 0.88);
+  backdrop-filter: blur(4px);
+  color: #fbf6ec;
+  font-family: "Josefin Sans", sans-serif;
+}
+
+.aftellen strong {
+  font-size: 160px;
+  line-height: 1;
+  animation: aftellen-plop 0.9s ease-out;
+}
+
+.aftellen .aftellen-go {
+  color: #e58a24;
+  font-size: 130px;
+}
+
+.aftellen span {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+@keyframes aftellen-plop {
+  0% { opacity: 0; transform: scale(0.4); }
+  40% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0.95; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aftellen strong {
+    animation: none;
+  }
+}
+
+/* Telefoon: kleinere getallen */
+@media (max-width: 520px) {
+  .aftellen strong {
+    font-size: 110px;
+  }
+  .aftellen .aftellen-go {
+    font-size: 90px;
+  }
+  .aftellen span {
+    font-size: 14px;
+  }
+}

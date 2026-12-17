@@ -1,10 +1,11 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router";
 import { getSpelstatus } from "../api/spelstatus";
 import { getMe } from "../api/auth";
 import "./spelstatus.css";
 import StrandSprint from "./strandsprint";
 import Introductie from "./introductie";
+import Aftellen from "./aftellen";
 import { useSpelMeldingen, Meldingen } from "./meldingen";
 
 const SpelstatusContext = createContext(null);
@@ -123,6 +124,18 @@ function SpelersScherm({ children, pad, search }) {
     if (wasBezig && spelstatus.status === "Voltooid" && pad !== "/eindstand") navigate("/eindstand");
   }, [spelstatus, pad, navigate]);
 
+  // Van wachten naar de eerste ronde: groot aftellen (3, 2, 1, GO!)
+  const [aftellen, setAftellen] = useState(false);
+  const statusVoorAftellen = useRef(null);
+  useEffect(() => {
+    if (!spelstatus || spelstatus.isSpelbegeleider) return;
+    const oud = statusVoorAftellen.current;
+    statusVoorAftellen.current = spelstatus.status;
+    if (oud === "Wachten" && spelstatus.status === "Actief") setAftellen(true);
+  }, [spelstatus]);
+  // useCallback: dezelfde functie bij elke render, anders begint het aftellen steeds opnieuw
+  const stopAftellen = useCallback(() => setAftellen(false), []);
+
   if (bestemming) return <div className="spel-wacht"><p>Volgend scherm wordt geladen…</p></div>;
   if (fout) return <div className="spel-wacht"><h1>Spelstatus niet beschikbaar</h1><p>{fout.status === 401 ? "Log eerst in." : "Verbinding met de backend wordt opnieuw geprobeerd."}</p><Link to="/">Naar inloggen</Link></div>;
   if (!spelstatus) return <div className="spel-wacht"><p>Spelstatus ophalen…</p></div>;
@@ -131,6 +144,7 @@ function SpelersScherm({ children, pad, search }) {
     <SpelstatusContext.Provider value={spelstatus}>
       {children}
       <Meldingen melding={melding} sluit={sluit} />
+      {aftellen && <Aftellen ronde={spelstatus.rondeNummer} klaar={stopAftellen} />}
     </SpelstatusContext.Provider>
   );
   if (ALTIJD_OPEN.includes(pad)) return metStatus;
