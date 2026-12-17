@@ -18,11 +18,13 @@
 .cp-knop { padding: 11px 18px; border: 0; background: #264f4b; color: #fff9ef; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
 .cp-knop:disabled { opacity: .5; cursor: not-allowed; }
 .cp-knop:hover:not(:disabled) { background: #36706a; }
+.cp-knop-versnel { background: #c86d19; color: #fffaf2; }
+.cp-knop-versnel:hover:not(:disabled) { background: #a8580f; }
 .cp-beheer { margin-top: 24px; }
 .cp-ronde { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
-/* Afsluitknop rechts, met een lijn erboven zodat hij niet bij een ronde lijkt te horen */
-.cp-afsluiten { display: flex; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid #dccdae; }
+/* Actieknoppen onderaan rondebeheer netjes naast elkaar, met een scheidingslijn erboven */
+.cp-afsluiten { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid #dccdae; }
 .cp-melding, .cp-fout { padding: 12px; border-radius: 8px; }
 .competitie-page .cp-melding { background: #e5eee3; color: #264f4b; }
 .competitie-page .cp-fout { background: #fbe4dd; color: #972e20; }
-@media (max-width: 650px) { .cp-basis { grid-template-columns: 1fr; } }
+@media (max-width: 650px) { .cp-basis { grid-template-columns: 1fr; } .cp-afsluiten { flex-direction: column; align-items: stretch; } }

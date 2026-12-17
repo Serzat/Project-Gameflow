@@ -202,11 +202,11 @@ namespace Gameflow.Api.Controllers
             return Ok(rondes);
         }
 
-        // Start a round manually
+        // Start a round manually (optioneel met ?versnel=true om de vorige ronde direct te stoppen)
         [HttpPost("{competitieId}/rondes/{nummer}/start")]
         [Authorize(Roles = Roles.Spelbegeleider)]
         public async Task<IActionResult> StartRonde(
-            int competitieId, int nummer, CancellationToken ct)
+            int competitieId, int nummer, CancellationToken ct, [FromQuery] bool versnel = false)
         {
             // NIEUW: vergrendel ook de databaseversie van de ronde.
             using var slot = await RondeSlot.NeemAsync(ct);
@@ -250,7 +250,6 @@ namespace Gameflow.Api.Controllers
             if (nummer > 1)
             {
                 var vorigeRonde = await _db.Rondes
-                    .AsNoTracking()
                     .FirstOrDefaultAsync(r =>
                         r.CompetitieId == competitieId &&
                         r.Nummer == nummer - 1, ct);
@@ -269,8 +268,18 @@ namespace Gameflow.Api.Controllers
 
                 if (DateTime.UtcNow < vorigeEindtijd)
                 {
-                    return BadRequest(
-                        "De vorige ronde is nog bezig.");
+                    if (!versnel)
+                    {
+                        return BadRequest(
+                            "De vorige ronde is nog bezig.");
+                    }
+
+                    // Verkort de duur van de vorige ronde zodat hij direct als afgelopen geldt
+                    int verstrekenMinuten = Math.Max(
+                        0,
+                        (int)Math.Floor((DateTime.UtcNow - vorigeRonde.GestartOpUtc.Value).TotalMinutes));
+                    vorigeRonde.DuurMinuten = verstrekenMinuten;
+                    await _db.SaveChangesAsync(ct);
                 }
             }
 
