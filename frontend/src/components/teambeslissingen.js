@@ -108,6 +108,11 @@ export function useRolFormulier(overzicht) {
   const bewerkbaar = (onderdeel) =>
     (team?.magBewerken ?? []).includes(onderdeel) && !LIGT_VAST.includes(status(onderdeel));
 
+  // Opslaan en indienen kan pas als de Resort manager het budget heeft vrijgegeven.
+  // Tot die tijd kun je wel alvast kiezen (alleen op je eigen scherm).
+  const budgetVrij = team?.budgetVrijgegeven ?? false;
+  const magOpslaan = (onderdeel) => bewerkbaar(onderdeel) && budgetVrij;
+
   const zet = (veld) => (e) => {
     const nieuw = e.target.value;
     setWijzigingen((oud) => ({ ...oud, [veld]: nieuw }));
@@ -161,7 +166,10 @@ export function useRolFormulier(overzicht) {
     setMelding(null);
   };
 
-  return { team, fout, herlaad, tab, setTab, waarden, zet, status, bewerkbaar, opslaan, indienen, reset, bezig, melding };
+  return {
+    team, fout, herlaad, tab, setTab, waarden, zet, status, bewerkbaar, budgetVrij, magOpslaan,
+    opslaan, indienen, reset, bezig, melding,
+  };
 }
 
 // Wat we naar de backend sturen: altijd het hele onderdeel,

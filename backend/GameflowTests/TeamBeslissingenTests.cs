@@ -62,6 +62,7 @@ public class TeamBeslissingenTests
         var db = MaakDb();
         Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
         var service = new TeamBeslissingenService(db);
+        await Vrijgeven(service);
 
         var resultaat = await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(), AltijdGoed);
 
@@ -95,6 +96,7 @@ public class TeamBeslissingenTests
         var db = MaakDb();
         Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
         var service = new TeamBeslissingenService(db);
+        await Vrijgeven(service);
 
         await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(55), AltijdGoed);
         await service.SlaPeopleOpAsync(Competitie, "beach", Ronde, TeamRollen.People, PeopleKeuze(4), AltijdGoed);
@@ -113,6 +115,7 @@ public class TeamBeslissingenTests
         var db = MaakDb();
         Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
         var service = new TeamBeslissingenService(db);
+        await Vrijgeven(service);
         await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(50), AltijdGoed);
 
         var indienen = await service.IndienenAsync(Competitie, "beach", Ronde, TeamRollen.Finance, TeamBeslissingenService.Finance);
@@ -145,6 +148,7 @@ public class TeamBeslissingenTests
         var db = MaakDb();
         Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance);
         var service = new TeamBeslissingenService(db);
+        await Vrijgeven(service);
 
         var people = await service.SlaPeopleOpAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, PeopleKeuze(3), AltijdGoed);
         var finance = await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, FinanceKeuze(), AltijdGoed);
@@ -174,6 +178,7 @@ public class TeamBeslissingenTests
     {
         Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
         var service = new TeamBeslissingenService(db);
+        await Vrijgeven(service);
         await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(50), AltijdGoed);
         await service.IndienenAsync(Competitie, "beach", Ronde, TeamRollen.Finance, TeamBeslissingenService.Finance);
         return service;
@@ -217,6 +222,7 @@ public class TeamBeslissingenTests
         var db = MaakDb();
         Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance);
         var service = new TeamBeslissingenService(db);
+        await Vrijgeven(service);
         await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(), AltijdGoed);
 
         var goed = await service.GoedkeurenAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, TeamBeslissingenService.Finance);
@@ -264,6 +270,7 @@ public class TeamBeslissingenTests
         var db = MaakDb();
         Spelers(db, TeamRollen.ResortManager);
         var service = new TeamBeslissingenService(db);
+        await Vrijgeven(service);
 
         var resultaat = await service.SlaNotitieOpAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, "Deze ronde: duurzaam investeren");
         var team = await service.GetVoorTeamAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager);
@@ -281,6 +288,7 @@ public class TeamBeslissingenTests
         var db = MaakDb();
         Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance);
         var service = new TeamBeslissingenService(db);
+        await Vrijgeven(service);
         await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(), AltijdGoed);
         await service.IndienenAsync(Competitie, "beach", Ronde, TeamRollen.Finance, TeamBeslissingenService.Finance);
 
@@ -301,6 +309,7 @@ public class TeamBeslissingenTests
         var db = MaakDb();
         Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
         var service = new TeamBeslissingenService(db);
+        await Vrijgeven(service);
         var finance = FinanceKeuze(); finance.Energiecontract = "Groen";
         var people = PeopleKeuze(); people.Gastenprogramma = "Welkomstpakket";
 
@@ -313,8 +322,10 @@ public class TeamBeslissingenTests
         Assert.Equal("50/50", rij.BudgetVerdeling);
     }
 
+    // ---- Budget vrijgeven door de Resort manager ----
+
     [Fact]
-    public async Task ManagerZetVerdeling_EnGetGeeftDeDelen()
+    public async Task ManagerGeeftBudgetVrij_EnGetGeeftDeDelen()
     {
         var db = MaakDb();
         db.TeamStanden.Single().Budget = 2000;
@@ -322,46 +333,105 @@ public class TeamBeslissingenTests
         Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
         var service = new TeamBeslissingenService(db);
 
-        var resultaat = await service.ZetVerdelingAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, "70/30", AltijdGoed);
-        var overzicht = await service.GetVoorTeamAsync(Competitie, "beach", Ronde, TeamRollen.Finance);
+        var voor = await service.GetVoorTeamAsync(Competitie, "beach", Ronde, TeamRollen.Finance);
+        var resultaat = await service.GeefBudgetVrijAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, "70/30", AltijdGoed);
+        var na = await service.GetVoorTeamAsync(Competitie, "beach", Ronde, TeamRollen.Finance);
 
+        Assert.False(voor.BudgetVrijgegeven);
         Assert.Equal(OnderdeelUitkomst.Gelukt, resultaat.Uitkomst);
+        Assert.True(na.BudgetVrijgegeven);
         Assert.Equal("70/30", Assert.Single(db.beslissingen).BudgetVerdeling);
-        Assert.Equal(2000m, overzicht.Budget);
-        Assert.Equal(1400m, overzicht.FinanceDeel);
-        Assert.Equal(600m, overzicht.PeopleDeel);
+        Assert.Equal(2000m, na.Budget);
+        Assert.Equal(1400m, na.FinanceDeel);
+        Assert.Equal(600m, na.PeopleDeel);
     }
 
-    [Theory]
-    [InlineData(TeamRollen.Finance)]
-    [InlineData(TeamRollen.People)]
-    public async Task AlleenDeManagerMagDeVerdelingZetten(string rol)
+    [Fact]
+    public async Task VoorHetVrijgeven_KunnenFinanceEnPeopleNietOpslaanOfIndienen()
     {
         var db = MaakDb();
         Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
         var service = new TeamBeslissingenService(db);
 
-        var resultaat = await service.ZetVerdelingAsync(Competitie, "beach", Ronde, rol, "70/30", AltijdGoed);
+        var finance = await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(), AltijdGoed);
+        var people = await service.SlaPeopleOpAsync(Competitie, "beach", Ronde, TeamRollen.People, PeopleKeuze(), AltijdGoed);
+        var indienen = await service.IndienenAsync(Competitie, "beach", Ronde, TeamRollen.Finance, TeamBeslissingenService.Finance);
+
+        Assert.Equal(OnderdeelUitkomst.WachtOpBudget, finance.Uitkomst);
+        Assert.Equal(OnderdeelUitkomst.WachtOpBudget, people.Uitkomst);
+        Assert.Equal(OnderdeelUitkomst.WachtOpBudget, indienen.Uitkomst);
+        Assert.Empty(db.beslissingen);
+
+        // Na het vrijgeven lukt het wel
+        await Vrijgeven(service);
+        var daarna = await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(), AltijdGoed);
+        Assert.Equal(OnderdeelUitkomst.Gelukt, daarna.Uitkomst);
+    }
+
+    [Fact]
+    public async Task NaHetVrijgeven_LigtDeVerdelingVast()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+        await Vrijgeven(service, "70/30");
+
+        var tweede = await service.GeefBudgetVrijAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, "30/70", AltijdGoed);
+
+        Assert.Equal(OnderdeelUitkomst.AlIngediend, tweede.Uitkomst);
+        db.ChangeTracker.Clear();
+        Assert.Equal("70/30", Assert.Single(db.beslissingen).BudgetVerdeling);
+    }
+
+    [Theory]
+    [InlineData(TeamRollen.Finance)]
+    [InlineData(TeamRollen.People)]
+    public async Task AlleenDeManagerMagHetBudgetVrijgeven(string rol)
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+
+        var resultaat = await service.GeefBudgetVrijAsync(Competitie, "beach", Ronde, rol, "70/30", AltijdGoed);
 
         Assert.Equal(OnderdeelUitkomst.Verboden, resultaat.Uitkomst);
         Assert.Empty(db.beslissingen);
     }
 
     [Fact]
-    public async Task VerdelingDieNietPast_WordtNietOpgeslagen()
+    public async Task TeamZonderManager_KanMeteenOpslaanMetVijftigVijftig()
+    {
+        var db = MaakDb();
+        Spelers(db, TeamRollen.Finance, TeamRollen.People);
+        var service = new TeamBeslissingenService(db);
+
+        var resultaat = await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(), AltijdGoed);
+        var overzicht = await service.GetVoorTeamAsync(Competitie, "beach", Ronde, TeamRollen.Finance);
+
+        Assert.Equal(OnderdeelUitkomst.Gelukt, resultaat.Uitkomst);
+        Assert.True(overzicht.BudgetVrijgegeven);
+        Assert.Equal("50/50", overzicht.BudgetVerdeling);
+    }
+
+    [Fact]
+    public async Task VrijgevenDatNietPast_WordtNietOpgeslagen()
     {
         var db = MaakDb();
         Spelers(db, TeamRollen.ResortManager, TeamRollen.Finance, TeamRollen.People);
         var service = new TeamBeslissingenService(db);
-        await service.SlaFinanceOpAsync(Competitie, "beach", Ronde, TeamRollen.Finance, FinanceKeuze(), AltijdGoed);
 
-        // De controle (in het echt SimulatieService.ValideerAsync) keurt de nieuwe verdeling af
-        var resultaat = await service.ZetVerdelingAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, "30/70",
-            _ => Task.FromResult<string?>("Finance & Operations geeft te veel uit."));
+        // De controle (in het echt SimulatieService.ValideerAsync) keurt af, bijv. geen actieve ronde
+        var resultaat = await service.GeefBudgetVrijAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, "30/70",
+            _ => Task.FromResult<string?>("Er is geen actieve ronde voor jouw team."));
 
         Assert.Equal(OnderdeelUitkomst.Ongeldig, resultaat.Uitkomst);
-        // Opnieuw lezen uit de database: de oude verdeling staat er nog
-        db.ChangeTracker.Clear();
-        Assert.Equal("50/50", Assert.Single(db.beslissingen).BudgetVerdeling);
+        Assert.Empty(db.beslissingen);
+    }
+
+    // De manager geeft het budget vrij, zodat Finance en People kunnen opslaan
+    private static async Task Vrijgeven(TeamBeslissingenService service, string verdeling = "50/50")
+    {
+        var resultaat = await service.GeefBudgetVrijAsync(Competitie, "beach", Ronde, TeamRollen.ResortManager, verdeling, AltijdGoed);
+        Assert.Equal(OnderdeelUitkomst.Gelukt, resultaat.Uitkomst);
     }
 }

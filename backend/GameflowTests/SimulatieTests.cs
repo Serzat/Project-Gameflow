@@ -110,6 +110,18 @@ public class SimulatieTests
         var p = Profiel(); var b = SimulatieBerekening.Standaard(SimulatieBerekening.Start(p, 12), 1);
         Assert.Equal(45m, b.Kamerprijs);
         Assert.Equal(2, b.AantalMedewerkers);
-        Assert.Equal(0m, SimulatieBerekening.VrijeUitgaven(b, []));
+        Assert.Equal(0m, SimulatieBerekening.VrijeUitgaven(b, [], 2));
+    }
+    [Fact]
+    public void ExtraPersoneelTeltMeeInHetBudgetVanPeople()
+    {
+        // Marketing € 100 + training Basis € 50 + 1 extra medewerker (2 -> 3) x € 400 = € 550
+        var b = Keuzes();
+        Assert.Equal(400m, SimulatieBerekening.ExtraPersoneel(b, 2));
+        Assert.Equal(550m, SimulatieBerekening.PeopleUitgaven(b, 2));
+        // Evenveel medewerkers als vorige ronde: geen extra kosten
+        Assert.Equal(150m, SimulatieBerekening.PeopleUitgaven(b, 3));
+        // Ontslaan (5 -> 3) levert geen budget op
+        Assert.Equal(150m, SimulatieBerekening.PeopleUitgaven(b, 5));
     }
 }

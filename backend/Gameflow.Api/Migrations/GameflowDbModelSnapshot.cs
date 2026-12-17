@@ -149,6 +149,9 @@ namespace Gameflow.Api.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<bool>("BudgetVrijgegeven")
+                        .HasColumnType("bit");
+
                     b.Property<int>("CompetitieId")
                         .HasColumnType("int");
 

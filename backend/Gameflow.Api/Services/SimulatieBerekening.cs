@@ -50,6 +50,8 @@ public static class SimulatieBerekening
         ["70/30"] = 0.7m, ["50/50"] = 0.5m, ["30/70"] = 0.3m
     };
     public static string Energiekeuze(string? waarde) => string.IsNullOrEmpty(waarde) ? "Grijs" : waarde;
+    // Loon per medewerker per ronde
+    public const decimal Loon = 400;
 
     public static decimal[] Prijzen(StartprofielResponse p) => [p.Kamerprijs - 5, p.Kamerprijs, p.Kamerprijs + 5, p.Kamerprijs + 10];
     public static string Keuze(string? waarde) => string.IsNullOrEmpty(waarde) ? "Geen" : waarde;
@@ -112,10 +114,16 @@ public static class SimulatieBerekening
     public static decimal FinanceUitgaven(Beslissingen b, IEnumerable<Beslissingen> historie) =>
         InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie) +
         Onderhoud[b.OnderhoudsNiveau].Kosten - 50 + Energie[Energiekeuze(b.Energiecontract)].Kosten;
-    public static decimal PeopleUitgaven(Beslissingen b) =>
-        b.MarketingBudget + Training[Keuze(b.PersoneelTraining)].Kosten + Gastenprogrammas[Keuze(b.Gastenprogramma)].Kosten;
-    public static decimal VrijeUitgaven(Beslissingen b, IEnumerable<Beslissingen> historie) =>
-        FinanceUitgaven(b, historie) + PeopleUitgaven(b);
+    // People betaalt ook het loon van elke medewerker die er deze ronde bij komt. Het loon van het
+    // bestaande personeel (en kamers, nachten, energie) zijn lopende kosten: die worden uit de omzet
+    // van de ronde betaald, net als vroeger. Ontslaan levert geen budget op (dat kost al personeelstevredenheid).
+    public static decimal ExtraPersoneel(Beslissingen b, int vorigeMedewerkers) =>
+        Loon * Math.Max(0, b.AantalMedewerkers - vorigeMedewerkers);
+    public static decimal PeopleUitgaven(Beslissingen b, int vorigeMedewerkers) =>
+        b.MarketingBudget + Training[Keuze(b.PersoneelTraining)].Kosten + Gastenprogrammas[Keuze(b.Gastenprogramma)].Kosten +
+        ExtraPersoneel(b, vorigeMedewerkers);
+    public static decimal VrijeUitgaven(Beslissingen b, IEnumerable<Beslissingen> historie, int vorigeMedewerkers) =>
+        FinanceUitgaven(b, historie) + PeopleUitgaven(b, vorigeMedewerkers);
 
     public static TeamStand Bereken(StartprofielResponse p, TeamStand vorige, Beslissingen b,
         List<Beslissingen> historie, IReadOnlyDictionary<string, decimal> events)
@@ -158,7 +166,7 @@ public static class SimulatieBerekening
         var gebouwd = historie.Select(h => h.TypeInvestering).Append(b.TypeInvestering).Distinct().Where(Investeringen.ContainsKey).ToList();
         var duurzaam = historie.Select(h => h.DuurzaamheidMaatregel).Append(b.DuurzaamheidMaatregel).Distinct().Where(Maatregelen.ContainsKey).ToList();
         decimal omzet = Math.Round(nachten * (prijs + gebouwd.Sum(i => Investeringen[i].ExtraOmzet)), 0, MidpointRounding.AwayFromZero);
-        decimal kosten = Math.Round(medewerkers * 400 + kamers * 100 + nachten * 10 + Math.Max(0, 150 - duurzaam.Sum(i => Maatregelen[i].Besparing)) +
+        decimal kosten = Math.Round(medewerkers * Loon + kamers * 100 + nachten * 10 + Math.Max(0, 150 - duurzaam.Sum(i => Maatregelen[i].Besparing)) +
             b.MarketingBudget + Onderhoud[b.OnderhoudsNiveau].Kosten + Training[Keuze(b.PersoneelTraining)].Kosten +
             InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie) +
             energie.Kosten + gasten.Kosten, 0, MidpointRounding.AwayFromZero);

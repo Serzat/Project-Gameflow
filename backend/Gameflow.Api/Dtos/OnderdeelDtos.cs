@@ -92,4 +92,7 @@ public record TeamBeslissingenResponse(
     decimal FinanceDeel,
     decimal PeopleDeel,
     decimal FinanceUitgaven,
-    decimal PeopleUitgaven);
+    decimal PeopleUitgaven,
+    // Mogen Finance en People al opslaan? (true als de manager het budget heeft vrijgegeven,
+    // of als er geen manager in het team zit)
+    bool BudgetVrijgegeven);

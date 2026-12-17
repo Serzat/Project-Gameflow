@@ -94,11 +94,16 @@ public class SimulatieService(GameflowDb db, IEventService events, IDoelService 
         decimal financeDeel = Math.Round(vrij * SimulatieBerekening.Verdelingen[b.BudgetVerdeling], 0, MidpointRounding.AwayFromZero);
         decimal peopleDeel = vrij - financeDeel;
         decimal financeUit = SimulatieBerekening.FinanceUitgaven(b, historie);
-        decimal peopleUit = SimulatieBerekening.PeopleUitgaven(b);
+        // Extra medewerkers tellen mee in het deel van People (€ 400 per medewerker erbij)
+        int vorigeMedewerkers = vorige?.AantalMedewerkers ?? p.AantalMedewerkers;
+        decimal personeel = SimulatieBerekening.ExtraPersoneel(b, vorigeMedewerkers);
+        decimal peopleUit = SimulatieBerekening.PeopleUitgaven(b, vorigeMedewerkers);
         if (financeUit > financeDeel)
-            return $"Finance & Operations geeft € {financeUit:0} uit, maar heeft € {financeDeel:0} van het budget ({b.BudgetVerdeling}). Verlaag de uitgaven of vraag de Resort manager om een andere verdeling.";
+            return $"Finance & Operations geeft € {financeUit:0} uit, maar heeft € {financeDeel:0} van het budget ({b.BudgetVerdeling}). Verlaag de uitgaven.";
         if (peopleUit > peopleDeel)
-            return $"People & Experience geeft € {peopleUit:0} uit, maar heeft € {peopleDeel:0} van het budget ({b.BudgetVerdeling}). Verlaag de uitgaven of vraag de Resort manager om een andere verdeling.";
+            return $"People & Experience geeft € {peopleUit:0} uit" +
+                (personeel > 0 ? $" (waarvan € {personeel:0} voor {personeel / SimulatieBerekening.Loon:0} extra medewerker(s))" : "") +
+                $", maar heeft € {peopleDeel:0} van het budget ({b.BudgetVerdeling}). Verlaag de uitgaven.";
         return null;
     }
 }
