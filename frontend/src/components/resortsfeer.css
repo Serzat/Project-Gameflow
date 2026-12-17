@@ -1,0 +1,161 @@
+/* SFEER PER RESORT: bewegende achtergrond achter het wachtscherm */
+
+.sfeer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* De inhoud van het wachtscherm komt boven de achtergrond te liggen */
+.spel-wacht > *:not(.sfeer) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Winter: koele kleuren en vallende sneeuw */
+.sfeer-winter {
+  background: linear-gradient(180deg, #dfeaee 0%, #efe3cb 70%);
+}
+.sfeer-sneeuw {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+  opacity: 0.85;
+  animation: sfeer-val linear infinite;
+}
+@keyframes sfeer-val {
+  0% { transform: translate(0, -10px); }
+  50% { transform: translate(18px, 50vh); }
+  100% { transform: translate(-6px, 105vh); }
+}
+
+/* Beach: warme zon en rustige golven */
+.sfeer-beach {
+  background: linear-gradient(180deg, #fbe3c0 0%, #efe3cb 65%);
+}
+.sfeer-zon {
+  position: absolute;
+  top: 60px;
+  right: 8%;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: #f6c46a;
+  box-shadow: 0 0 60px 20px rgba(246, 196, 106, 0.55);
+  animation: sfeer-gloei 5s ease-in-out infinite;
+}
+@keyframes sfeer-gloei {
+  0%, 100% { box-shadow: 0 0 60px 20px rgba(246, 196, 106, 0.55); }
+  50% { box-shadow: 0 0 80px 34px rgba(246, 196, 106, 0.35); }
+}
+
+/* Golven (beach en cruise): twee brede golven die langzaam heen en weer gaan */
+.sfeer-golf {
+  position: absolute;
+  left: -25%;
+  width: 150%;
+  height: 160px;
+  border-radius: 45% 55% 0 0 / 40px 40px 0 0;
+}
+.sfeer-golf-achter {
+  bottom: -40px;
+  background: rgba(63, 127, 166, 0.18);
+  animation: sfeer-golf 9s ease-in-out infinite;
+}
+.sfeer-golf-voor {
+  bottom: -70px;
+  background: rgba(50, 123, 129, 0.22);
+  animation: sfeer-golf 7s ease-in-out infinite reverse;
+}
+@keyframes sfeer-golf {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(6%); }
+}
+
+/* Cruise: blauwe zee en een schip dat zacht schommelt */
+.sfeer-cruise {
+  background: linear-gradient(180deg, #dbe7ef 0%, #efe3cb 70%);
+}
+.sfeer-cruise .sfeer-golf-achter {
+  background: rgba(63, 127, 166, 0.28);
+}
+.sfeer-schip {
+  position: absolute;
+  bottom: 70px;
+  left: 6%;
+  font-size: 64px;
+  animation: sfeer-schommel 4s ease-in-out infinite;
+}
+@keyframes sfeer-schommel {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-8px) rotate(3deg); }
+}
+
+/* City: avondlucht met een skyline en knipperende raampjes */
+.sfeer-city {
+  background: linear-gradient(180deg, #e6dff0 0%, #efe3cb 70%);
+}
+.sfeer-skyline {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2%;
+  opacity: 0.35;
+}
+.sfeer-gebouw {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-radius: 4px 4px 0 0;
+  background: #4a3f63;
+}
+.sfeer-gebouw i {
+  width: 6px;
+  height: 8px;
+  background: #f6c46a;
+  animation: sfeer-raam 5s steps(1) infinite;
+}
+@keyframes sfeer-raam {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+/* Wie minder beweging wil, krijgt een stilstaande achtergrond */
+@media (prefers-reduced-motion: reduce) {
+  .sfeer *,
+  .sfeer-zon {
+    animation: none;
+  }
+  .sfeer-sneeuw {
+    display: none;
+  }
+}
+
+/* Telefoon: kleinere zon, schip en gebouwen */
+@media (max-width: 560px) {
+  .sfeer-zon {
+    width: 70px;
+    height: 70px;
+    top: 30px;
+  }
+  .sfeer-schip {
+    font-size: 40px;
+    bottom: 50px;
+  }
+  .sfeer-gebouw {
+    gap: 5px;
+  }
+}

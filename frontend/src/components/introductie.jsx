@@ -5,6 +5,7 @@ import { getTeams } from "../api/teams";
 import { RESORT_NAMEN } from "./resorts";
 import { RESORT_INFO, STANDAARD_INFO } from "./resortinfo";
 import { TEAMROLLEN } from "./teamrollen";
+import ResortSfeer from "./resortsfeer";
 import "./introductie.css";
 
 const euro = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -193,47 +194,53 @@ export default function Introductie({ competitieId, totaalRondes }) {
 
   if (!open) {
     return (
-      <button type="button" className="intro-opnieuw" onClick={() => { setStap(0); setOpen(true); }}>
-        Uitleg over jullie resort opnieuw bekijken
-      </button>
+      <>
+        <ResortSfeer resort={ik.team} />
+        <button type="button" className="intro-opnieuw" onClick={() => { setStap(0); setOpen(true); }}>
+          Uitleg over jullie resort opnieuw bekijken
+        </button>
+      </>
     );
   }
 
   return (
-    <section className="intro" style={{ "--resort-kleur": kleur }} aria-label="Uitleg over jullie resort">
-      <div className="intro-kop">
-        <span className="intro-tag">Uitleg · stap {stap + 1} van {stappen.length}</span>
-        <button type="button" className="intro-overslaan" onClick={sluiten}>Overslaan</button>
-      </div>
+    <>
+      <ResortSfeer resort={ik.team} />
+      <section className="intro" style={{ "--resort-kleur": kleur }} aria-label="Uitleg over jullie resort">
+        <div className="intro-kop">
+          <span className="intro-tag">Uitleg · stap {stap + 1} van {stappen.length}</span>
+          <button type="button" className="intro-overslaan" onClick={sluiten}>Overslaan</button>
+        </div>
 
-      <div className="intro-balk" aria-hidden="true">
-        <div style={{ width: `${((stap + 1) / stappen.length) * 100}%` }} />
-      </div>
+        <div className="intro-balk" aria-hidden="true">
+          <div style={{ width: `${((stap + 1) / stappen.length) * 100}%` }} />
+        </div>
 
-      {/* key: bij elke nieuwe stap speelt de in-animatie opnieuw */}
-      <div key={stap} className="intro-stap" aria-live="polite">
-        {stappen[stap].inhoud}
-      </div>
+        {/* key: bij elke nieuwe stap speelt de in-animatie opnieuw */}
+        <div key={stap} className="intro-stap" aria-live="polite">
+          {stappen[stap].inhoud}
+        </div>
 
-      <div className="intro-punten">
-        {stappen.map((s, index) => (
-          <button
-            key={s.naam}
-            type="button"
-            className={index === stap ? "actief" : ""}
-            onClick={() => setStap(index)}
-            aria-label={`Stap ${index + 1}: ${s.naam}`}
-            aria-current={index === stap ? "step" : undefined}
-          />
-        ))}
-      </div>
+        <div className="intro-punten">
+          {stappen.map((s, index) => (
+            <button
+              key={s.naam}
+              type="button"
+              className={index === stap ? "actief" : ""}
+              onClick={() => setStap(index)}
+              aria-label={`Stap ${index + 1}: ${s.naam}`}
+              aria-current={index === stap ? "step" : undefined}
+            />
+          ))}
+        </div>
 
-      <div className="intro-knoppen">
-        <button type="button" onClick={() => setStap(stap - 1)} disabled={stap === 0}>← Vorige</button>
-        {laatste
-          ? <button type="button" className="intro-hoofdknop" onClick={sluiten}>Begrepen!</button>
-          : <button type="button" className="intro-hoofdknop" onClick={() => setStap(stap + 1)}>Volgende →</button>}
-      </div>
-    </section>
+        <div className="intro-knoppen">
+          <button type="button" onClick={() => setStap(stap - 1)} disabled={stap === 0}>← Vorige</button>
+          {laatste
+            ? <button type="button" className="intro-hoofdknop" onClick={sluiten}>Begrepen!</button>
+            : <button type="button" className="intro-hoofdknop" onClick={() => setStap(stap + 1)}>Volgende →</button>}
+        </div>
+      </section>
+    </>
   );
 }
