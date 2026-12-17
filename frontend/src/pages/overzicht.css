@@ -354,10 +354,39 @@
   outline-offset: 2px;
 }
 
+/* Kaart licht kort op als de KPI gestegen (groen) of gedaald (rood) is */
+.ov-kpi-gestegen { animation: ov-flits-groen 1.6s ease-out 0.3s; }
+.ov-kpi-gedaald { animation: ov-flits-rood 1.6s ease-out 0.3s; }
+.ov-kpi-gestegen .ov-trend,
+.ov-kpi-gedaald .ov-trend { animation: ov-plop 0.5s ease-out 0.9s both; }
+
+@keyframes ov-flits-groen {
+  0% { box-shadow: 0 0 0 0 rgba(76, 154, 96, 0); }
+  25% { box-shadow: 0 0 0 4px rgba(76, 154, 96, 0.55); background: #e9f3e4; }
+  100% { box-shadow: 0 8px 20px -16px rgba(38, 79, 75, 0.35); }
+}
+@keyframes ov-flits-rood {
+  0% { box-shadow: 0 0 0 0 rgba(212, 101, 79, 0); }
+  25% { box-shadow: 0 0 0 4px rgba(212, 101, 79, 0.55); background: #f8e6e0; }
+  100% { box-shadow: 0 8px 20px -16px rgba(38, 79, 75, 0.35); }
+}
+@keyframes ov-plop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
 /* Wie minder beweging wil (instelling van het apparaat), krijgt geen draai-animatie */
 @media (prefers-reduced-motion: reduce) {
   .ov-kpi-binnen {
     transition: none;
+  }
+
+  .ov-kpi-gestegen,
+  .ov-kpi-gedaald,
+  .ov-kpi-gestegen .ov-trend,
+  .ov-kpi-gedaald .ov-trend {
+    animation: none;
   }
 }
 
