@@ -6,7 +6,7 @@
 .spel-timer-laatste { color: #972e20; border-color: #d78a72; background: #fbe4dd; }
 .spel-wacht { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; background: #efe3cb; color: #264f4b; font-family: "DM Sans", sans-serif; }
 .spel-wacht a { color: #264f4b; text-decoration: underline; }
-.spel-wacht h1 { margin: 0 0 12px; font-family: "Josefin Sans", sans-serif; font-size: 40px; letter-spacing: 1px; color: #264f4b; }
+.spel-wacht h1 { margin: 0 0 12px; font-family: "Josefin Sans", sans-serif; font-size: 40px; line-height: 1.15; letter-spacing: 1px; color: #264f4b; }
 .spel-wacht p { margin: 4px 0; color: #4d6460; }
 /* Label met een knipperend bolletje: het spel kan elk moment beginnen */
 .spel-wacht-live { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 6px 14px; border-radius: 999px; background: #fbf6ec; border: 1px solid #dccdae; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #b4631c; }
