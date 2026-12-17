@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import "./meldingen.css";
 
-const ZICHTBAAR_MS = 4500;
+const ZICHTBAAR_MS = 3500;
 
 // Kijkt naar de spelstatus en maakt een melding als er iets verandert in het spel:
 // een nieuwe ronde, nog 1 minuut, een ronde afgelopen of het hele spel afgelopen.
 export function useSpelMeldingen(spelstatus) {
-  const [meldingen, setMeldingen] = useState([]);
+  const [melding, setMelding] = useState(null);
   const vorige = useRef(null);
   const volgendId = useRef(1);
 
@@ -18,37 +18,41 @@ export function useSpelMeldingen(spelstatus) {
     // Eerste keer laden (of pagina ververst): nog niets melden
     if (!oud) return;
 
-    let tekst = null;
+    let nieuw = null;
     if (status === "Actief" && (oud.status !== "Actief" || oud.rondeNummer !== rondeNummer)) {
-      tekst = `🚀 Ronde ${rondeNummer} van ${totaalRondes} is gestart!`;
+      nieuw = { icoon: "🚀", titel: `Ronde ${rondeNummer}`, tekst: `van ${totaalRondes} is gestart. Succes!`, soort: "start" };
     } else if (status === "Actief" && oud.seconden > 60 && seconden <= 60 && seconden > 0) {
-      tekst = "⏰ Nog 1 minuut! Vergeet je beslissingen niet op te slaan.";
+      nieuw = { icoon: "⏰", titel: "Nog 1 minuut!", tekst: "Vergeet je beslissingen niet op te slaan.", soort: "haast" };
     } else if (status === "Afgelopen" && oud.status === "Actief") {
-      tekst = `✅ Ronde ${rondeNummer} is afgelopen. Bekijk je feedback!`;
+      nieuw = { icoon: "✅", titel: `Ronde ${rondeNummer} klaar`, tekst: "Bekijk hoe jouw resort het deed.", soort: "klaar" };
     } else if (status === "Voltooid" && oud.status !== "Voltooid") {
-      tekst = "🏆 Het spel is afgelopen! Bekijk de eindstand.";
+      nieuw = { icoon: "🏆", titel: "Spel afgelopen!", tekst: "Wie staat er op het podium?", soort: "einde" };
     }
-    if (!tekst) return;
+    if (!nieuw) return;
 
     const id = volgendId.current++;
-    setMeldingen((lijst) => [...lijst, { id, tekst }]);
-    setTimeout(() => setMeldingen((lijst) => lijst.filter((m) => m.id !== id)), ZICHTBAAR_MS);
+    setMelding({ ...nieuw, id });
+    setTimeout(() => setMelding((huidig) => (huidig?.id === id ? null : huidig)), ZICHTBAAR_MS);
   }, [spelstatus]);
 
-  const sluit = (id) => setMeldingen((lijst) => lijst.filter((m) => m.id !== id));
-  return { meldingen, sluit };
+  const sluit = () => setMelding(null);
+  return { melding, sluit };
 }
 
-// Toont de meldingen rechtsboven in beeld. Ze verdwijnen vanzelf na een paar seconden.
-export function Meldingen({ meldingen, sluit }) {
+// Grote pop-up in het midden van het scherm. Verdwijnt vanzelf, of klik ergens om te sluiten.
+export function Meldingen({ melding, sluit }) {
   return (
-    <div className="meldingen" role="status" aria-live="polite">
-      {meldingen.map((melding) => (
-        <div key={melding.id} className="melding">
-          <span>{melding.tekst}</span>
-          <button type="button" onClick={() => sluit(melding.id)} aria-label="Melding sluiten">×</button>
+    <div role="status" aria-live="assertive">
+      {melding && (
+        <div key={melding.id} className="melding-achtergrond" onClick={sluit}>
+          <div className={`melding melding-${melding.soort}`}>
+            <span className="melding-icoon" aria-hidden="true">{melding.icoon}</span>
+            <strong>{melding.titel}</strong>
+            <p>{melding.tekst}</p>
+            <button type="button" onClick={sluit}>Oké</button>
+          </div>
         </div>
-      ))}
+      )}
     </div>
   );
 }

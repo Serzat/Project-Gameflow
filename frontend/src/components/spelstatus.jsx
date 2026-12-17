@@ -92,7 +92,7 @@ const ACTIEVE_PAGINAS = ["/overzicht", "/beslissingen", "/extra-beslissingen", "
 function SpelersScherm({ children, pad, search }) {
   const navigate = useNavigate();
   const { spelstatus, fout } = useSpelstatus();
-  const { meldingen, sluit } = useSpelMeldingen(spelstatus);
+  const { melding, sluit } = useSpelMeldingen(spelstatus);
   const zoek = new URLSearchParams(search);
   let bestemming = null;
   // De ranglijst en de eindstand blijven op elk moment toegankelijk voor ingelogde gebruikers.
@@ -117,7 +117,7 @@ function SpelersScherm({ children, pad, search }) {
   const metStatus = (
     <SpelstatusContext.Provider value={spelstatus}>
       {children}
-      <Meldingen meldingen={meldingen} sluit={sluit} />
+      <Meldingen melding={melding} sluit={sluit} />
     </SpelstatusContext.Provider>
   );
   if (ALTIJD_OPEN.includes(pad)) return metStatus;
