@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Layout from "../components/layout";
 import { getMe } from "../api/auth";
 import { getGekozenModus } from "../api/startprofielen";
-import { getCompetitieOpties, getCompetities, maakCompetitie, getRondes, getTeams, startRonde, sluitCompetitieAf } from "../api/competities";
+import { getCompetitieOpties, getCompetities, maakCompetitie, getRondes, getTeams, startRonde, stopRonde, sluitCompetitieAf } from "../api/competities";
 import "./competitie.css";
 import { RondeTimer, useSpelstatus } from "../components/spelstatus";
 
@@ -124,13 +124,16 @@ export default function Competitie() {
     finally { setBezig(false); }
   }
 
-  async function stopEnStartVolgendeRonde() {
-    if (!actief || !volgendeRonde) return;
+  // De lopende ronde direct stoppen. De volgende ronde start niet vanzelf:
+  // de spelers zien eerst hun feedback, daarna start de begeleider zelf de volgende ronde.
+  async function stoppen(nummer) {
+    if (!actief) return;
+    if (!window.confirm(`Ronde ${nummer} nu stoppen? De spelers zien daarna hun feedback. De volgende ronde start je zelf.`)) return;
     setBezig(true); setFout(""); setMelding("");
     try {
-      await startRonde(actief.id, volgendeRonde.nummer, { versnel: true });
+      await stopRonde(actief.id, nummer);
       setRondes(await getRondes(actief.id));
-      setMelding(`Huidige ronde gestopt. Ronde ${volgendeRonde.nummer} is direct gestart.`);
+      setMelding(`Ronde ${nummer} is gestopt. Start de volgende ronde zodra de teams hun feedback hebben bekeken.`);
     } catch (err) { setFout(foutTekst(err)); }
     finally { setBezig(false); }
   }
@@ -159,15 +162,8 @@ export default function Competitie() {
   const volgende = actueleRondes.findIndex(ronde => !ronde.gestartOpUtc);
   const magStarten = !!spelstatus && volgende >= 0 && (volgende === 0 || rondeStatus(actueleRondes[volgende - 1], nu) === "Afgelopen");
 
-  const laatstGestartIndex = [...actueleRondes]
-      .map((ronde, index) => ({ ronde, index }))
-      .reverse()
-      .find(({ ronde }) => !!ronde.gestartOpUtc)?.index ?? -1;
-
-  const volgendeRonde =
-      laatstGestartIndex >= 0 && laatstGestartIndex + 1 < actueleRondes.length
-          ? actueleRondes[laatstGestartIndex + 1]
-          : null;
+  // De ronde die nu loopt (hooguit één), om hem te kunnen stoppen
+  const lopendeRonde = actueleRondes.find(ronde => rondeStatus(ronde, nu) === "Actief") ?? null;
 
   return (
       <Layout menuItems={HOST_MENU} gebruiker={{ naam: user.username, rol: "Spelbegeleider" }} kruimel={["Spelopzet", "Competitie"]}>
@@ -201,9 +197,9 @@ export default function Competitie() {
               {statusFout && <p role="alert">Spelstatus niet beschikbaar. Opnieuw verbinden…</p>}
               <div className="cp-grid">{actueleRondes.map((r, i) => <div className="cp-ronde" key={r.id}><strong>Ronde {r.nummer}</strong><span>{r.duurMinuten} minuten</span><span>{rondeStatus(r, nu)}</span>{i === volgende && <button className="cp-knop" disabled={bezig || !magStarten} onClick={() => starten(r.nummer)}>Start ronde {r.nummer}</button>}</div>)}</div>
               <div className="cp-afsluiten">
-                {volgendeRonde && (
-                    <button className="cp-knop cp-knop-versnel" type="button" disabled={bezig} onClick={stopEnStartVolgendeRonde}>
-                      Stop ronde &amp; start ronde {volgendeRonde.nummer}
+                {lopendeRonde && (
+                    <button className="cp-knop cp-knop-versnel" type="button" disabled={bezig} onClick={() => stoppen(lopendeRonde.nummer)}>
+                      Stop ronde {lopendeRonde.nummer}
                     </button>
                 )}
                 <button className="cp-knop" type="button" disabled={bezig} onClick={afsluiten}>Competitie afsluiten</button>
