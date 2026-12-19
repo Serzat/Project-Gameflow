@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace GameflowTests;
 
 // De ranglijst toont alleen de teams en standen van één competitie.
-// De score is 60% behaalde doelen + 40% gemiddelde rondescore (ScoreBerekening.Totaal).
-// In deze tests zijn er geen doelen, dus score = 0,4 × gemiddelde rondescore.
+// De score is 40% behaalde doelen + 60% gemiddelde rondescore (ScoreBerekening.Totaal).
+// In deze tests zijn er geen doelen, dus score = 0,6 × gemiddelde rondescore.
 public class RanglijstTests {
     private GameflowDb TestDbContext()
     {
@@ -87,9 +87,9 @@ public class RanglijstTests {
         //Act
         var ranglijst = await context.GetRanglijstAsync(null, CancellationToken.None);
 
-        //Assert: 0,4 × 90 = 36
+        //Assert: 0,6 × 90 = 54
         Assert.Equal("Winter Resort", ranglijst.Teams[0].Naam);
-        Assert.Equal(36m, ranglijst.Teams[0].Score);
+        Assert.Equal(54m, ranglijst.Teams[0].Score);
     }
 
     [Fact]
@@ -144,10 +144,10 @@ public class RanglijstTests {
         var ranglijst = await context.GetRanglijstAsync(null, CancellationToken.None);
         var winter = ranglijst.Teams.First(t => t.ResortType == "winter");
 
-        //Assert: gemiddelde ronde 1 = 60 (score 24), t/m ronde 2 = 75 (score 30), trend +6
+        //Assert: gemiddelde ronde 1 = 60 (score 36), t/m ronde 2 = 75 (score 45), trend +9
         Assert.Equal(2, ranglijst.Ronde);
-        Assert.Equal(30m, winter.Score);
-        Assert.Equal(6m, winter.Trend);
+        Assert.Equal(45m, winter.Score);
+        Assert.Equal(9m, winter.Trend);
     }
 
     [Fact]

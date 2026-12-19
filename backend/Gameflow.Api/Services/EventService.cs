@@ -7,17 +7,21 @@ namespace Gameflow.Api.Services;
 
 public class EventService(GameflowDb db) : IEventService
 {
+    private Task<bool> IsStandaardAsync(int competitieId, CancellationToken ct) =>
+        db.Competities.AnyAsync(c => c.Id == competitieId && c.Modus == "standaard", ct);
+
     private const string Globaal = "alle";
 
     public async Task<List<EventResponse>> GetEventsVoorTeamAsync(string resortType, int huidigeRonde, CancellationToken ct, int competitieId = 0)
     {
+        bool standaard = await IsStandaardAsync(competitieId, ct);
         var events = new List<EventResponse>();
 
         for (int ronde = huidigeRonde; ronde >= 1; ronde--)
         {
             foreach (var spelEvent in await GetEventsVanRondeAsync(resortType, ronde, ct, competitieId))
             {
-                var impact = Impact(spelEvent, resortType);
+                var impact = standaard ? 0.75m : Impact(spelEvent, resortType);
 
                 events.Add(new EventResponse(
                     spelEvent.Id,
@@ -39,11 +43,12 @@ public class EventService(GameflowDb db) : IEventService
 
     public async Task<Dictionary<string, decimal>> GetEffectenVoorRondeAsync(string resortType, int ronde, CancellationToken ct, int competitieId = 0)
     {
+        bool standaard = await IsStandaardAsync(competitieId, ct);
         var totaal = new Dictionary<string, decimal>();
 
         foreach (var spelEvent in await GetEventsVanRondeAsync(resortType, ronde, ct, competitieId))
         {
-            var impact = Impact(spelEvent, resortType);
+            var impact = standaard ? 0.75m : Impact(spelEvent, resortType);
 
             foreach (var effect in spelEvent.Effecten)
             {
@@ -100,7 +105,7 @@ public class EventService(GameflowDb db) : IEventService
                 .ToListAsync(ct);
 
             // Een individueel event met impact 0 past niet bij dit type resort
-            if (!isGlobaal)
+            if (!isGlobaal && !await IsStandaardAsync(competitieId, ct))
             {
                 kandidaten = kandidaten.Where(e => Impact(e, doel) > 0).ToList();
             }

@@ -39,6 +39,7 @@ function hoogsteTeam(teams, veld) {
 export default function Ranglijst() {
   const spelstatus = useSpelstatusContext();
   const [sortering, setSortering] = useState("score");
+  const [standaardModus, setStandaardModus] = useState(false);
   const [teams, setTeams] = useState([]);
   const [opgeslagenRonde, setRonde] = useState({ huidig: 1, totaal: 8 });
   const isSpelbegeleider = spelstatus?.isSpelbegeleider === true;
@@ -56,6 +57,7 @@ export default function Ranglijst() {
       try {
         const gegevens = await getRanglijst(controller.signal);
         if (controller.signal.aborted || !Array.isArray(gegevens?.teams)) return;
+        setStandaardModus(gegevens.standaardModus);
         setTeams(gegevens.teams);
         setRonde({ huidig: gegevens.ronde, totaal: gegevens.aantalRondes });
         setMelding("");
@@ -72,7 +74,7 @@ export default function Ranglijst() {
     };
   }, []);
 
-  const ranglijst = [...teams].sort((a, b) => b[sortering] - a[sortering] || b.behaaldeDoelen - a.behaaldeDoelen || b.gemiddeldeKpi - a.gemiddeldeKpi || a.naam.localeCompare(b.naam));
+  const ranglijst = [...teams].sort((a, b) => Number(!!a.buitenKlassement) - Number(!!b.buitenKlassement) || b[sortering] - a[sortering] || b.behaaldeDoelen - a.behaaldeDoelen || b.gemiddeldeKpi - a.gemiddeldeKpi || a.naam.localeCompare(b.naam));
   // De spelbegeleider heeft geen eigen team.
   const eigenTeam = isSpelbegeleider ? null : teams.find((team) => team.eigen);
   const eigenPositie = eigenTeam ? ranglijst.indexOf(eigenTeam) + 1 : 0;
@@ -105,22 +107,24 @@ export default function Ranglijst() {
 
         {eigenTeam && <div className="ranglijst-stats">
           <div className="ranglijst-stat ranglijst-stat-blauw">
-            <p>Jouw positie</p><strong>{eigenPositie}e plaats</strong>
+            <p>Jouw positie</p><strong>{eigenTeam.buitenKlassement ? "Buiten klassement" : eigenPositie + "e plaats"}</strong>
           </div>
           <div className="ranglijst-stat ranglijst-stat-groen">
             <p>Jouw totaalscore</p><strong>{eigenTeam.score} punten</strong>
           </div>
           <div className="ranglijst-stat ranglijst-stat-geel">
             <p>Verschil met nr. 1 ({gekozenOptie.naam.toLowerCase()})</p>
-            <strong>{verschil > 0 ? "+" : ""}{verschil} {gekozenOptie.eenheid}</strong>
+            <strong>{eigenTeam.buitenKlassement ? "–" : (verschil > 0 ? "+" : "") + verschil + " " + gekozenOptie.eenheid}</strong>
           </div>
         </div>}
 
+        {standaardModus && <p>Voor het eindklassement heb je minimaal drie verschillende aanpakken en een positieve totaalscore nodig.</p>}
+        {teams.length > 0 && teams.every(t => t.buitenKlassement) && <p>Geen winnaar. Geen enkel team voldoet aan de voorwaarden.</p>}
         <section className="ranglijst-tabel-kaart">
           <div className="ranglijst-tabel-kop">
             <div>
               <h2>Teamranglijst</h2>
-              <p>Totaalscore: 60% behaalde doelen (alle levels), 40% gemiddelde KPI-score.</p>
+              <p>Totaalscore: {standaardModus ? "40% behaalde doelen (alle levels), 60% gemiddelde KPI-score uit winst en groei boven de startwaarden." : "60% behaalde doelen (alle levels), 40% gemiddelde KPI-score."}</p>
             </div>
             <label>
               <span className="ranglijst-visueel-verborgen">Sorteer op</span>
@@ -141,8 +145,9 @@ export default function Ranglijst() {
                 {ranglijst.length === 0 && <tr><td colSpan={10}>Nog geen teams in de competitie.</td></tr>}
                 {ranglijst.map((team, index) => (
                   <tr key={team.resortType ?? team.naam} className={!isSpelbegeleider && team.eigen ? "ranglijst-eigen-team" : ""}>
-                    <td className={index === 0 ? "ranglijst-eerste" : ""}><strong>{index + 1}</strong></td>
-                    <td><strong>{team.naam}{!isSpelbegeleider && team.eigen ? " (jouw team)" : ""}</strong></td>
+                    <td className={index === 0 && !team.buitenKlassement ? "ranglijst-eerste" : ""}><strong>{team.buitenKlassement ? "–" : index + 1}</strong></td>
+                    <td><strong>{team.naam}{!isSpelbegeleider && team.eigen ? " (jouw team)" : ""}</strong>
+                      {standaardModus && <div>Aanpakken: {team.aantalAanpakken} (min. 3){team.buitenKlassement && " · Buiten klassement"}</div>}</td>
                     <td><strong>{team.score}</strong></td>
                     <td>{team.behaaldeDoelen}/{team.totaalDoelen}</td><td>{team.gemiddeldeKpi}</td>
                     <td>{euro.format(team.winst ?? 0)}</td>
@@ -168,7 +173,7 @@ export default function Ranglijst() {
             <h2>Jouw team</h2>
             <h3>{eigenTeam.naam}</h3>
             <div className="ranglijst-team-stats">
-              <div><span>Positie</span><strong>{eigenPositie}e</strong></div>
+              <div><span>Positie</span><strong>{eigenTeam.buitenKlassement ? "–" : eigenPositie + "e"}</strong></div>
               <div><span>Score</span><strong>{eigenTeam.score}</strong></div>
               <div><span>Vorige ronde</span><strong>{Math.round((eigenTeam.score - eigenTeam.trend) * 10) / 10}</strong></div>
             </div>

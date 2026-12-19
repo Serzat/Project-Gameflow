@@ -184,4 +184,50 @@ public class OverzichtTests {
         Assert.Equal(45, overzicht.Team.Startprijs);
         Assert.Equal(8, overzicht.Kpis.Count);
     }
+
+    [Fact]
+    public async Task EnergieToontAlleenIngediendeMaatregelenEnLaatsteContract()
+    {
+        using var db = TestDbContext();
+        int id = await MaakCompetitieAsync(db);
+        await VoegStandToeAsync(db, id, 1, 40);
+        db.beslissingen.Add(new Beslissingen { CompetitieId = id, ResortType = "beach", RondeNummer = 1,
+            FinanceStatus = OnderdeelStatus.Ingediend, DuurzaamheidMaatregel = "Isolatie", Energiecontract = "Groen" });
+        await db.SaveChangesAsync();
+        var service = MaakService(db);
+        var eerste = await service.GetOverzichtAsync("beach", "Speler", default);
+        Assert.Equal(185m, eerste!.Energie!.Kosten);
+        Assert.Equal(3, eerste.Energie.ScoreEffect);
+        await VoegStandToeAsync(db, id, 2, 40);
+        db.beslissingen.Add(new Beslissingen { CompetitieId = id, ResortType = "beach", RondeNummer = 2,
+            FinanceStatus = OnderdeelStatus.Concept, DuurzaamheidMaatregel = "Isolatie", Energiecontract = "Groen" });
+        await db.SaveChangesAsync();
+        var tweede = await service.GetOverzichtAsync("beach", "Speler", default);
+        Assert.Equal(110m, tweede!.Energie!.Kosten);
+        Assert.Equal(-1, tweede.Energie.ScoreEffect);
+    }
+
+    [Fact]
+    public async Task OverzichtGebruiktCapaciteitVanDeAfgerondeRonde()
+    {
+        using var db = TestDbContext();
+        int id = await MaakCompetitieAsync(db);
+        await VoegStandToeAsync(db, id, 1, 80);
+        var stand = await db.TeamStanden.SingleAsync();
+        stand.GevraagdeNachten = 135;
+        stand.GeboekteNachten = 120;
+        stand.AantalKamers = 7;
+        stand.AantalMedewerkers = 3;
+        db.beslissingen.Add(new Beslissingen { CompetitieId = id, ResortType = "beach", RondeNummer = 1,
+            FinanceStatus = OnderdeelStatus.Ingediend, ExtraKamers = 2, DuurzaamheidMaatregel = "Geen" });
+        await db.SaveChangesAsync();
+        var overzicht = await MaakService(db).GetOverzichtAsync("beach", "Speler", default);
+        Assert.Equal(135, overzicht!.Vraag!.Gevraagd);
+        Assert.Equal(120, overzicht.Vraag.Geboekt);
+        Assert.Equal(150, overzicht.Vraag.Kamergrens);
+        Assert.Equal(120, overzicht.Vraag.Personeelsgrens);
+        Assert.Equal(7, overzicht.Team.AantalKamers);
+        Assert.Equal(3, overzicht.Team.AantalMedewerkers);
+        Assert.Equal(4m, overzicht.Kpis.Single(k => k.Key == "bezetteKamers").Waarde);
+    }
 }

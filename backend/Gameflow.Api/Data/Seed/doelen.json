@@ -38,29 +38,29 @@
       "level": 2,
       "doelen": [
         {
-          "titel": "€1.500 winst behalen",
+          "titel": "€1.800 winst behalen",
           "kpi": "winst",
-          "doelwaarde": 1500
+          "doelwaarde": 1800
         },
         {
-          "titel": "Budget van €5.000",
+          "titel": "Budget van €7.500",
           "kpi": "budget",
-          "doelwaarde": 5000
+          "doelwaarde": 7500
         },
         {
-          "titel": "Personeelstevredenheid naar 75",
+          "titel": "Personeelstevredenheid naar 85",
           "kpi": "personeelstevredenheid",
-          "doelwaarde": 75
+          "doelwaarde": 85
         },
         {
-          "titel": "Gasttevredenheid naar 80",
+          "titel": "Gasttevredenheid naar 90",
           "kpi": "gasttevredenheid",
-          "doelwaarde": 80
+          "doelwaarde": 90
         },
         {
-          "titel": "Marktaandeel van 4%",
+          "titel": "Marktaandeel van 5%",
           "kpi": "marktaandeel",
-          "doelwaarde": 4
+          "doelwaarde": 5
         }
       ]
     },

@@ -132,7 +132,7 @@ export default function Feedback() {
             <div className="score-kaart groen">
               <div>
                 <p>Positie</p>
-                <h2>{feedback.positie}e <small>plaats</small></h2>
+                <h2>{feedback.positie === 0 ? "Buiten klassement" : <>{feedback.positie}e <small>plaats</small></>}</h2>
               </div>
               <div className="podium" aria-label={`Positie ${feedback.positie}`}>
                 {[2, 1, 3].map((plaats) => (

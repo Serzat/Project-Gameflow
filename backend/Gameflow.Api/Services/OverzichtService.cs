@@ -43,15 +43,42 @@ public class OverzichtService(
 
         // De cijfers van de vorige ronde, om de verandering te laten zien
         Cijfers? vorige = null;
+        var standVorige = standen.FirstOrDefault(t => t.RondeNummer == (laatste?.RondeNummer ?? 0) - 1);
         if (laatste is not null)
         {
-            var standVorige = standen.FirstOrDefault(t => t.RondeNummer == laatste!.RondeNummer - 1);
             vorige = standVorige is null ? Cijfers.Van(profiel) : Cijfers.Van(standVorige);
         }
 
+        EnergieInfo? energie = null;
+        int actief = nu.AantalKamers;
+        if (competitie?.Modus == "standaard" && laatste is not null)
+        {
+            var keuzes = await db.beslissingen.AsNoTracking().Where(b => b.CompetitieId == competitieId &&
+                b.ResortType == resortType && b.RondeNummer <= laatste.RondeNummer).ToListAsync(ct);
+            var finance = keuzes.Where(b => OnderdeelStatus.TeltMee(b.FinanceStatus)).ToList();
+            var keuze = finance.FirstOrDefault(b => b.RondeNummer == laatste.RondeNummer);
+            string contract = SimulatieBerekening.Energiekeuze(keuze?.Energiecontract);
+            decimal toeslag = SimulatieBerekening.Energie[contract].Kosten;
+            decimal besparing = SimulatieBerekening.Besparing(finance.Select(b => b.DuurzaamheidMaatregel));
+            int nieuw = keuze?.ExtraKamers ?? 0;
+            actief -= nieuw;
+            energie = new EnergieInfo(laatste.RondeNummer, contract, besparing, toeslag,
+                150 - besparing + toeslag, contract == "Groen" ? 3 : -1, actief, nieuw);
+        }
+
+        VraagInfo? vraag = null;
+        if (laatste is not null && laatste.GevraagdeNachten is int gevraagd && laatste.GeboekteNachten is int geboekt)
+        {
+            vraag = new VraagInfo(laatste.RondeNummer, gevraagd, geboekt, actief * SimulatieBerekening.NachtenPerRonde,
+                (standVorige?.AantalMedewerkers ?? profiel.AantalMedewerkers) * SimulatieBerekening.NachtenPerMedewerker);
+        }
+        int vraagVoorPrijs = laatste?.GevraagdeNachten ?? (int)Math.Round(actief * 30m * nu.Bezettingsgraad / 100m, MidpointRounding.AwayFromZero);
         var team = new TeamInfo(
             speler, resortType, profiel.Locatie,
-            nu.Budget, nu.AantalKamers, nu.AantalMedewerkers, profiel.Kamerprijs);
+            nu.Budget, nu.AantalKamers, nu.AantalMedewerkers, profiel.Kamerprijs,
+            competitie?.Modus == "standaard"
+                ? SimulatieBerekening.Marktprijs(profiel.Kamerprijs, vraagVoorPrijs)
+                : null);
 
         var kpis = new List<KpiResponse>
         {
@@ -62,7 +89,9 @@ public class OverzichtService(
             Kpi("personeelstevredenheid", c => c.Personeelstevredenheid),
             Kpi("duurzaamheidsscore", c => c.Duurzaamheidsscore),
             Kpi("marktaandeel", c => c.Marktaandeel),
-            Kpi("bezetteKamers", c => c.BezetteKamers),
+            new KpiResponse("bezetteKamers", vraag is not null ? Math.Round(vraag.Geboekt / 30m, 1) : Math.Round(actief * nu.Bezettingsgraad / 100m),
+                vorige is null ? null : standVorige?.GeboekteNachten is int eerder ? Math.Round(eerder / 30m, 1) : Math.Round((standen.FirstOrDefault(t => t.RondeNummer == laatste!.RondeNummer - 2)?.AantalKamers ??
+                    profiel.AantalKamers) * vorige.Bezettingsgraad / 100m)),
         };
 
         var events = competitie is not null && competitie.IsGestart
@@ -72,7 +101,7 @@ public class OverzichtService(
         // De doelen: welke zijn gehaald met de cijfers van nu, en op welk level zit het resort?
         var doelen = await doelService.GetDoelenAsync(resortType, ronde, nu.AlsWaarden(), ct, competitie?.Id ?? 0);
 
-        return new OverzichtResponse(team, new RondeInfo(ronde, Spelopties.AantalRondes), kpis, events, doelen);
+        return new OverzichtResponse(team, new RondeInfo(ronde, Spelopties.AantalRondes), kpis, events, doelen, energie, vraag);
 
         // Maakt een KPI-kaart met de waarde van nu en die van de vorige ronde
         KpiResponse Kpi(string key, Func<Cijfers, decimal> waarde) =>

@@ -61,6 +61,7 @@ public class TeamBeslissingenService(GameflowDb db)
         rij.Korting = dto.Korting;
         rij.TypeInvestering = dto.TypeInvestering;
         rij.DuurzaamheidMaatregel = dto.DuurzaamheidMaatregel;
+        rij.ExtraKamers = dto.ExtraKamers;
         rij.OnderhoudsNiveau = dto.OnderhoudsNiveau;
         rij.Energiecontract = string.IsNullOrEmpty(dto.Energiecontract) || dto.Energiecontract == "Grijs" ? null : dto.Energiecontract;
 
@@ -204,7 +205,7 @@ public class TeamBeslissingenService(GameflowDb db)
             b.TypeInvestering, b.InvesteringKosten, b.DuurzaamheidMaatregel,
             b.DuurzaamheidKosten, b.OnderhoudsNiveau,
             b.DoelGroep, b.MarketingKanaal, b.PersoneelTraining, b.Korting,
-            b.BudgetVerdeling, b.Energiecontract, b.Gastenprogramma);
+            b.BudgetVerdeling, b.Energiecontract, b.Gastenprogramma, b.ExtraKamers);
 
         // Stap 5: het vrije budget en de verdeling (zelfde berekening als in SimulatieService.ValideerAsync)
         var vorige = await VorigeStandAsync(competitieId, team, ronde);
@@ -221,8 +222,9 @@ public class TeamBeslissingenService(GameflowDb db)
                     .Where(h => h.CompetitieId == competitieId && h.ResortType == team && h.RondeNummer < ronde)
                     .ToListAsync(),
                 vorige ?? new TeamStand { CompetitieId = competitieId, ResortType = team });
-            financeUit = SimulatieBerekening.FinanceUitgaven(b, historie);
-            peopleUit = SimulatieBerekening.PeopleUitgaven(b);
+            bool standaard = await db.Competities.AnyAsync(c => c.Id == competitieId && c.Modus == "standaard");
+            financeUit = SimulatieBerekening.FinanceUitgaven(b, historie, standaard);
+            peopleUit = SimulatieBerekening.PeopleUitgaven(b, standaard, vorige?.AantalMedewerkers);
         }
 
         return new TeamBeslissingenResponse(
@@ -231,7 +233,7 @@ public class TeamBeslissingenService(GameflowDb db)
             b?.PeopleStatus ?? OnderdeelStatus.Concept,
             b?.FinanceReden, b?.PeopleReden, b?.ManagerNotitie,
             beslissing, teamleden,
-            budget, verdeling, financeDeel, budget - financeDeel, financeUit, peopleUit);
+            budget, verdeling, financeDeel, budget - financeDeel, financeUit, peopleUit, vorige?.AantalMedewerkers);
     }
 
     // Resort manager: de verdeling van het vrije budget over Finance en People.

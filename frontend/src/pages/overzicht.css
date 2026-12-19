@@ -890,3 +890,15 @@
     grid-template-columns: 1fr;
   }
 }
+.ov-energie {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 18px;
+  padding: 18px 22px;
+  margin: 18px 0;
+  background: #fffaf0;
+  border-radius: 14px;
+  color: #264f4b;
+  border-left: 4px solid #6b9a5b;
+}
+.ov-energie p { margin: 5px 0 0; font-size: .88rem; line-height: 1.5; }

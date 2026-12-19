@@ -23,6 +23,10 @@ public class TeamStand
 
     public decimal Winst { get; set; }
 
+    // Null voor oudere rondes en Custom. Een ronde telt dertig nachten.
+    public int? GevraagdeNachten { get; set; }
+    public int? GeboekteNachten { get; set; }
+
     public decimal Omzet { get; set; }
     public decimal Kosten { get; set; }
     public decimal Rondescore { get; set; }

@@ -167,6 +167,9 @@ namespace Gameflow.Api.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<int>("ExtraKamers")
+                        .HasColumnType("int");
+
                     b.Property<string>("FinanceReden")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -586,6 +589,12 @@ namespace Gameflow.Api.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("Gasttevredenheid")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("GeboekteNachten")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("GevraagdeNachten")
                         .HasColumnType("int");
 
                     b.Property<decimal>("Kamerprijs")

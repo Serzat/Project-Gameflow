@@ -18,6 +18,13 @@ const TEAM_MENU = [
 
 const STANDAARD_BESLISSINGEN = [
     {
+        icoon: "sleutel",
+        kleurKlasse: "bs-kleur-petrol",
+        titel: "Kamers uitbreiden (Finance · Standaard)",
+        uitleg: "Koop maximaal twee kamers per ronde voor € 600 per kamer, tot tien kamers.",
+        details: "Nieuwe kamers vergroten vanaf de volgende ronde alleen de capaciteit. Kijk bij Overzicht hoeveel kamernachten je misloopt door een tekort aan kamers of personeel. Reken op € 100 vaste lasten per kamer per ronde en één medewerker per twee kamers. In de laatste ronde is bouwen gesloten.",
+    },
+    {
         icoon: "tag",
         kleurKlasse: "bs-kleur-amber",
         titel: "Kamerprijs (Finance)",
@@ -39,7 +46,7 @@ const STANDAARD_BESLISSINGEN = [
         titel: "Duurzaamheid (Finance)",
         uitleg: "Eenmalige maatregel (o.a. Slimme aansturing, Isolatie, Zonnepanelen).",
         details:
-            "Verbetert je duurzaamheidsscore en past bij gasten die waarde hechten aan een groen resort.",
+            "Elke nieuwe maatregel geeft eenmalig punten en verlaagt de energiekosten vanaf deze ronde. Isolatie geeft +12 en bespaart € 40 per ronde. Het contract bepaalt de toeslag.",
     },
     {
         icoon: "settings",
@@ -47,7 +54,7 @@ const STANDAARD_BESLISSINGEN = [
         titel: "Onderhoud & service (Finance)",
         uitleg: "Het onderhoudsniveau voor kamers en faciliteiten (Minimaal, Normaal, Maximaal).",
         details:
-            "Hoger onderhoud kost meer, maar voorkomt achterstallige staat en helpt de kwaliteit en gasttevredenheid op peil te houden.",
+            "In Standaard kost maximaal onderhoud € 350. Het geeft +3 gasttevredenheid en vanaf 75 nog +1.",
     },
     {
         icoon: "host",
@@ -55,7 +62,7 @@ const STANDAARD_BESLISSINGEN = [
         titel: "Personeel (People)",
         uitleg: "Het aantal medewerkers (1 t/m 6).",
         details:
-            "Genoeg personeel zorgt voor vlotte service en minder druk per medewerker; te weinig kan ten koste gaan van de gastervaring.",
+            "In Standaard kun je per ronde maximaal twee medewerkers aannemen of ontslaan. De nieuwe ploeg begint de volgende ronde. Je betaalt nu € 150 per nieuwe medewerker of verliest 5 punten personeelstevredenheid per ontslag. Loon is € 400 per persoon per ronde. In de laatste ronde blijft je ploeg gelijk.",
     },
     {
         icoon: "trend",
@@ -74,7 +81,7 @@ const EXTRA_BESLISSINGEN = [
         titel: "Korting (Finance · Extra)",
         uitleg: "Tijdelijke korting (Geen, 10%, 15%, 20%, 25%).",
         details:
-            "Kan helpen om kamers sneller gevuld te krijgen, maar verlaagt direct de marge per boeking.",
+            "In Standaard levert een lage prijs maximaal 7 extra vraagpunten en 1 punt gasttevredenheid op. Meer korting verlaagt daarna alleen je opbrengst.",
     },
     {
         icoon: "blad",
@@ -82,7 +89,7 @@ const EXTRA_BESLISSINGEN = [
         titel: "Energiecontract (Finance · Extra)",
         uitleg: "Grijs of Groen (€ 75 per ronde, +3 duurzaamheid).",
         details:
-            "Groene stroom is een terugkerende rondekost, maar verhoogt elke ronde je duurzaamheid.",
+            "Groene stroom verhoogt elke ronde je duurzaamheid. In Standaard kost grijze stroom elke ronde 1 punt duurzaamheid.",
     },
     {
         icoon: "host",
@@ -106,7 +113,7 @@ const EXTRA_BESLISSINGEN = [
         titel: "Personeeltraining (People · Extra)",
         uitleg: "Geen, Basis, Gemiddeld of Hoog.",
         details:
-            "Versterkt de vaardigheden en inzet van je team tegen een rondekost.",
+            "Training verhoogt de personeelstevredenheid. In Standaard halveert de trainingsbonus vanaf 75 personeelstevredenheid. Tevreden personeel helpt de volgende ronde de gasten.",
     },
     {
         icoon: "zon",
@@ -114,7 +121,7 @@ const EXTRA_BESLISSINGEN = [
         titel: "Gastenprogramma (People · Extra)",
         uitleg: "Geen, Welkomstpakket of Activiteitenprogramma.",
         details:
-            "Kost geld per ronde, maar verhoogt elke ronde de gasttevredenheid.",
+            "In Standaard kost het pakket € 200 en het programma € 450. Vanaf 75 gasttevredenheid halveert de bonus.",
     },
 ];
 

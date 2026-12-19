@@ -14,6 +14,8 @@ public class Beslissingen {
     public string ResortType { get; set; } = string.Empty;
     public int RondeNummer { get; set; }
 
+    [Range(0, 2)]
+    public int ExtraKamers { get; set; }
     public decimal Kamerprijs { get; set; }
     public decimal MarketingBudget  { get; set; }
     public string MarketingFocus { get; set; } = string.Empty;

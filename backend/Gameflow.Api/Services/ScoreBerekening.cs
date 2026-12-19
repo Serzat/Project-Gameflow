@@ -7,9 +7,23 @@ namespace Gameflow.Api.Services;
 // Versie 2 (KPI-rekenmodel): normen winst 80% en budget 4 x startbudget, duurzaamheid 70.
 public static class ScoreBerekening
 {
-    public static decimal Bereken(TeamStand t, StartprofielResponse p)
+    public static decimal Bereken(TeamStand t, StartprofielResponse p, bool standaardModus = false)
     {
         decimal Punten(decimal max, decimal verhouding) => max * Math.Clamp(verhouding, 0m, 1m);
+        if (standaardModus)
+        {
+            // Alleen de vooruitgang boven het startprofiel levert punten op.
+            decimal Groei(decimal max, decimal nu, decimal start, decimal norm) =>
+                Punten(max, (nu - start) / Math.Max(1m, norm - start));
+            return Math.Round(
+                Groei(10, t.Budget, p.Startbudget, 4 * p.Startbudget) +
+                Groei(20, t.Winst, 0, 0.8m * p.Startbudget) +
+                Groei(15, t.Bezettingsgraad, p.Bezettingsgraad, 75) +
+                Groei(20, t.Gasttevredenheid, p.Gasttevredenheid, 100) +
+                Groei(15, t.Personeelstevredenheid, p.Personeelstevredenheid, 100) +
+                Groei(10, t.Duurzaamheidsscore, p.Duurzaamheidsscore, 70) +
+                Groei(10, t.Marktaandeel, p.Marktaandeel, 2 * p.Marktaandeel), 1, MidpointRounding.AwayFromZero);
+        }
         return Math.Round(
             Punten(15, t.Budget / Math.Max(1, 4 * p.Startbudget)) +
             Punten(20, t.Winst / Math.Max(1, 0.8m * p.Startbudget)) +
@@ -20,6 +34,6 @@ public static class ScoreBerekening
             Punten(15, t.Marktaandeel / Math.Max(1, 2m * p.Marktaandeel)), 1, MidpointRounding.AwayFromZero);
     }
 
-    public static decimal Totaal(decimal gemiddelde, int behaald, int totaal) =>
-        Math.Round(0.4m * gemiddelde + 0.6m * (totaal == 0 ? 0 : 100m * behaald / totaal), 1, MidpointRounding.AwayFromZero);
+    public static decimal Totaal(decimal gemiddelde, int behaald, int totaal, bool standaardModus = false) =>
+        Math.Round((standaardModus ? 0.6m : 0.4m) * gemiddelde + (standaardModus ? 0.4m : 0.6m) * (totaal == 0 ? 0 : 100m * behaald / totaal), 1, MidpointRounding.AwayFromZero);
 }

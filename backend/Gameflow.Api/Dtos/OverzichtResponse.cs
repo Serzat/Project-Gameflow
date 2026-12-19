@@ -6,7 +6,12 @@ public record OverzichtResponse(
     RondeInfo Ronde,
     List<KpiResponse> Kpis,
     List<EventResponse> Events,
-    DoelenResponse Doelen);
+    DoelenResponse Doelen, EnergieInfo? Energie = null, VraagInfo? Vraag = null);
+
+public record VraagInfo(int Ronde, int Gevraagd, int Geboekt, int Kamergrens, int Personeelsgrens);
+
+public record EnergieInfo(int Ronde, string Contract, decimal Besparing, decimal Toeslag,
+    decimal Kosten, int ScoreEffect, int KamersInGebruik, int NieuweKamers);
 
 public record TeamInfo(
     string Speler,
@@ -15,7 +20,7 @@ public record TeamInfo(
     decimal Budget,
     int AantalKamers,
     int AantalMedewerkers,
-    decimal Startprijs);
+    decimal Startprijs, decimal? Richtprijs = null);
 
 public record RondeInfo(int Huidig, int Totaal);
 

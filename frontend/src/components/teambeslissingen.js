@@ -4,7 +4,7 @@ import { dienOnderdeelIn, getTeamBeslissingen, slaOnderdeelOp } from "../api/tea
 // Welke velden bij welk onderdeel horen (zelfde verdeling als in de backend).
 // Een onderdeel staat verdeeld over twee pagina's: Beslissingen en Extra beslissingen.
 export const VELDEN = {
-  finance: ["kamerprijs", "korting", "typeInvestering", "duurzaamheidMaatregel", "onderhoudsNiveau", "energiecontract"],
+  finance: ["kamerprijs", "extraKamers", "korting", "typeInvestering", "duurzaamheidMaatregel", "onderhoudsNiveau", "energiecontract"],
   people: ["aantalMedewerkers", "personeelTraining", "marketingBudget", "marketingFocus", "marketingKanaal", "doelGroep",
     "gastenprogramma"],
 };
@@ -68,12 +68,13 @@ export function opgeslagenWaarden(team, overzicht) {
   const huidigePrijs = overzicht?.kpis?.find((k) => k.key === "kamerprijs")?.waarde ?? overzicht?.team.startprijs ?? 45;
 
   return {
+    extraKamers: String(b?.extraKamers ?? 0),
     kamerprijs: String(b?.kamerprijs ?? huidigePrijs),
     korting: b?.korting ? String(b.korting) : "Geen",
     typeInvestering: b?.typeInvestering ?? "Geen",
     duurzaamheidMaatregel: b?.duurzaamheidMaatregel ?? "Geen",
     onderhoudsNiveau: b?.onderhoudsNiveau ?? "Minimaal",
-    aantalMedewerkers: String(b?.aantalMedewerkers ?? overzicht?.team.aantalMedewerkers ?? 2),
+    aantalMedewerkers: String(b?.aantalMedewerkers ?? team?.beginMedewerkers ?? overzicht?.team.aantalMedewerkers ?? 2),
     personeelTraining: b?.personeelTraining ?? "Geen",
     marketingBudget: String(b?.marketingBudget ?? 0),
     marketingFocus: b?.marketingFocus ?? "Alle doelgroepen",
@@ -98,7 +99,10 @@ export function useRolFormulier(overzicht) {
   // Zolang de speler zelf geen tab kiest: open op zijn eigen rol
   const tab = gekozenTab ?? (team?.mijnRol === "finance" || team?.mijnRol === "people" ? team.mijnRol : "manager");
 
-  const waarden = { ...opgeslagenWaarden(team, overzicht), ...wijzigingen };
+  // Laat lokale concepten van een afgelopen ronde nooit doorwerken in de volgende ronde.
+  const rondeSleutel = team ? `${team.competitieId}-${team.ronde}` : "";
+  const waarden = { ...opgeslagenWaarden(team, overzicht),
+    ...(wijzigingen.rondeSleutel === rondeSleutel ? wijzigingen : {}) };
 
   const status = (onderdeel) => (onderdeel === "finance" ? team?.financeStatus : team?.peopleStatus) ?? "Concept";
 
@@ -106,11 +110,11 @@ export function useRolFormulier(overzicht) {
   // als ik de manager ben), en niet als het ingediend of goedgekeurd is.
   // Teruggestuurd mag wel: dan moet het juist opnieuw worden ingediend.
   const bewerkbaar = (onderdeel) =>
-    (team?.magBewerken ?? []).includes(onderdeel) && !LIGT_VAST.includes(status(onderdeel));
+    overzicht?.ronde?.huidig === team?.ronde && (team?.magBewerken ?? []).includes(onderdeel) && !LIGT_VAST.includes(status(onderdeel));
 
   const zet = (veld) => (e) => {
     const nieuw = e.target.value;
-    setWijzigingen((oud) => ({ ...oud, [veld]: nieuw }));
+    setWijzigingen((oud) => ({ ...(oud.rondeSleutel === rondeSleutel ? oud : {}), rondeSleutel, [veld]: nieuw }));
   };
 
   // Na opslaan: de wijzigingen van dit onderdeel weggooien, want ze staan nu in de database
@@ -169,6 +173,7 @@ export function useRolFormulier(overzicht) {
 export function verzendKeuzes(onderdeel, waarden) {
   if (onderdeel === "finance") {
     return {
+      extraKamers: Number(waarden.extraKamers ?? 0),
       kamerprijs: Number(waarden.kamerprijs),
       korting: waarden.korting === "Geen" ? null : Number(waarden.korting),
       typeInvestering: waarden.typeInvestering,

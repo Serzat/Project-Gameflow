@@ -39,7 +39,7 @@ const getal = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 1 });
 const KPI_META = {
   bezettingsgraad: {
     label: "Bezettingsgraad", kleur: "#327b81", icoon: "bed",
-    uitleg: "Hoeveel procent van je kamers bezet is. Stijgt door een prijs onder de marktprijs, marketing, extra personeel en blije gasten. Je personeel bepaalt het maximum: één medewerker kan 3 kamers bedienen.",
+    uitleg: "Hoeveel procent van je kamers bezet is. Prijs, marketing en tevreden gasten beïnvloeden de vraag. Extra kamers bieden ruimte maar trekken zelf geen gasten aan. Je personeel bepaalt het maximum: in Standaard bedient één medewerker maximaal 2 kamers, in Custom 3.",
     formaat: (w) => `${getal.format(w)}%`,
     balk: (w) => w,
   },
@@ -63,7 +63,7 @@ const KPI_META = {
   },
   personeelstevredenheid: {
     label: "Personeelstevredenheid", kleur: "#8a6fb0", icoon: "host", eenheid: "/100",
-    uitleg: "Hoe blij je medewerkers zijn (0–100). Training en een lage werkdruk (weinig kamers per medewerker) helpen. Elke ontslagen medewerker kost 5 punten.",
+    uitleg: "Hoe blij je medewerkers zijn (0–100). Training en een lage werkdruk (weinig geboekte kamernachten per medewerker) helpen. Elke ontslagen medewerker kost 5 punten.",
     formaat: (w) => getal.format(w),
     balk: (w) => w,
   },
@@ -75,14 +75,14 @@ const KPI_META = {
   },
   marktaandeel: {
     label: "Marktaandeel", kleur: "#3f7fa6", icoon: "taart",
-    uitleg: "Jouw deel van de markt. Stijgt als je bezetting stijgt (elke 10% extra bezetting = +1% marktaandeel) en daalt als je bezetting zakt.",
+    uitleg: "Jouw deel van de markt. In Standaard geven 15 extra geboekte kamernachten één procentpunt meer marktaandeel. Lege kamers tellen niet mee.",
     formaat: (w) => `${getal.format(w)}%`,
     // Marktaandeel start rond 2-4%, dus een volle balk is 10% (anders blijft hij bijna leeg)
     balk: (w) => w * 10,
   },
   bezetteKamers: {
     label: "Bezette kamers", kleur: "#264f4b", icoon: "sleutel",
-    uitleg: "Hoeveel kamers gemiddeld bezet zijn: je aantal kamers × de bezettingsgraad.",
+    uitleg: "Het gemiddelde aantal bezette kamers per nacht in de afgelopen ronde van 30 nachten.",
     formaat: (w) => getal.format(w),
     eenheid: (team) => `/${team.aantalKamers}`,
     balk: (w, team) => (team.aantalKamers > 0 ? (w / team.aantalKamers) * 100 : 0),
@@ -439,7 +439,10 @@ function Overzicht() {
     ? { huidig: spelstatus.rondeNummer, totaal: spelstatus.totaalRondes }
     : overzicht.ronde;
   const resortType = RESORT_TYPES[team.resortType] ?? { label: team.resortType, icoon: "zon" };
-  const kpiKaarten = kpis.map((kpi) => maakKpi(kpi, team)).filter(Boolean);
+  const energie = overzicht.energie;
+  const vraag = overzicht.vraag;
+  const capaciteit = { ...team, aantalKamers: energie?.kamersInGebruik ?? team.aantalKamers };
+  const kpiKaarten = kpis.map((kpi) => maakKpi(kpi, capaciteit)).filter(Boolean);
 
   return (
     <Layout
@@ -525,6 +528,46 @@ function Overzicht() {
           <KpiKaart key={kpi.key} kpi={kpi} />
         ))}
       </section>
+
+      {vraag && <section className="ov-energie" aria-label="Kamervraag">
+        <div>
+          <strong>Kamervraag · ronde {vraag.ronde}</strong>
+          <p>{vraag.gevraagd} kamernachten gevraagd · {vraag.geboekt} geboekt</p>
+          <p>Gemiddeld {getal.format(vraag.geboekt / 30)} kamers per nacht bezet.</p>
+        </div>
+        <div>
+          <strong>{vraag.gevraagd - vraag.geboekt} kamernachten misgelopen</strong>
+          <p>Kamers bieden {vraag.kamergrens} nachten. Personeel kan er {vraag.personeelsgrens} bedienen.</p>
+          <p>{vraag.gevraagd <= vraag.geboekt ? "Alle vraag is opgevangen." :
+            vraag.kamergrens === vraag.personeelsgrens ? "Kamers en personeel zaten beide aan hun grens." :
+            vraag.kamergrens < vraag.personeelsgrens ? "Er waren te weinig kamers." : "Er was te weinig personeel."}</p>
+        </div>
+        <div>
+          <strong>Werkdruk · {getal.format(100 * vraag.geboekt / vraag.personeelsgrens)}%</strong>
+          <p>Elke medewerker kan 60 kamernachten per ronde bedienen. Boven 90% werkdruk dalen service en personeelstevredenheid.</p>
+        </div>
+      </section>}
+      {team.richtprijs != null && <section className="ov-energie" aria-label="Energie en capaciteit">
+        <div>
+          <strong>Personeel · {team.aantalMedewerkers} in dienst</strong>
+          <p>€ 400 per medewerker · {euro.format(team.aantalMedewerkers * 400)} loon per ronde</p>
+          <p>Met {team.aantalKamers} kamers is maximaal {Math.min(100, Math.floor(200 * team.aantalMedewerkers / team.aantalKamers))}% bezetting mogelijk.</p>
+        </div>
+        <div>
+          <strong>{energie ? `Energie · ronde ${energie.ronde}` : "Energie · start"}</strong>
+          <p>{energie ? `${energie.contract} · ${energie.scoreEffect > 0 ? "+" : ""}${energie.scoreEffect} duurzaamheid door het contract` : "Groen geeft +3 duurzaamheid, grijs −1 per ronde."}</p>
+          <p>Alleen nieuwe maatregelen verlagen de rekening. De besparing blijft elke ronde gelden.</p>
+        </div>
+        <div>
+          <strong>{energie ? `Energiekosten ${euro.format(energie.kosten)}` : "Basiskosten € 150 per ronde"}</strong>
+          <p>{energie ? `€ 150 basis − ${euro.format(energie.besparing)} besparing + ${euro.format(energie.toeslag)} toeslag` : "Groen kost € 75 extra per ronde. Grijs heeft geen toeslag."}</p>
+          {energie && <p>Deze kosten zijn al verwerkt in de winst.</p>}
+        </div>
+        {energie?.nieuweKamers > 0 && <div>
+          <strong>Uitbreiding naar {team.aantalKamers} kamers</strong>
+          <p>De bezetting van ronde {energie.ronde} is berekend met {energie.kamersInGebruik} kamers. Vanaf ronde {energie.ronde + 1} zijn er {energie.nieuweKamers} extra.</p>
+        </div>}
+      </section>}
 
       {/* NIEUWSFEED (links) EN DOELEN (rechts) */}
       <div className="ov-onder">

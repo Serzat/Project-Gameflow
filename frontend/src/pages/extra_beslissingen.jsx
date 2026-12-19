@@ -43,6 +43,7 @@ export default function ExtraBeslissingen() {
   // Team, ronde en KPI's van de ingelogde speler (zelfde gegevens als het overzicht)
   const [overzicht, setOverzicht] = useState(null);
   const [laadFout, setLaadFout] = useState("");
+  const form = useRolFormulier(overzicht);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,11 +53,12 @@ export default function ExtraBeslissingen() {
         if (err.name !== "AbortError") setLaadFout(err.message);
       });
     return () => controller.abort();
-  }, []);
+  }, [form.team?.competitieId, form.team?.ronde]);
 
   // Zelfde tabs en opslaan per onderdeel als op de pagina Beslissingen
-  const form = useRolFormulier(overzicht);
   const w = form.waarden;
+  const standaard = overzicht?.team.richtprijs != null;
+  const nettoPrijs = Number(w.kamerprijs) * (1 - (Number(w.korting) || 0) / 100);
 
   return (
     <Layout
@@ -94,7 +96,7 @@ export default function ExtraBeslissingen() {
           {/* Korting en energiecontract */}
           <section className="bs-grid bs-grid-vier">
             <BeslissingKaart icoon="tag" kleur="#b3452f" titel="Korting"
-              uitleg="Hoeveel korting bied je deze ronde aan?">
+              uitleg={`Na korting betaalt de gast € ${nettoPrijs.toFixed(2).replace(".", ",")} per nacht.`}>
               <label className="bs-veld">
                 <span>Keuze</span>
                 <select value={w.korting} onChange={form.zet("korting")} disabled={!form.bewerkbaar("finance")}>
@@ -112,8 +114,8 @@ export default function ExtraBeslissingen() {
               <label className="bs-veld">
                 <span>Keuze</span>
                 <select value={w.energiecontract} onChange={form.zet("energiecontract")} disabled={!form.bewerkbaar("finance")}>
-                  <option value="Grijs">Grijs (geen extra kosten)</option>
-                  <option value="Groen">Groen (€ 75 per ronde, +3 duurzaamheid)</option>
+                  <option value="Grijs">{standaard ? "Grijs (€ 0 toeslag, -1 duurzaamheid)" : "Grijs (geen extra kosten)"}</option>
+                  <option value="Groen">Groen (€ 75 toeslag per ronde, +3 duurzaamheid)</option>
                 </select>
               </label>
             </BeslissingKaart>
@@ -154,26 +156,26 @@ export default function ExtraBeslissingen() {
             </BeslissingKaart>
 
             <BeslissingKaart icoon="ster" kleur="#7b5ea7" titel="Personeeltraining"
-              uitleg="Hoeveel training krijgt je personeel?">
+              uitleg={standaard ? "Basis geeft +2, gemiddeld +4 en hoog +6. Vanaf 75 personeelstevredenheid halveert de bonus." : "Hoeveel training krijgt je personeel?"}>
               <label className="bs-veld">
                 <span>Keuze</span>
                 <select value={w.personeelTraining} onChange={form.zet("personeelTraining")} disabled={!form.bewerkbaar("people")}>
                   <option value="Geen">Geen</option>
-                  <option value="Basis">Basis (€ 50)</option>
-                  <option value="Gemiddeld">Gemiddeld (€ 100)</option>
-                  <option value="Hoog">Hoog (€ 200)</option>
+                  <option value="Basis">Basis (€ {standaard ? 100 : 50})</option>
+                  <option value="Gemiddeld">Gemiddeld (€ {standaard ? 225 : 100})</option>
+                  <option value="Hoog">Hoog (€ {standaard ? 400 : 200})</option>
                 </select>
               </label>
             </BeslissingKaart>
 
             <BeslissingKaart icoon="zon" kleur="#d4a017" titel="Gastenprogramma"
-              uitleg="Iets extra's voor je gasten. Kost elke ronde geld en maakt gasten elke ronde iets tevredener.">
+              uitleg={standaard ? "Vanaf 75 gasttevredenheid halveert de bonus. Je betaalt per ronde." : "Een extra service voor je gasten."}>
               <label className="bs-veld">
                 <span>Keuze</span>
                 <select value={w.gastenprogramma} onChange={form.zet("gastenprogramma")} disabled={!form.bewerkbaar("people")}>
                   <option value="Geen">Geen</option>
-                  <option value="Welkomstpakket">Welkomstpakket (€ 100, +1 gasttevredenheid)</option>
-                  <option value="Activiteitenprogramma">Activiteitenprogramma (€ 250, +2 gasttevredenheid)</option>
+                  <option value="Welkomstpakket">Welkomstpakket (€ {standaard ? 200 : 100}, +{standaard ? 2 : 1} gasttevredenheid)</option>
+                  <option value="Activiteitenprogramma">Activiteitenprogramma (€ {standaard ? 450 : 250}, +{standaard ? 4 : 2} gasttevredenheid)</option>
                 </select>
               </label>
             </BeslissingKaart>

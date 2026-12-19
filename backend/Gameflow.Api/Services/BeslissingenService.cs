@@ -106,7 +106,7 @@ public class BeslissingenService {
                     b.TypeInvestering, b.InvesteringKosten, b.DuurzaamheidMaatregel,
                     b.DuurzaamheidKosten, b.OnderhoudsNiveau,
                     b.DoelGroep, b.MarketingKanaal, b.PersoneelTraining, b.Korting,
-                    b.BudgetVerdeling, b.Energiecontract, b.Gastenprogramma));
+                    b.BudgetVerdeling, b.Energiecontract, b.Gastenprogramma, b.ExtraKamers));
             })
             .ToList();
 

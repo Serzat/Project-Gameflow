@@ -6,6 +6,8 @@ namespace Gameflow.Api.Dtos;
 // zodat Finance nooit de velden van People kan overschrijven.
 public class FinanceInputDto
 {
+    [Range(0, 2)]
+    public int ExtraKamers { get; set; }
     public decimal Kamerprijs { get; set; }
 
     // Korting in procenten (0, 10, 15, 20 of 25); null = geen korting
@@ -92,4 +94,4 @@ public record TeamBeslissingenResponse(
     decimal FinanceDeel,
     decimal PeopleDeel,
     decimal FinanceUitgaven,
-    decimal PeopleUitgaven);
+    decimal PeopleUitgaven, int? BeginMedewerkers = null);

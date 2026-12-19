@@ -32,4 +32,4 @@ public record BeslissingResponse(
     // Stap 5 teamrollen: extra beslissing per rol
     string BudgetVerdeling,
     string? Energiecontract,
-    string? Gastenprogramma);
+    string? Gastenprogramma, int ExtraKamers = 0);

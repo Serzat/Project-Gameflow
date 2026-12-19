@@ -44,7 +44,7 @@ public class FeedbackService(GameflowDb db, IRanglijstService ranglijstService) 
 
         var ranglijst = await ranglijstService.GetRanglijstAsync(resortType, ct);
         var eigen = ranglijst.Teams.First(t => t.ResortType == resortType);
-        int positie = ranglijst.Teams.IndexOf(eigen) + 1;
+        int positie = eigen.BuitenKlassement ? 0 : ranglijst.Teams.IndexOf(eigen) + 1;
         var keuze = await db.beslissingen.AsNoTracking().FirstOrDefaultAsync(b => b.CompetitieId == competitie.Id && b.ResortType == resortType && b.RondeNummer == ronde, ct);
         var beslissingen = new List<BeslissingEffect>();
         if (keuze is not null)
@@ -58,8 +58,23 @@ public class FeedbackService(GameflowDb db, IRanglijstService ranglijstService) 
                 beslissingen.Add(new("People & Experience", "Dit onderdeel was niet ingediend: de standaardkeuzes zijn gebruikt.", false));
             keuze = SimulatieBerekening.Samenstellen(keuze, SimulatieBerekening.Standaard(vorigeStand, ronde));
 
-            beslissingen.Add(new("Kamerprijs & marketing", $"€{keuze.Kamerprijs:0} per nacht, €{keuze.MarketingBudget:0} marketing; bezetting {nu.Bezetting}% (vorige {vorige.Bezetting}%).", nu.Bezetting >= vorige.Bezetting));
-            beslissingen.Add(new("Personeel & training", $"{keuze.AantalMedewerkers} medewerkers; tevredenheid {standNu.Personeelstevredenheid}/100.", standNu.Personeelstevredenheid >= (standVorige?.Personeelstevredenheid ?? profiel.Personeelstevredenheid)));
+            if (keuze.ExtraKamers > 0)
+                beslissingen.Add(new("Nieuwe kamers", $"€ {keuze.ExtraKamers * SimulatieBerekening.KamerKosten} bouwkosten. Vanaf ronde {ronde + 1} zijn er {standNu.AantalKamers} kamers.", true));
+            decimal nettoPrijs = keuze.Kamerprijs * (1 - (keuze.Korting ?? 0) / 100m);
+            beslissingen.Add(new("Kamerprijs & marketing", $"€{nettoPrijs.ToString("0.00", Nederlands)} per nacht na korting, €{keuze.MarketingBudget:0} marketing, bezetting {nu.Bezetting}% (vorige {vorige.Bezetting}%).", nu.Bezetting >= vorige.Bezetting));
+            int ploeg = vorigeStand.AantalMedewerkers;
+            int verschil = standNu.AantalMedewerkers - ploeg;
+            string personeel = competitie.Modus == "standaard"
+                ? $"Deze ronde {ploeg} medewerkers (€ {ploeg * SimulatieBerekening.Salaris} loon)."
+                : $"{keuze.AantalMedewerkers} medewerkers.";
+            if (competitie.Modus == "standaard" && verschil != 0)
+            {
+                personeel += verschil > 0 ? $" Werving € {verschil * SimulatieBerekening.Wervingskosten}." :
+                    $" Ontslag {5 * verschil} punten personeelstevredenheid.";
+                personeel += $" Volgende ronde {standNu.AantalMedewerkers} medewerkers.";
+            }
+            beslissingen.Add(new("Personeel & training", $"{personeel} Tevredenheid {standNu.Personeelstevredenheid}/100.",
+                standNu.Personeelstevredenheid >= vorigeStand.Personeelstevredenheid));
             beslissingen.Add(new("Investering & onderhoud", $"{keuze.TypeInvestering}, {keuze.OnderhoudsNiveau}; gasttevredenheid {nu.Gast}/100.", nu.Gast >= vorige.Gast));
             beslissingen.Add(new("Duurzaamheid", $"{keuze.DuurzaamheidMaatregel}; score {nu.Duurzaam}/100.", nu.Duurzaam >= vorige.Duurzaam));
         }
@@ -78,15 +93,54 @@ public class FeedbackService(GameflowDb db, IRanglijstService ranglijstService) 
         var goed = new List<string>();
         var beter = new List<string>();
         var advies = new List<string>();
+        if (competitie.Modus == "standaard")
+        {
+            if (eigen.BuitenKlassement)
+                beter.Add("Buiten het eindklassement. Je hebt drie verschillende aanpakken en een positieve totaalscore nodig.");
+            var start = SimulatieBerekening.Start(profiel, competitie.Id);
+            var voor = standVorige ?? start;
+            var eerder = await db.beslissingen.AsNoTracking().Where(b => b.CompetitieId == competitie.Id &&
+                b.ResortType == resortType && b.RondeNummer < ronde).ToListAsync(ct);
+            var historie = SimulatieService.ActieveHistorie(eerder, standen.Where(t => t.ResortType == resortType).ToList(), start);
+            if (keuze is null || SimulatieBerekening.Passief(voor, keuze, historie))
+            {
+                beter.Add("Geen actieve keuzes. De vaste kosten liepen door. Je krijgt geen rondepunten of nieuwe doelen.");
+                advies.Add("Dien een passende prijs, personeelswijziging of investering in. Alleen het standaardformulier indienen telt niet.");
+            }
+            else
+            {
+                int verlies = SimulatieBerekening.Vraagverlies(keuze, historie);
+                if (verlies > 0)
+                {
+                    beter.Add($"Herhaalde aanpak. De vraag daalde met {verlies} punten. Nieuwe doelen tellen deze ronde niet mee.");
+                    advies.Add("Bekijk de bezetting en pas je nettoprijs, teamgrootte, marketingbudget of gastenprogramma aan.");
+                }
+            }
+        }
+
+        string bezettingTip = "Investeer in marketing om meer gasten aan te trekken.";
+        if (standNu.GevraagdeNachten is int vraag && standNu.GeboekteNachten is int geboekt)
+        {
+            int kamers = standVorige?.AantalKamers ?? profiel.AantalKamers;
+            int mensen = standVorige?.AantalMedewerkers ?? profiel.AantalMedewerkers;
+            beslissingen.Add(new("Kamervraag", $"{vraag} kamernachten gevraagd, {geboekt} geboekt en {vraag - geboekt} misgelopen.", geboekt == vraag));
+            if (vraag > geboekt)
+            {
+                bezettingTip = kamers == mensen * 2 ? "Je kamers en personeel zaten beide vol." :
+                    kamers > mensen * 2 ? "Je personeel kon de vraag niet aan. Controleer de personeelsplanning." :
+                    "Je kamers waren vol. Bekijk of uitbreiding rendabel is.";
+                VoegToe(advies, bezettingTip);
+            }
+        }
 
         // Per KPI kijken of hij omhoog of omlaag ging
-        Vergelijk("De bezettingsgraad", nu.Bezetting, vorige.Bezetting, "Investeer in marketing om meer gasten aan te trekken.");
+        Vergelijk("De bezettingsgraad", nu.Bezetting, vorige.Bezetting, bezettingTip);
         Vergelijk("De gasttevredenheid", nu.Gast, vorige.Gast, "Verbeter de service of faciliteiten om gasten tevredener te maken.");
         Vergelijk("De winst", nu.Winst, vorige.Winst, "Kies een goedkopere investering om je cashflow te beschermen.");
         Vergelijk("De duurzaamheidsscore", nu.Duurzaam, vorige.Duurzaam, "Investeer in duurzame keuzes, zoals zonnepanelen.");
 
         // KPI's die nog laag zijn
-        if (nu.Bezetting < 50) { VoegToe(beter, "De bezettingsgraad is nog laag."); VoegToe(advies, "Investeer in marketing om meer gasten aan te trekken."); }
+        if (nu.Bezetting < 50) { VoegToe(beter, "De bezettingsgraad is nog laag."); VoegToe(advies, bezettingTip); }
         if (nu.Gast < 50) { VoegToe(beter, "De gasttevredenheid is nog laag."); VoegToe(advies, "Verbeter de service of faciliteiten om gasten tevredener te maken."); }
         if (nu.Winst < 0) { VoegToe(beter, "Het resort maakt verlies."); VoegToe(advies, "Kies een goedkopere investering om je cashflow te beschermen."); }
         if (nu.Duurzaam < 50) { VoegToe(beter, "De duurzaamheidsscore is nog laag."); VoegToe(advies, "Investeer in duurzame keuzes, zoals zonnepanelen."); }
@@ -94,7 +148,7 @@ public class FeedbackService(GameflowDb db, IRanglijstService ranglijstService) 
         // Nooit een leeg blok op het scherm
         if (goed.Count == 0) goed.Add("Deze ronde zijn er nog geen duidelijke verbeteringen.");
         if (beter.Count == 0) beter.Add("Geen grote problemen deze ronde, goed bezig!");
-        if (advies.Count == 0) advies.Add("Houd je huidige strategie vast en blijf letten op je budget.");
+        if (advies.Count == 0) advies.Add("Controleer je bezetting en budget voordat je opnieuw kiest.");
 
         return new FeedbackResponse(
             TeamNaam: team!.Naam,

@@ -23,6 +23,7 @@ const euro = (waarde) => `€ ${Number(waarde).toLocaleString("nl-NL")}`;
 const RIJEN = [
   { groep: "Standaard beslissingen" },
   { label: "Kamerprijs", toon: (b) => euro(b.kamerprijs) },
+  { label: "Extra kamers", toon: (b) => b.extraKamers ?? 0 },
   { label: "Marketingbudget", toon: (b) => euro(b.marketingBudget) },
   { label: "Marketingfocus", toon: (b) => b.marketingFocus },
   { label: "Medewerkers", toon: (b) => b.aantalMedewerkers },
@@ -33,6 +34,9 @@ const RIJEN = [
   { label: "Doelgroep", toon: (b) => b.doelGroep ?? "Geen" },
   { label: "Marketingkanaal", toon: (b) => b.marketingKanaal ?? "Geen" },
   { label: "Personeeltraining", toon: (b) => b.personeelTraining ?? "Geen" },
+  { label: "Energiecontract", toon: (b) => b.energiecontract ?? "Grijs" },
+  { label: "Gastenprogramma", toon: (b) => b.gastenprogramma ?? "Geen" },
+  { label: "Budgetverdeling", toon: (b) => b.budgetVerdeling },
   { label: "Korting", toon: (b) => (b.korting ? `${b.korting}%` : "Geen") },
 ];
 
