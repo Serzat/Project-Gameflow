@@ -15,10 +15,16 @@ public static class ScoreBerekening
             // Alleen de vooruitgang boven het startprofiel levert punten op.
             decimal Groei(decimal max, decimal nu, decimal start, decimal norm) =>
                 Punten(max, (nu - start) / Math.Max(1m, norm - start));
+            // De oorspronkelijke capaciteit blijft de referentie, ook in de bouwronde.
+            int capaciteit = p.AantalKamers * SimulatieBerekening.NachtenPerRonde;
+            decimal startNachten = capaciteit * p.Bezettingsgraad / 100m;
+            int nachten = t.GeboekteNachten ?? 0;
             return Math.Round(
                 Groei(10, t.Budget, p.Startbudget, 4 * p.Startbudget) +
                 Groei(20, t.Winst, 0, 0.8m * p.Startbudget) +
-                Groei(15, t.Bezettingsgraad, p.Bezettingsgraad, 75) +
+                Groei(5, t.Bezettingsgraad, p.Bezettingsgraad, 75) +
+                Groei(5, nachten, startNachten, capaciteit) +
+                Groei(5, nachten, capaciteit, capaciteit + SimulatieBerekening.NachtenPerRonde) +
                 Groei(20, t.Gasttevredenheid, p.Gasttevredenheid, 100) +
                 Groei(15, t.Personeelstevredenheid, p.Personeelstevredenheid, 100) +
                 Groei(10, t.Duurzaamheidsscore, p.Duurzaamheidsscore, 70) +

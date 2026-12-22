@@ -142,6 +142,27 @@ function maakKpi(kpi, team) {
   };
 }
 
+// De energierekening is al in de winst verwerkt en levert geen aparte score op.
+function overzichtKaarten(kpis, team, energie) {
+  const kaarten = kpis.map(kpi => maakKpi(kpi, team)).filter(Boolean);
+  if (team.richtprijs == null) return kaarten;
+
+  const kosten = energie?.kosten ?? 150;
+  const basis = energie ? kosten + energie.besparing - energie.toeslag : 150;
+  const uitleg = energie
+    ? `Ronde ${energie.ronde}: ${euro.format(basis)} basis − ${euro.format(energie.besparing)} besparing + ${euro.format(energie.toeslag)} toeslag. ${energie.contract}: ${metTeken(energie.scoreEffect)} duurzaamheid. Al verwerkt in de winst.`
+    : "Basiskosten per ronde: € 150. Maatregelen verlagen de rekening. Groene stroom kost € 75 extra.";
+  return [
+    ...kaarten.filter(k => k.key !== "bezetteKamers"),
+    {
+      key: "energiekosten", label: "Energiekosten", icoon: "zon", kleur: "#b87823",
+      waarde: euro.format(kosten), uitleg, verschil: null,
+      subtekst: energie ? `${energie.contract} · ronde ${energie.ronde}` : "Basiskosten",
+      balk: tussen0en100(kosten / 225 * 100),
+    },
+  ];
+}
+
 // ONDERDELEN
 
 // Een KPI-kaart met twee kanten: voor de cijfers, achter de uitleg (klik op het i-icoontje).
@@ -185,7 +206,7 @@ function KpiKaart({ kpi }) {
             )}
           </div>
 
-          {kpi.verschil === null && <span className="ov-kpi-subtekst">Startwaarde</span>}
+          {kpi.verschil === null && <span className="ov-kpi-subtekst">{kpi.subtekst ?? "Startwaarde"}</span>}
 
           <div className="ov-kpi-balk">
             <div className="ov-kpi-vulling" style={{ width: `${kpi.balk}%` }} />
@@ -439,10 +460,7 @@ function Overzicht() {
     ? { huidig: spelstatus.rondeNummer, totaal: spelstatus.totaalRondes }
     : overzicht.ronde;
   const resortType = RESORT_TYPES[team.resortType] ?? { label: team.resortType, icoon: "zon" };
-  const energie = overzicht.energie;
-  const vraag = overzicht.vraag;
-  const capaciteit = { ...team, aantalKamers: energie?.kamersInGebruik ?? team.aantalKamers };
-  const kpiKaarten = kpis.map((kpi) => maakKpi(kpi, capaciteit)).filter(Boolean);
+  const kpiKaarten = overzichtKaarten(kpis, team, overzicht.energie);
 
   return (
     <Layout
@@ -528,16 +546,6 @@ function Overzicht() {
           <KpiKaart key={kpi.key} kpi={kpi} />
         ))}
       </section>
-
-      {energie && <div className="ov-resultaten">
-        {vraag && <>
-          <span>Kamernachten <strong>{vraag.geboekt} / {vraag.gevraagd}</strong> geboekt</span>
-          <span>Misgelopen <strong>{vraag.gevraagd - vraag.geboekt}</strong></span>
-          <span>Werkdruk <strong>{getal.format(100 * vraag.geboekt / vraag.personeelsgrens)}%</strong></span>
-        </>}
-        <span>Energie <strong>{euro.format(energie.kosten)}</strong> · {energie.contract} ({energie.scoreEffect > 0 ? "+" : ""}{energie.scoreEffect})</span>
-        <span>Besparing <strong>{euro.format(energie.besparing)}</strong></span>
-      </div>}
 
       {/* NIEUWSFEED (links) EN DOELEN (rechts) */}
       <div className="ov-onder">

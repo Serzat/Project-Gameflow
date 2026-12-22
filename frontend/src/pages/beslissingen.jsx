@@ -13,7 +13,7 @@ import { getOverzicht } from "../api/overzicht";
 
 // NIEUW: bedragen uit het KPI-rekenmodel; de backend berekent de werkelijke kosten.
 const INVESTERINGEN = { Geen: 0, Bar: 300, Gym: 400, "Spa & Wellness": 800, Casino: 1000 };
-const MAATREGELEN = { Geen: 0, "Slimme aansturing en verlichting": 150, "Ventilatie en waterbesparing": 250, Isolatie: 400, "Zonnepanelen installeren": 600 };
+const CUSTOM_MAATREGELEN = { Geen: 0, "Slimme aansturing en verlichting": 150, "Ventilatie en waterbesparing": 250, Isolatie: 400, "Zonnepanelen installeren": 600 };
 
 const TEAM_MENU = [
   { label: "Overzicht", href: "/overzicht", icoon: "overzicht" },
@@ -67,6 +67,10 @@ export default function Beslissingen() {
 
   // NIEUW: toegestane kamerprijzen zijn afhankelijk van het startprofiel.
   const standaard = overzicht?.team.richtprijs != null;
+  const maatregelen = standaard ? {
+    Geen: 0, "Slimme aansturing en verlichting": 90, "Ventilatie en waterbesparing": 150,
+    Isolatie: 240, "Zonnepanelen installeren": 360
+  } : CUSTOM_MAATREGELEN;
   const kamers = overzicht?.team.aantalKamers ?? 5;
   const laatste = overzicht && (form.team?.ronde ?? overzicht.ronde.huidig) >= overzicht.ronde.totaal;
   const ploeg = form.team?.beginMedewerkers ?? overzicht?.team.aantalMedewerkers ?? 2;
@@ -142,12 +146,12 @@ export default function Beslissingen() {
               <label className="bs-veld">
                 <span>Maatregel</span>
                 <select value={w.duurzaamheidMaatregel} onChange={form.zet("duurzaamheidMaatregel")} disabled={uitFinance}>
-                  {Object.entries(MAATREGELEN).map(([naam, kosten]) => <option key={naam} value={naam}>{naam} (€ {kosten})</option>)}
+                  {Object.entries(maatregelen).map(([naam, kosten]) => <option key={naam} value={naam}>{naam} (€ {kosten})</option>)}
                 </select>
               </label>
               <label className="bs-veld">
                 <span>Kosten (€)</span>
-                <span>€ {MAATREGELEN[w.duurzaamheidMaatregel]} (eenmalig)</span>
+                <span>€ {maatregelen[w.duurzaamheidMaatregel]} (eenmalig)</span>
                 <small>Eerder gekozen? Dan € 0.</small>
               </label>
             </BeslissingKaart>

@@ -119,7 +119,7 @@ public class SimulatieService(GameflowDb db, IEventService events, IDoelService 
             vorige ?? SimulatieBerekening.Start(p, competitieId));
         decimal budget = vorige?.Budget ?? p.Startbudget;
         b.InvesteringKosten = SimulatieBerekening.InvesteringKosten(b.TypeInvestering, historie);
-        b.DuurzaamheidKosten = SimulatieBerekening.MaatregelKosten(b.DuurzaamheidMaatregel, historie);
+        b.DuurzaamheidKosten = SimulatieBerekening.MaatregelKosten(b.DuurzaamheidMaatregel, historie, standaard);
         // Stap 5: de Resort manager verdeelt het vrije budget over Finance en People.
         // Elk onderdeel moet binnen zijn eigen deel blijven (samen dus ook binnen het budget).
         decimal vrij = Math.Max(0, budget);

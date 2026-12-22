@@ -46,7 +46,7 @@ const STANDAARD_BESLISSINGEN = [
         titel: "Duurzaamheid (Finance)",
         uitleg: "Eenmalige maatregel (o.a. Slimme aansturing, Isolatie, Zonnepanelen).",
         details:
-            "Een maatregel levert punten op en verlaagt de energiekosten.",
+            "Eenmalig per maatregel. In Standaard verdien je de kosten in zes rondes terug, inclusief de aankoopronde.",
     },
     {
         icoon: "settings",
@@ -54,7 +54,7 @@ const STANDAARD_BESLISSINGEN = [
         titel: "Onderhoud & service (Finance)",
         uitleg: "Het onderhoudsniveau voor kamers en faciliteiten (Minimaal, Normaal, Maximaal).",
         details:
-            "In Standaard kost maximaal onderhoud € 350. Het geeft +3 gasttevredenheid en vanaf 75 nog +1.",
+            "In Standaard geeft maximaal onderhoud (€ 350) tot +3. Bij herhaling of boven 60 maximaal +2, vanaf 75 nog +1 en vanaf 85 geen bonus.",
     },
     {
         icoon: "host",
@@ -113,7 +113,7 @@ const EXTRA_BESLISSINGEN = [
         titel: "Personeeltraining (People · Extra)",
         uitleg: "Geen, Basis, Gemiddeld of Hoog.",
         details:
-            "Training verhoogt de personeelstevredenheid.",
+            "In Standaard geeft training tot +6. Bij herhaling van Hoog of boven 60 maximaal +4, vanaf 80 maximaal +1.",
     },
     {
         icoon: "zon",

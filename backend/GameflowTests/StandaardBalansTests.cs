@@ -35,7 +35,7 @@ public class StandaardBalansTests
         Assert.Equal(66, t.Gasttevredenheid);
         Assert.Equal(54, t.Personeelstevredenheid);
         Assert.Equal(33, t.Duurzaamheidsscore);
-        Assert.Equal(19.5m, t.Rondescore);
+        Assert.Equal(17.1m, t.Rondescore);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class StandaardBalansTests
     }
 
     [Fact]
-    public void MinderExtraTevredenheidVanafVijfenzeventig()
+    public void EffectenBijVijfenzeventigPunten()
     {
         var p = new StartprofielResponse("beach", "Bali", 2500, 5, 2, 40, 45, 75, 75, 30, 2);
         var start = SimulatieBerekening.Start(p, 1);
@@ -140,8 +140,8 @@ public class StandaardBalansTests
         Assert.Equal(300m, SimulatieBerekening.FinanceUitgaven(b, [], true));
         Assert.Equal(850m, SimulatieBerekening.PeopleUitgaven(b, true));
         var t = SimulatieBerekening.Bereken(p, start, b, [], new Dictionary<string, decimal>(), true);
-        Assert.Equal(79, t.Personeelstevredenheid);
-        Assert.Equal(79, t.Gasttevredenheid);
+        Assert.Equal(80, t.Personeelstevredenheid);
+        Assert.Equal(80, t.Gasttevredenheid);
         Assert.Equal(40m, SimulatieBerekening.Besparing(["Isolatie", "Isolatie"]));
     }
 
@@ -234,5 +234,59 @@ public class StandaardBalansTests
         Assert.Equal(204, t.GevraagdeNachten);
         Assert.Equal(verwacht, t.GeboekteNachten);
         Assert.Equal(verwacht * 45m, t.Omzet);
+    }
+
+    [Theory]
+    [InlineData("Slimme aansturing en verlichting", 90, 150)]
+    [InlineData("Ventilatie en waterbesparing", 150, 250)]
+    [InlineData("Isolatie", 240, 400)]
+    [InlineData("Zonnepanelen installeren", 360, 600)]
+    public void MaatregelBetaaltZichInZesRondesTerug(string keuze, int standaard, int custom)
+    {
+        var b = new Beslissingen { DuurzaamheidMaatregel = keuze, OnderhoudsNiveau = "Minimaal", TypeInvestering = "Geen" };
+        Assert.Equal((decimal)standaard, SimulatieBerekening.FinanceUitgaven(b, [], true));
+        Assert.Equal((decimal)custom, SimulatieBerekening.FinanceUitgaven(b, [], false));
+        Assert.Equal(0m, SimulatieBerekening.FinanceUitgaven(b, [b], true));
+        Assert.Equal((decimal)standaard, 6 * SimulatieBerekening.Besparing([keuze, keuze]));
+    }
+
+    [Fact]
+    public void AlleenVerkochteNachtenLeverenExtraPuntenOp()
+    {
+        var p = new StartprofielResponse("beach", "Bali", 2500, 5, 2, 40, 45, 50, 50, 30, 2);
+        var t = SimulatieBerekening.Start(p, 1);
+        t.GeboekteNachten = 150;
+        t.Bezettingsgraad = 100;
+        Assert.Equal(10m, ScoreBerekening.Bereken(t, p, true));
+        t.AantalKamers = 6;
+        t.Bezettingsgraad = 83;
+        Assert.Equal(10m, ScoreBerekening.Bereken(t, p, true));
+        t.GeboekteNachten = 180;
+        t.Bezettingsgraad = 100;
+        Assert.Equal(15m, ScoreBerekening.Bereken(t, p, true));
+    }
+
+    [Theory]
+    [InlineData(50, 3, 6)]
+    [InlineData(61, 2, 4)]
+    [InlineData(75, 1, 4)]
+    [InlineData(80, 1, 1)]
+    [InlineData(85, 0, 1)]
+    public void ExtraEffectNeemtAf(int tevreden, int gast, int personeel)
+    {
+        var p = new StartprofielResponse("beach", "Bali", 2500, 5, 2, 40, 45, tevreden, tevreden, 30, 2);
+        var t = SimulatieBerekening.Start(p, 1);
+        var b = SimulatieBerekening.Standaard(t, 2);
+        b.OnderhoudsNiveau = "Normaal";
+        var normaal = SimulatieBerekening.Bereken(p, t, b, [], new Dictionary<string, decimal>(), true);
+        b.OnderhoudsNiveau = "Maximaal";
+        b.PersoneelTraining = "Hoog";
+        var hoog = SimulatieBerekening.Bereken(p, t, b, [], new Dictionary<string, decimal>(), true);
+        Assert.Equal(gast, hoog.Gasttevredenheid - normaal.Gasttevredenheid);
+        Assert.Equal(personeel, hoog.Personeelstevredenheid - normaal.Personeelstevredenheid);
+        var eerder = new Beslissingen { RondeNummer = 1, OnderhoudsNiveau = "Maximaal", PersoneelTraining = "Hoog" };
+        var weer = SimulatieBerekening.Bereken(p, t, b, [eerder], new Dictionary<string, decimal>(), true);
+        Assert.Equal(Math.Min(gast, 2), weer.Gasttevredenheid - normaal.Gasttevredenheid);
+        Assert.Equal(Math.Min(personeel, 4), weer.Personeelstevredenheid - normaal.Personeelstevredenheid);
     }
 }

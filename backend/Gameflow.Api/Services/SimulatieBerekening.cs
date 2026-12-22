@@ -103,8 +103,12 @@ public static class SimulatieBerekening
 
     public static decimal InvesteringKosten(string keuze, IEnumerable<Beslissingen> historie) =>
         historie.Any(b => b.TypeInvestering == keuze) ? 0 : Investeringen[keuze].Kosten;
-    public static decimal MaatregelKosten(string keuze, IEnumerable<Beslissingen> historie) =>
-        historie.Any(b => b.DuurzaamheidMaatregel == keuze) ? 0 : Maatregelen[keuze].Kosten;
+    public static decimal MaatregelKosten(string keuze, IEnumerable<Beslissingen> historie, bool standaard = false)
+    {
+        if (historie.Any(b => b.DuurzaamheidMaatregel == keuze)) return 0;
+        var maatregel = Maatregelen[keuze];
+        return standaard ? 6 * maatregel.Besparing : maatregel.Kosten;
+    }
     // Wat een team bovenop de vaste kosten uitgeeft, gesplitst per onderdeel
     // (minimaal onderhoud, € 50, telt niet als vrije uitgave).
     public const int KamerKosten = 600;
@@ -113,7 +117,7 @@ public static class SimulatieBerekening
         Math.Min(150m, maatregelen.Distinct().Where(Maatregelen.ContainsKey).Sum(m => Maatregelen[m].Besparing));
 
     public static decimal FinanceUitgaven(Beslissingen b, IEnumerable<Beslissingen> historie, bool standaard = false) =>
-        InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie) +
+        InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie, standaard) +
         (standaard ? b.OnderhoudsNiveau switch { "Maximaal" => 350m, "Normaal" => 150m, _ => 50m } :
             Onderhoud[b.OnderhoudsNiveau].Kosten) - 50 + Energie[Energiekeuze(b.Energiecontract)].Kosten +
         (standaard ? b.ExtraKamers * KamerKosten : 0);
@@ -261,12 +265,19 @@ public static class SimulatieBerekening
             bediening += tevreden >= 80 ? 3 : tevreden >= 65 ? 1 : tevreden >= 45 ? 0 : tevreden >= 30 ? -3 : -6;
             if (b.OnderhoudsNiveau == "Minimaal") onderhoudEffect = -5;
             programmaEffect *= 2;
-            if (vorige.Gasttevredenheid >= 75)
+            // Alleen de vorige ronde telt voor de herhaling van intensieve maatregelen.
+            var laatst = historie.FirstOrDefault(h => h.RondeNummer == b.RondeNummer - 1);
+            int gast = vorige.Gasttevredenheid;
+            if (gast >= 75) programmaEffect /= 2;
+            if (b.OnderhoudsNiveau == "Maximaal")
             {
-                if (onderhoudEffect > 0) onderhoudEffect /= 2;
-                programmaEffect /= 2;
+                if (gast >= 85) onderhoudEffect = 0;
+                else if (gast >= 75) onderhoudEffect = 1;
+                else if (gast > 60 || laatst?.OnderhoudsNiveau == "Maximaal") onderhoudEffect = 2;
             }
-            if (vorige.Personeelstevredenheid >= 75) trainingEffect /= 2;
+            if (tevreden >= 80) trainingEffect = Math.Min(trainingEffect, 1);
+            else if (tevreden > 60 || laatst?.PersoneelTraining == "Hoog")
+                trainingEffect = Math.Min(trainingEffect, 4);
             if (Energiekeuze(b.Energiecontract) == "Grijs") energieEffect = -1;
         }
         // Ontslag kost 5 punten personeelstevredenheid per ontslagen medewerker.

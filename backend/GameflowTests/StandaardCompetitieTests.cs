@@ -68,8 +68,8 @@ public class StandaardCompetitieTests
         await simulatie.VerwerkAfgelopenRondesAsync(1, default);
         Assert.Equal(16, db.TeamStanden.Count());
         var standen = db.TeamStanden.Where(t => t.ResortType == "beach").OrderBy(t => t.RondeNummer).ToList();
-        Assert.Equal(new decimal[] { 2232, 2610, 3950, 5753, 8468, 11333, 15073, 18913 }, standen.Select(t => t.Budget));
-        Assert.Equal(174, standen.Last().GevraagdeNachten);
+        Assert.Equal(new decimal[] { 2332, 2770, 4110, 5913, 8591, 11456, 15196, 19036 }, standen.Select(t => t.Budget));
+        Assert.Equal(172, standen.Last().GevraagdeNachten);
         Assert.Equal(150, standen.Last().GeboekteNachten);
         var winter = db.TeamStanden.Where(t => t.ResortType == "winter").ToList();
         Assert.Equal(8, winter.Count);
@@ -84,9 +84,9 @@ public class StandaardCompetitieTests
         Assert.True(uitslag.Teams[1].BuitenKlassement);
         Assert.Equal(0m, uitslag.Teams[1].Score);
         Assert.Equal(8, uitslag.Teams[0].BehaaldeDoelen);
-        Assert.Equal(70.0m, uitslag.Teams[0].Score);
+        Assert.Equal(66.9m, uitslag.Teams[0].Score);
         var feedback = await new FeedbackService(db, ranglijst).GetFeedbackAsync("beach", default);
-        Assert.Equal(70.0m, feedback!.TotaalScore);
+        Assert.Equal(66.9m, feedback!.TotaalScore);
     }
 
     [Fact]

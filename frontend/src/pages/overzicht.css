@@ -890,11 +890,3 @@
     grid-template-columns: 1fr;
   }
 }
-.ov-resultaten {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 14px 0 20px;
-  color: #264f4b;
-  font-size: .88rem;
-}
