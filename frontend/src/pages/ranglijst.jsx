@@ -118,13 +118,12 @@ export default function Ranglijst() {
           </div>
         </div>}
 
-        {standaardModus && <p>Voor het eindklassement heb je minimaal drie verschillende aanpakken en een positieve totaalscore nodig.</p>}
-        {teams.length > 0 && teams.every(t => t.buitenKlassement) && <p>Geen winnaar. Geen enkel team voldoet aan de voorwaarden.</p>}
+        {teams.length > 0 && teams.every(t => t.buitenKlassement) && <p>Geen winnaar.</p>}
         <section className="ranglijst-tabel-kaart">
           <div className="ranglijst-tabel-kop">
             <div>
               <h2>Teamranglijst</h2>
-              <p>Totaalscore: {standaardModus ? "40% behaalde doelen (alle levels), 60% gemiddelde KPI-score uit winst en groei boven de startwaarden." : "60% behaalde doelen (alle levels), 40% gemiddelde KPI-score."}</p>
+              <p>Totaalscore: {standaardModus ? "40% doelen · 60% gemiddelde KPI-score" : "60% behaalde doelen (alle levels), 40% gemiddelde KPI-score."}</p>
             </div>
             <label>
               <span className="ranglijst-visueel-verborgen">Sorteer op</span>
@@ -147,7 +146,7 @@ export default function Ranglijst() {
                   <tr key={team.resortType ?? team.naam} className={!isSpelbegeleider && team.eigen ? "ranglijst-eigen-team" : ""}>
                     <td className={index === 0 && !team.buitenKlassement ? "ranglijst-eerste" : ""}><strong>{team.buitenKlassement ? "–" : index + 1}</strong></td>
                     <td><strong>{team.naam}{!isSpelbegeleider && team.eigen ? " (jouw team)" : ""}</strong>
-                      {standaardModus && <div>Aanpakken: {team.aantalAanpakken} (min. 3){team.buitenKlassement && " · Buiten klassement"}</div>}</td>
+                      {standaardModus && <div>Aanpakken: {team.aantalAanpakken}{team.buitenKlassement && " · Buiten klassement"}</div>}</td>
                     <td><strong>{team.score}</strong></td>
                     <td>{team.behaaldeDoelen}/{team.totaalDoelen}</td><td>{team.gemiddeldeKpi}</td>
                     <td>{euro.format(team.winst ?? 0)}</td>

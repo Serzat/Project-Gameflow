@@ -22,7 +22,7 @@ const STANDAARD_BESLISSINGEN = [
         kleurKlasse: "bs-kleur-petrol",
         titel: "Kamers uitbreiden (Finance · Standaard)",
         uitleg: "Koop maximaal twee kamers per ronde voor € 600 per kamer, tot tien kamers.",
-        details: "Nieuwe kamers vergroten vanaf de volgende ronde alleen de capaciteit. Kijk bij Overzicht hoeveel kamernachten je misloopt door een tekort aan kamers of personeel. Reken op € 100 vaste lasten per kamer per ronde en één medewerker per twee kamers. In de laatste ronde is bouwen gesloten.",
+        details: "Nieuwe kamers openen de volgende ronde. Vaste kosten € 100 per kamer per ronde.",
     },
     {
         icoon: "tag",
@@ -46,7 +46,7 @@ const STANDAARD_BESLISSINGEN = [
         titel: "Duurzaamheid (Finance)",
         uitleg: "Eenmalige maatregel (o.a. Slimme aansturing, Isolatie, Zonnepanelen).",
         details:
-            "Elke nieuwe maatregel geeft eenmalig punten en verlaagt de energiekosten vanaf deze ronde. Isolatie geeft +12 en bespaart € 40 per ronde. Het contract bepaalt de toeslag.",
+            "Een maatregel levert punten op en verlaagt de energiekosten.",
     },
     {
         icoon: "settings",
@@ -62,7 +62,7 @@ const STANDAARD_BESLISSINGEN = [
         titel: "Personeel (People)",
         uitleg: "Het aantal medewerkers (1 t/m 6).",
         details:
-            "In Standaard kun je per ronde maximaal twee medewerkers aannemen of ontslaan. De nieuwe ploeg begint de volgende ronde. Je betaalt nu € 150 per nieuwe medewerker of verliest 5 punten personeelstevredenheid per ontslag. Loon is € 400 per persoon per ronde. In de laatste ronde blijft je ploeg gelijk.",
+            "Wijzigingen gaan de volgende ronde in. Werving € 150, loon € 400 per ronde, ontslag −5 tevredenheid.",
     },
     {
         icoon: "trend",
@@ -113,7 +113,7 @@ const EXTRA_BESLISSINGEN = [
         titel: "Personeeltraining (People · Extra)",
         uitleg: "Geen, Basis, Gemiddeld of Hoog.",
         details:
-            "Training verhoogt de personeelstevredenheid. In Standaard halveert de trainingsbonus vanaf 75 personeelstevredenheid. Tevreden personeel helpt de volgende ronde de gasten.",
+            "Training verhoogt de personeelstevredenheid.",
     },
     {
         icoon: "zon",

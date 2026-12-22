@@ -156,7 +156,7 @@ export default function ExtraBeslissingen() {
             </BeslissingKaart>
 
             <BeslissingKaart icoon="ster" kleur="#7b5ea7" titel="Personeeltraining"
-              uitleg={standaard ? "Basis geeft +2, gemiddeld +4 en hoog +6. Vanaf 75 personeelstevredenheid halveert de bonus." : "Hoeveel training krijgt je personeel?"}>
+              uitleg="Hoeveel training krijgt je personeel?">
               <label className="bs-veld">
                 <span>Keuze</span>
                 <select value={w.personeelTraining} onChange={form.zet("personeelTraining")} disabled={!form.bewerkbaar("people")}>
@@ -169,7 +169,7 @@ export default function ExtraBeslissingen() {
             </BeslissingKaart>
 
             <BeslissingKaart icoon="zon" kleur="#d4a017" titel="Gastenprogramma"
-              uitleg={standaard ? "Vanaf 75 gasttevredenheid halveert de bonus. Je betaalt per ronde." : "Een extra service voor je gasten."}>
+              uitleg="Een extra service voor je gasten.">
               <label className="bs-veld">
                 <span>Keuze</span>
                 <select value={w.gastenprogramma} onChange={form.zet("gastenprogramma")} disabled={!form.bewerkbaar("people")}>
