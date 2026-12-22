@@ -21,7 +21,7 @@ const STANDAARD_BESLISSINGEN = [
         icoon: "sleutel",
         kleurKlasse: "bs-kleur-petrol",
         titel: "Kamers uitbreiden (Finance · Standaard)",
-        uitleg: "Koop maximaal twee kamers per ronde voor € 600 per kamer, tot tien kamers.",
+        uitleg: "Maximaal twee extra kamers per ronde, tot tien kamers. Bij een kleine start kost de tweede kamer € 300 en elke volgende € 100 meer.",
         details: "Nieuwe kamers openen de volgende ronde. Vaste kosten € 100 per kamer per ronde.",
     },
     {
@@ -46,7 +46,7 @@ const STANDAARD_BESLISSINGEN = [
         titel: "Duurzaamheid (Finance)",
         uitleg: "Eenmalige maatregel (o.a. Slimme aansturing, Isolatie, Zonnepanelen).",
         details:
-            "Eenmalig per maatregel. In Standaard verdien je de kosten in zes rondes terug, inclusief de aankoopronde.",
+            "Eenmalig per maatregel. Bij gelijkblijvend energieverbruik bespaar je de aankoopprijs in zes rondes. De besparing groeit mee met het aantal kamers.",
     },
     {
         icoon: "settings",
@@ -54,7 +54,7 @@ const STANDAARD_BESLISSINGEN = [
         titel: "Onderhoud & service (Finance)",
         uitleg: "Het onderhoudsniveau voor kamers en faciliteiten (Minimaal, Normaal, Maximaal).",
         details:
-            "In Standaard geeft maximaal onderhoud (€ 350) tot +3. Bij herhaling of boven 60 maximaal +2, vanaf 75 nog +1 en vanaf 85 geen bonus.",
+            "In Standaard geeft maximaal onderhoud tot +3. Bij herhaling of boven 60 maximaal +2, vanaf 75 nog +1 en vanaf 85 geen bonus.",
     },
     {
         icoon: "host",
@@ -87,7 +87,7 @@ const EXTRA_BESLISSINGEN = [
         icoon: "blad",
         kleurKlasse: "bs-kleur-blauwgroen",
         titel: "Energiecontract (Finance · Extra)",
-        uitleg: "Grijs of Groen (€ 75 per ronde, +3 duurzaamheid).",
+        uitleg: "Grijs of Groen (+3 duurzaamheid per ronde).",
         details:
             "Groene stroom verhoogt elke ronde je duurzaamheid. In Standaard kost grijze stroom elke ronde 1 punt duurzaamheid.",
     },
@@ -113,7 +113,7 @@ const EXTRA_BESLISSINGEN = [
         titel: "Personeeltraining (People · Extra)",
         uitleg: "Geen, Basis, Gemiddeld of Hoog.",
         details:
-            "In Standaard geeft training tot +6. Bij herhaling van Hoog of boven 60 maximaal +4, vanaf 80 maximaal +1.",
+            "Bij een kleine start kost training € 40, € 75 of € 125 per medewerker voor +3, +6 of +9. Hoog na Hoog of boven 60 geeft maximaal +6, vanaf 80 maximaal +1.",
     },
     {
         icoon: "zon",

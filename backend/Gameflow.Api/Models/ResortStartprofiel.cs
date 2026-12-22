@@ -27,5 +27,5 @@ public class ResortStartprofiel
 
     public int Duurzaamheidsscore { get; set; }       // 0 - 100
 
-    public int Marktaandeel { get; set; }             // in procenten
+    public decimal Marktaandeel { get; set; }             // in procenten
 }

@@ -31,6 +31,31 @@ public class DoelService(GameflowDb db) : IDoelService
             return new DoelenResponse(1, false, 0, 0, []);
         }
 
+        // Alleen de losse kopieën voor dit team aanpassen. Bestaande competities behouden hun doelen.
+        if (modus == "standaard" && await db.Teams.AnyAsync(t => t.CompetitieId == competitieId &&
+            t.ResortType == resortType && t.Startprofiel != null &&
+            t.Startprofiel.AantalKamers == 1 && t.Startprofiel.Startbudget == 1000, ct))
+        {
+            foreach (var doel in alleDoelen.Where(d => d.Level == 2))
+            {
+                switch (doel.Kpi)
+                {
+                    case "budget":
+                        doel.Doelwaarde = 5000;
+                        doel.Titel = "Budget van €5.000";
+                        break;
+                    case "personeelstevredenheid":
+                        doel.Doelwaarde = 80;
+                        doel.Titel = "Personeelstevredenheid naar 80";
+                        break;
+                    case "gasttevredenheid":
+                        doel.Doelwaarde = 75;
+                        doel.Titel = "Gasttevredenheid naar 75";
+                        break;
+                }
+            }
+        }
+
         // 2. Welke doelen heeft dit team al eerder gehaald? (DoelId -> ronde)
         var behaald = await db.BehaaldeDoelen
             .AsNoTracking()

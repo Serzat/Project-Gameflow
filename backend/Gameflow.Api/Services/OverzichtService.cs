@@ -49,6 +49,7 @@ public class OverzichtService(
             vorige = standVorige is null ? Cijfers.Van(profiel) : Cijfers.Van(standVorige);
         }
 
+        bool klein = competitie?.Modus == "standaard" && SimulatieBerekening.KleineStart(profiel);
         EnergieInfo? energie = null;
         int actief = nu.AantalKamers;
         if (competitie?.Modus == "standaard" && laatste is not null)
@@ -58,12 +59,13 @@ public class OverzichtService(
             var finance = keuzes.Where(b => OnderdeelStatus.TeltMee(b.FinanceStatus)).ToList();
             var keuze = finance.FirstOrDefault(b => b.RondeNummer == laatste.RondeNummer);
             string contract = SimulatieBerekening.Energiekeuze(keuze?.Energiecontract);
-            decimal toeslag = SimulatieBerekening.Energie[contract].Kosten;
-            decimal besparing = SimulatieBerekening.Besparing(finance.Select(b => b.DuurzaamheidMaatregel));
+            decimal toeslag = klein && contract == "Groen" ? SimulatieBerekening.GroeneToeslag : SimulatieBerekening.Energie[contract].Kosten;
             int nieuw = keuze?.ExtraKamers ?? 0;
             actief -= nieuw;
+            decimal basis = klein ? SimulatieBerekening.BasisEnergie(actief) : 150;
+            decimal besparing = SimulatieBerekening.Besparing(finance.Select(b => b.DuurzaamheidMaatregel), klein ? actief : null);
             energie = new EnergieInfo(laatste.RondeNummer, contract, besparing, toeslag,
-                150 - besparing + toeslag, contract == "Groen" ? 3 : -1, actief, nieuw);
+                basis - besparing + toeslag, contract == "Groen" ? 3 : -1, actief, nieuw);
         }
 
         VraagInfo? vraag = null;
@@ -77,8 +79,8 @@ public class OverzichtService(
             speler, resortType, profiel.Locatie,
             nu.Budget, nu.AantalKamers, nu.AantalMedewerkers, profiel.Kamerprijs,
             competitie?.Modus == "standaard"
-                ? SimulatieBerekening.Marktprijs(profiel.Kamerprijs, vraagVoorPrijs)
-                : null);
+                ? SimulatieBerekening.Marktprijs(profiel.Kamerprijs, vraagVoorPrijs, klein)
+                : null, klein);
 
         var kpis = new List<KpiResponse>
         {

@@ -59,7 +59,7 @@ public class FeedbackService(GameflowDb db, IRanglijstService ranglijstService) 
             keuze = SimulatieBerekening.Samenstellen(keuze, SimulatieBerekening.Standaard(vorigeStand, ronde));
 
             if (keuze.ExtraKamers > 0)
-                beslissingen.Add(new("Nieuwe kamers", $"€ {keuze.ExtraKamers * SimulatieBerekening.KamerKosten} bouwkosten. Vanaf ronde {ronde + 1} zijn er {standNu.AantalKamers} kamers.", true));
+                beslissingen.Add(new("Nieuwe kamers", $"€ {(SimulatieBerekening.KleineStart(profiel) ? SimulatieBerekening.Bouwkosten(vorigeStand.AantalKamers, keuze.ExtraKamers) : keuze.ExtraKamers * SimulatieBerekening.KamerKosten)} bouwkosten. Vanaf ronde {ronde + 1} zijn er {standNu.AantalKamers} kamers.", true));
             decimal nettoPrijs = keuze.Kamerprijs * (1 - (keuze.Korting ?? 0) / 100m);
             beslissingen.Add(new("Kamerprijs & marketing", $"€{nettoPrijs.ToString("0.00", Nederlands)} per nacht na korting, €{keuze.MarketingBudget:0} marketing, bezetting {nu.Bezetting}% (vorige {vorige.Bezetting}%).", nu.Bezetting >= vorige.Bezetting));
             int ploeg = vorigeStand.AantalMedewerkers;

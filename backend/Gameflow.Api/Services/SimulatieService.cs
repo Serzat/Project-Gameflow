@@ -91,7 +91,9 @@ public class SimulatieService(GameflowDb db, IEventService events, IDoelService 
         var team = await db.Teams.AsNoTracking().Include(t => t.Startprofiel).FirstOrDefaultAsync(t => t.CompetitieId == competitieId && t.ResortType == type, ct);
         var p = team?.Startwaarden;
         if (p is null || !await ActiefAsync(competitieId, ronde, ct)) return "Er is geen actieve ronde voor jouw team.";
-        if (!SimulatieBerekening.Prijzen(p).Contains(b.Kamerprijs) || !SimulatieBerekening.Marketing.ContainsKey(b.MarketingBudget) ||
+        bool standaard = await db.Competities.AnyAsync(c => c.Id == competitieId && c.Modus == "standaard", ct);
+        bool klein = standaard && SimulatieBerekening.KleineStart(p);
+        if (!SimulatieBerekening.Prijzen(p).Contains(b.Kamerprijs) || (!SimulatieBerekening.Marketing.ContainsKey(b.MarketingBudget) && !(klein && b.MarketingBudget == 50)) ||
             b.AantalMedewerkers < 1 || b.AantalMedewerkers > 6 || !new[] { "Alle doelgroepen", "Jong volwassenen", "Ouderen" }.Contains(b.MarketingFocus) ||
             !SimulatieBerekening.Investeringen.ContainsKey(b.TypeInvestering) || !SimulatieBerekening.Maatregelen.ContainsKey(b.DuurzaamheidMaatregel) ||
             !SimulatieBerekening.Onderhoud.ContainsKey(b.OnderhoudsNiveau) || !SimulatieBerekening.Training.ContainsKey(SimulatieBerekening.Keuze(b.PersoneelTraining)) ||
@@ -103,7 +105,7 @@ public class SimulatieService(GameflowDb db, IEventService events, IDoelService 
             !SimulatieBerekening.Verdelingen.ContainsKey(b.BudgetVerdeling)) return "Een of meer keuzes zijn ongeldig.";
         var vorige = await db.TeamStanden.Where(t => t.CompetitieId == competitieId && t.ResortType == type && t.RondeNummer < ronde)
             .OrderByDescending(t => t.RondeNummer).FirstOrDefaultAsync(ct);
-        bool standaard = await db.Competities.AnyAsync(c => c.Id == competitieId && c.Modus == "standaard", ct);
+        int? kamers = klein ? (vorige?.AantalKamers ?? p.AantalKamers) : null;
         int huidigePloeg = vorige?.AantalMedewerkers ?? p.AantalMedewerkers;
         if (standaard && Math.Abs(b.AantalMedewerkers - huidigePloeg) > 2)
             return "Neem per ronde maximaal twee medewerkers aan of ontsla er maximaal twee.";
@@ -119,14 +121,14 @@ public class SimulatieService(GameflowDb db, IEventService events, IDoelService 
             vorige ?? SimulatieBerekening.Start(p, competitieId));
         decimal budget = vorige?.Budget ?? p.Startbudget;
         b.InvesteringKosten = SimulatieBerekening.InvesteringKosten(b.TypeInvestering, historie);
-        b.DuurzaamheidKosten = SimulatieBerekening.MaatregelKosten(b.DuurzaamheidMaatregel, historie, standaard);
+        b.DuurzaamheidKosten = SimulatieBerekening.MaatregelKosten(b.DuurzaamheidMaatregel, historie, standaard, kamers);
         // Stap 5: de Resort manager verdeelt het vrije budget over Finance en People.
         // Elk onderdeel moet binnen zijn eigen deel blijven (samen dus ook binnen het budget).
         decimal vrij = Math.Max(0, budget);
         decimal financeDeel = Math.Round(vrij * SimulatieBerekening.Verdelingen[b.BudgetVerdeling], 0, MidpointRounding.AwayFromZero);
         decimal peopleDeel = vrij - financeDeel;
-        decimal financeUit = SimulatieBerekening.FinanceUitgaven(b, historie, standaard);
-        decimal peopleUit = SimulatieBerekening.PeopleUitgaven(b, standaard, huidigePloeg);
+        decimal financeUit = SimulatieBerekening.FinanceUitgaven(b, historie, standaard, kamers);
+        decimal peopleUit = SimulatieBerekening.PeopleUitgaven(b, standaard, huidigePloeg, klein);
         if (financeUit > financeDeel)
             return $"Finance & Operations geeft € {financeUit:0} uit, maar heeft € {financeDeel:0} van het budget ({b.BudgetVerdeling}). Verlaag de uitgaven of vraag de Resort manager om een andere verdeling.";
         if (peopleUit > peopleDeel)

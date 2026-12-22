@@ -103,32 +103,59 @@ public static class SimulatieBerekening
 
     public static decimal InvesteringKosten(string keuze, IEnumerable<Beslissingen> historie) =>
         historie.Any(b => b.TypeInvestering == keuze) ? 0 : Investeringen[keuze].Kosten;
-    public static decimal MaatregelKosten(string keuze, IEnumerable<Beslissingen> historie, bool standaard = false)
+    // Oudere competities behouden hun eigen startprofiel en tarieven.
+    public static bool KleineStart(StartprofielResponse p) => p.AantalKamers == 1 && p.Startbudget == 1000;
+    public const decimal GroeneToeslag = 100;
+    public static decimal BasisEnergie(int kamers) => 50 + 25 * (kamers - 1);
+    public static decimal Bouwkosten(int kamers, int aantal)
+    {
+        decimal kosten = 0;
+        for (int i = 0; i < aantal; i++) kosten += 300 + 100 * (kamers + i - 1);
+        return kosten;
+    }
+
+    private static decimal BesparingPerKeuze(string keuze, int kamers) =>
+        Math.Round(Maatregelen[keuze].Besparing * BasisEnergie(kamers) / 150m, MidpointRounding.AwayFromZero);
+
+    public static decimal MaatregelKosten(string keuze, IEnumerable<Beslissingen> historie, bool standaard = false, int? kamers = null)
     {
         if (historie.Any(b => b.DuurzaamheidMaatregel == keuze)) return 0;
         var maatregel = Maatregelen[keuze];
+        if (kamers.HasValue) return 6 * BesparingPerKeuze(keuze, kamers.Value);
         return standaard ? 6 * maatregel.Besparing : maatregel.Kosten;
     }
     // Wat een team bovenop de vaste kosten uitgeeft, gesplitst per onderdeel
     // (minimaal onderhoud, € 50, telt niet als vrije uitgave).
     public const int KamerKosten = 600;
     public const int KamerLimiet = 10;
-    public static decimal Besparing(IEnumerable<string> maatregelen) =>
+    public static decimal Besparing(IEnumerable<string> maatregelen, int? kamers = null) =>
+        kamers.HasValue ? Math.Min(BasisEnergie(kamers.Value), maatregelen.Distinct().Where(Maatregelen.ContainsKey)
+            .Sum(m => BesparingPerKeuze(m, kamers.Value))) :
         Math.Min(150m, maatregelen.Distinct().Where(Maatregelen.ContainsKey).Sum(m => Maatregelen[m].Besparing));
 
-    public static decimal FinanceUitgaven(Beslissingen b, IEnumerable<Beslissingen> historie, bool standaard = false) =>
-        InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie, standaard) +
+    public static decimal FinanceUitgaven(Beslissingen b, IEnumerable<Beslissingen> historie, bool standaard = false, int? kamers = null)
+    {
+        if (standaard && kamers.HasValue)
+        {
+            int extra = b.OnderhoudsNiveau switch { "Maximaal" => 60, "Normaal" => 20, _ => 0 };
+            return InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie, true, kamers)
+                + extra * kamers.Value + (b.Energiecontract == "Groen" ? GroeneToeslag : 0) + Bouwkosten(kamers.Value, b.ExtraKamers);
+        }
+        return InvesteringKosten(b.TypeInvestering, historie) + MaatregelKosten(b.DuurzaamheidMaatregel, historie, standaard) +
         (standaard ? b.OnderhoudsNiveau switch { "Maximaal" => 350m, "Normaal" => 150m, _ => 50m } :
             Onderhoud[b.OnderhoudsNiveau].Kosten) - 50 + Energie[Energiekeuze(b.Energiecontract)].Kosten +
         (standaard ? b.ExtraKamers * KamerKosten : 0);
+    }
 
     public const int Wervingskosten = 150;
     public const int Salaris = 400;
-    public static decimal PeopleUitgaven(Beslissingen b, bool standaard = false, int? huidigePloeg = null)
+    public static decimal PeopleUitgaven(Beslissingen b, bool standaard = false, int? huidigePloeg = null, bool klein = false)
     {
         if (!standaard) return b.MarketingBudget + Training[Keuze(b.PersoneelTraining)].Kosten +
             Gastenprogrammas[Keuze(b.Gastenprogramma)].Kosten;
         decimal training = b.PersoneelTraining switch { "Basis" => 100, "Gemiddeld" => 225, "Hoog" => 400, _ => 0 };
+        if (klein) training = (huidigePloeg ?? b.AantalMedewerkers) *
+            (b.PersoneelTraining switch { "Basis" => 40, "Gemiddeld" => 75, "Hoog" => 125, _ => 0 });
         decimal programma = b.Gastenprogramma switch { "Welkomstpakket" => 200, "Activiteitenprogramma" => 450, _ => 0 };
         int nieuw = Math.Max(0, b.AantalMedewerkers - (huidigePloeg ?? b.AantalMedewerkers));
         return b.MarketingBudget + training + programma + nieuw * Wervingskosten;
@@ -136,11 +163,12 @@ public static class SimulatieBerekening
     public static decimal VrijeUitgaven(Beslissingen b, IEnumerable<Beslissingen> historie) =>
         FinanceUitgaven(b, historie) + PeopleUitgaven(b);
 
-    // Het standaardprofiel begint met vijf kamers en 40% bezetting (60 kamernachten).
+    // De vraag wordt in kamernachten berekend, onafhankelijk van de capaciteit.
     // Uitbreiden verandert de markt niet. Alleen de beschikbare capaciteit verandert.
     public const int NachtenPerRonde = 30;
     public const int NachtenPerMedewerker = 2 * NachtenPerRonde;
-    public static decimal Marktprijs(decimal startprijs, int vraagNachten) =>
+    public static decimal Marktprijs(decimal startprijs, int vraagNachten, bool klein = false) =>
+        klein ? startprijs + (vraagNachten < 30 ? -3 : vraagNachten >= 75 ? 4 : 0) :
         startprijs + (vraagNachten < 83 ? -3 : vraagNachten >= 105 ? 4 : 0);
 
     public static int Kamervraag(int vorigeVraag, decimal vraagpunten, decimal evenement) =>
@@ -185,6 +213,8 @@ public static class SimulatieBerekening
         int medewerkers = standaardModus ? vorige.AantalMedewerkers : volgendePloeg;
         decimal marktprijs = Math.Max(1, p.Kamerprijs + E("kamerprijs"));
         decimal prijs = Netto(b);
+        bool klein = standaardModus && KleineStart(p);
+        int? tariefKamers = klein ? kamers : null;
         bool passief = standaardModus && Passief(vorige, b, historie);
         // Marketingkanalen sluiten aan op de doelgroep; zonder marketingbudget geen bonus.
         string doelgroep = Keuze(b.DoelGroep);
@@ -211,16 +241,19 @@ public static class SimulatieBerekening
             int uitbreiding = historie.FirstOrDefault(h => h.RondeNummer == b.RondeNummer - 1)?.ExtraKamers ?? 0;
             int vorigeBoekingen = vorige.GeboekteNachten ?? Rond((kamers - uitbreiding) * NachtenPerRonde * vorige.Bezettingsgraad / 100m);
             int vorigeVraag = vorige.GevraagdeNachten ?? vorigeBoekingen;
-            marktprijs = Math.Max(1, Marktprijs(p.Kamerprijs, vorigeVraag) + E("kamerprijs"));
+            marktprijs = Math.Max(1, Marktprijs(p.Kamerprijs, vorigeVraag, klein) + E("kamerprijs"));
             decimal verschil = prijs - marktprijs;
             decimal gevoeligheid = 1.6m - 0.01m * Math.Max(0, vorige.Gasttevredenheid - 50);
             decimal prijsvraag = verschil <= 0 ? Math.Min(7m, -1.3m * verschil) : -gevoeligheid * verschil;
             prijseffect = Math.Min(1m, -0.25m * verschil);
             int bonus = kanaalbonus == 3 ? 4 : b.MarketingFocus == "Alle doelgroepen" ? 2 : 0;
             decimal marketing = Marketing.GetValueOrDefault(b.MarketingBudget) + (b.MarketingBudget > 0 ? bonus : 0);
-            decimal vraagpunten = prijsvraag + marketing + (vorige.Gasttevredenheid - 50) / 3m - Vraagverlies(b, historie);
-            int aanvragen = Kamervraag(vorigeVraag, vraagpunten, E("bezettingsgraad"));
-            if (passief) aanvragen = Math.Min(medewerkers == 1 ? 15 : 22, aanvragen);
+            if (klein && b.MarketingBudget == 50) marketing = 2 + Math.Min(2, bonus);
+            decimal vraagpunten = prijsvraag + marketing + (vorige.Gasttevredenheid - (klein ? 35 : 50)) / 3m - Vraagverlies(b, historie);
+            decimal invloed = E("bezettingsgraad");
+            if (klein && kamers == 1) invloed *= 0.4m;
+            int aanvragen = Kamervraag(vorigeVraag, vraagpunten, invloed);
+            if (passief) aanvragen = Math.Min(klein ? (medewerkers == 1 ? 11 : 15) : (medewerkers == 1 ? 15 : 22), aanvragen);
             gevraagd = aanvragen;
             int kamergrens = kamers * NachtenPerRonde;
             int personeelsgrens = medewerkers * NachtenPerMedewerker;
@@ -246,8 +279,8 @@ public static class SimulatieBerekening
         var gebouwd = historie.Select(h => h.TypeInvestering).Append(b.TypeInvestering).Distinct().Where(Investeringen.ContainsKey).ToList();
         var duurzaam = historie.Select(h => h.DuurzaamheidMaatregel).Append(b.DuurzaamheidMaatregel).Distinct().Where(Maatregelen.ContainsKey).ToList();
         decimal omzet = Math.Round(nachten * (prijs + gebouwd.Sum(i => Investeringen[i].ExtraOmzet)), 0, MidpointRounding.AwayFromZero);
-        decimal kosten = Math.Round(medewerkers * Salaris + kamers * 100 + nachten * 10 + 150 - Besparing(duurzaam) +
-            50 + FinanceUitgaven(b, historie, standaardModus) + PeopleUitgaven(b, standaardModus, medewerkers), 0, MidpointRounding.AwayFromZero);
+        decimal kosten = Math.Round(medewerkers * Salaris + kamers * 100 + nachten * 10 + (klein ? BasisEnergie(kamers) : 150) - Besparing(duurzaam, tariefKamers) +
+            50 + FinanceUitgaven(b, historie, standaardModus, tariefKamers) + PeopleUitgaven(b, standaardModus, medewerkers, klein), 0, MidpointRounding.AwayFromZero);
         decimal verhouding = kamers / (decimal)medewerkers;
         int bediening = verhouding <= 2 ? 2 : verhouding > 3 ? -4 : 0;
         int werkdruk = verhouding <= 1.5m ? 2 : verhouding > 2.5m ? -4 : 0;
@@ -262,7 +295,8 @@ public static class SimulatieBerekening
             bediening = belasting > 0.9m ? -2 : belasting > 0.8m ? 0 : belasting > 0.6m ? 1 : 2;
             werkdruk = belasting > 0.9m ? -4 : belasting > 0.6m ? 0 : 1;
             int tevreden = vorige.Personeelstevredenheid;
-            bediening += tevreden >= 80 ? 3 : tevreden >= 65 ? 1 : tevreden >= 45 ? 0 : tevreden >= 30 ? -3 : -6;
+            bediening += klein ? (tevreden >= 80 ? 3 : tevreden >= 65 ? 1 : tevreden >= 35 ? 0 : tevreden >= 30 ? -1 : -6) :
+                tevreden >= 80 ? 3 : tevreden >= 65 ? 1 : tevreden >= 45 ? 0 : tevreden >= 30 ? -3 : -6;
             if (b.OnderhoudsNiveau == "Minimaal") onderhoudEffect = -5;
             programmaEffect *= 2;
             // Alleen de vorige ronde telt voor de herhaling van intensieve maatregelen.
@@ -275,9 +309,10 @@ public static class SimulatieBerekening
                 else if (gast >= 75) onderhoudEffect = 1;
                 else if (gast > 60 || laatst?.OnderhoudsNiveau == "Maximaal") onderhoudEffect = 2;
             }
+            if (klein) trainingEffect = trainingEffect * 3 / 2;
             if (tevreden >= 80) trainingEffect = Math.Min(trainingEffect, 1);
             else if (tevreden > 60 || laatst?.PersoneelTraining == "Hoog")
-                trainingEffect = Math.Min(trainingEffect, 4);
+                trainingEffect = Math.Min(trainingEffect, klein ? 6 : 4);
             if (Energiekeuze(b.Energiecontract) == "Grijs") energieEffect = -1;
         }
         // Ontslag kost 5 punten personeelstevredenheid per ontslagen medewerker.

@@ -20,7 +20,7 @@ public record TeamInfo(
     decimal Budget,
     int AantalKamers,
     int AantalMedewerkers,
-    decimal Startprijs, decimal? Richtprijs = null);
+    decimal Startprijs, decimal? Richtprijs = null, bool KleineStart = false);
 
 public record RondeInfo(int Huidig, int Totaal);
 

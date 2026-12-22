@@ -11,4 +11,4 @@ public record StartprofielResponse(
     int Gasttevredenheid,
     int Personeelstevredenheid,
     int Duurzaamheidsscore,
-    int Marktaandeel);
+    decimal Marktaandeel);

@@ -57,7 +57,7 @@ const KPI_META = {
   },
   gasttevredenheid: {
     label: "Gasttevredenheid", kleur: "#d4654f", icoon: "ster", eenheid: "/100",
-    uitleg: "Hoe blij je gasten zijn (0–100). Stijgt door onderhoud, nieuwe investeringen, genoeg personeel en een prijs onder de markt. Daalt als je resort overvol is (boven 95%). Blije gasten zorgen weer voor meer boekingen.",
+    uitleg: "Hoe blij je gasten zijn (0–100). Stijgt door onderhoud, nieuwe investeringen, genoeg personeel en een prijs onder de markt. Een te hoge werkdruk verlaagt de tevredenheid. Blije gasten zorgen weer voor meer boekingen.",
     formaat: (w) => getal.format(w),
     balk: (w) => w,
   },
@@ -147,18 +147,18 @@ function overzichtKaarten(kpis, team, energie) {
   const kaarten = kpis.map(kpi => maakKpi(kpi, team)).filter(Boolean);
   if (team.richtprijs == null) return kaarten;
 
-  const kosten = energie?.kosten ?? 150;
-  const basis = energie ? kosten + energie.besparing - energie.toeslag : 150;
+  const kosten = energie?.kosten ?? (team.kleineStart ? 50 : 150);
+  const basis = energie ? kosten + energie.besparing - energie.toeslag : kosten;
   const uitleg = energie
     ? `Ronde ${energie.ronde}: ${euro.format(basis)} basis − ${euro.format(energie.besparing)} besparing + ${euro.format(energie.toeslag)} toeslag. ${energie.contract}: ${metTeken(energie.scoreEffect)} duurzaamheid. Al verwerkt in de winst.`
-    : "Basiskosten per ronde: € 150. Maatregelen verlagen de rekening. Groene stroom kost € 75 extra.";
+    : `Basiskosten per ronde: € ${basis}. Maatregelen verlagen de rekening. Groene stroom kost € ${team.kleineStart ? 100 : 75} extra.`;
   return [
     ...kaarten.filter(k => k.key !== "bezetteKamers"),
     {
       key: "energiekosten", label: "Energiekosten", icoon: "zon", kleur: "#b87823",
       waarde: euro.format(kosten), uitleg, verschil: null,
       subtekst: energie ? `${energie.contract} · ronde ${energie.ronde}` : "Basiskosten",
-      balk: tussen0en100(kosten / 225 * 100),
+      balk: tussen0en100(kosten / (basis + (team.kleineStart ? 100 : 75)) * 100),
     },
   ];
 }

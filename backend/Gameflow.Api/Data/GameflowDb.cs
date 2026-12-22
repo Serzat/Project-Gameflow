@@ -39,6 +39,7 @@ public class GameflowDb(DbContextOptions<GameflowDb> options) : IdentityDbContex
             .HasIndex(p => new { p.Modus, p.ResortType })
             .IsUnique();
 
+        modelBuilder.Entity<ResortStartprofiel>().Property(p => p.Marktaandeel).HasPrecision(5, 2);
         modelBuilder.Entity<ResortStartprofiel>().Property(p => p.Startbudget).HasPrecision(10, 2);
         modelBuilder.Entity<ResortStartprofiel>().Property(p => p.Kamerprijs).HasPrecision(10, 2);
 

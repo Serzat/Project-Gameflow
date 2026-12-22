@@ -223,8 +223,10 @@ public class TeamBeslissingenService(GameflowDb db)
                     .ToListAsync(),
                 vorige ?? new TeamStand { CompetitieId = competitieId, ResortType = team });
             bool standaard = await db.Competities.AnyAsync(c => c.Id == competitieId && c.Modus == "standaard");
-            financeUit = SimulatieBerekening.FinanceUitgaven(b, historie, standaard);
-            peopleUit = SimulatieBerekening.PeopleUitgaven(b, standaard, vorige?.AantalMedewerkers);
+            bool klein = standaard && await db.Teams.AnyAsync(t => t.CompetitieId == competitieId &&
+                t.ResortType == team && t.Startprofiel != null && t.Startprofiel.AantalKamers == 1 && t.Startprofiel.Startbudget == 1000);
+            financeUit = SimulatieBerekening.FinanceUitgaven(b, historie, standaard, klein ? vorige?.AantalKamers : null);
+            peopleUit = SimulatieBerekening.PeopleUitgaven(b, standaard, vorige?.AantalMedewerkers, klein);
         }
 
         return new TeamBeslissingenResponse(

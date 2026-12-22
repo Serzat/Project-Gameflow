@@ -67,11 +67,18 @@ export default function Beslissingen() {
 
   // NIEUW: toegestane kamerprijzen zijn afhankelijk van het startprofiel.
   const standaard = overzicht?.team.richtprijs != null;
-  const maatregelen = standaard ? {
+  const klein = overzicht?.team.kleineStart;
+  const kamers = overzicht?.team.aantalKamers ?? 1;
+  const basis = 50 + 25 * (kamers - 1);
+  const investering = besparing => 6 * Math.round(besparing * basis / 150);
+  const bouwkosten = n => klein ? n * (300 + 100 * (kamers - 1)) + (n === 2 ? 100 : 0) : n * 600;
+  const maatregelen = klein ? {
+    Geen: 0, "Slimme aansturing en verlichting": investering(15), "Ventilatie en waterbesparing": investering(25),
+    Isolatie: investering(40), "Zonnepanelen installeren": investering(60)
+  } : standaard ? {
     Geen: 0, "Slimme aansturing en verlichting": 90, "Ventilatie en waterbesparing": 150,
     Isolatie: 240, "Zonnepanelen installeren": 360
   } : CUSTOM_MAATREGELEN;
-  const kamers = overzicht?.team.aantalKamers ?? 5;
   const laatste = overzicht && (form.team?.ronde ?? overzicht.ronde.huidig) >= overzicht.ronde.totaal;
   const ploeg = form.team?.beginMedewerkers ?? overzicht?.team.aantalMedewerkers ?? 2;
   const nieuwAantal = Number(w.aantalMedewerkers);
@@ -161,11 +168,11 @@ export default function Beslissingen() {
               <label className="bs-veld">
                 <span>Extra kamers</span>
                 <select value={w.extraKamers} onChange={form.zet("extraKamers")} disabled={uitFinance || !maxExtra}>
-                  {[0, 1, 2].filter(n => n <= maxExtra).map(n => <option key={n} value={n}>{n} extra (€ {n * 600})</option>)}
+                  {[0, 1, 2].filter(n => n <= maxExtra).map(n => <option key={n} value={n}>{n} extra (€ {bouwkosten(n)})</option>)}
                 </select>
               </label>
               <div className="bs-veld">
-                <span>Nu {kamers} kamers{!laatste && ` · Volgende ronde ${kamers + Number(w.extraKamers)}`}</span>
+                <span>Nu {kamers} {kamers === 1 ? "kamer" : "kamers"}{!laatste && ` · Volgende ronde ${kamers + Number(w.extraKamers)}`}</span>
               </div>
             </BeslissingKaart>}
 
@@ -175,8 +182,8 @@ export default function Beslissingen() {
                 <span>Onderhoudsniveau</span>
                 <select value={w.onderhoudsNiveau} onChange={form.zet("onderhoudsNiveau")} disabled={uitFinance}>
                   <option value="Minimaal">Minimaal (€ 50)</option>
-                  <option value="Normaal">Normaal (€ {standaard ? 150 : 100})</option>
-                  <option value="Maximaal">Maximaal (€ {standaard ? 350 : 200})</option>
+                  <option value="Normaal">Normaal (€ {klein ? 50 + 20 * kamers : standaard ? 150 : 100})</option>
+                  <option value="Maximaal">Maximaal (€ {klein ? 50 + 60 * kamers : standaard ? 350 : 200})</option>
                 </select>
               </label>
             </BeslissingKaart>
@@ -211,7 +218,7 @@ export default function Beslissingen() {
               <label className="bs-veld">
                 <span>Budget (€)</span>
                 <select value={w.marketingBudget} onChange={form.zet("marketingBudget")} disabled={uitPeople}>
-                  {[0, 100, 300, 600].map(budget => <option key={budget} value={budget}>€ {budget}</option>)}
+                  {(klein ? [0, 50, 100, 300, 600] : [0, 100, 300, 600]).map(budget => <option key={budget} value={budget}>€ {budget}</option>)}
                 </select>
               </label>
               <label className="bs-veld">

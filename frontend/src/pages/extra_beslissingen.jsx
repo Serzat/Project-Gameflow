@@ -58,6 +58,8 @@ export default function ExtraBeslissingen() {
   // Zelfde tabs en opslaan per onderdeel als op de pagina Beslissingen
   const w = form.waarden;
   const standaard = overzicht?.team.richtprijs != null;
+  const klein = overzicht?.team.kleineStart;
+  const ploeg = form.team?.beginMedewerkers ?? overzicht?.team.aantalMedewerkers ?? 1;
   const nettoPrijs = Number(w.kamerprijs) * (1 - (Number(w.korting) || 0) / 100);
 
   return (
@@ -115,7 +117,7 @@ export default function ExtraBeslissingen() {
                 <span>Keuze</span>
                 <select value={w.energiecontract} onChange={form.zet("energiecontract")} disabled={!form.bewerkbaar("finance")}>
                   <option value="Grijs">{standaard ? "Grijs (€ 0 toeslag, -1 duurzaamheid)" : "Grijs (geen extra kosten)"}</option>
-                  <option value="Groen">Groen (€ 75 toeslag per ronde, +3 duurzaamheid)</option>
+                  <option value="Groen">Groen (€ {klein ? 100 : 75} toeslag per ronde, +3 duurzaamheid)</option>
                 </select>
               </label>
             </BeslissingKaart>
@@ -161,9 +163,9 @@ export default function ExtraBeslissingen() {
                 <span>Keuze</span>
                 <select value={w.personeelTraining} onChange={form.zet("personeelTraining")} disabled={!form.bewerkbaar("people")}>
                   <option value="Geen">Geen</option>
-                  <option value="Basis">Basis (€ {standaard ? 100 : 50})</option>
-                  <option value="Gemiddeld">Gemiddeld (€ {standaard ? 225 : 100})</option>
-                  <option value="Hoog">Hoog (€ {standaard ? 400 : 200})</option>
+                  <option value="Basis">Basis (€ {klein ? 40 * ploeg : standaard ? 100 : 50})</option>
+                  <option value="Gemiddeld">Gemiddeld (€ {klein ? 75 * ploeg : standaard ? 225 : 100})</option>
+                  <option value="Hoog">Hoog (€ {klein ? 125 * ploeg : standaard ? 400 : 200})</option>
                 </select>
               </label>
             </BeslissingKaart>

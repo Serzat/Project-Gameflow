@@ -77,7 +77,7 @@ public static class DbSeeder
     // ===== Startprofielen en de gekozen modus =====
     private static async Task SeedStartprofielenAsync(GameflowDb db)
     {
-        if (!await db.ResortStartprofielen.AnyAsync())
+        if (!await db.ResortStartprofielen.AnyAsync(p => p.Modus == "standaard"))
         {
             var locaties = new Dictionary<string, string>
             {
@@ -94,18 +94,21 @@ public static class DbSeeder
                     Modus = "standaard",
                     ResortType = resortType,
                     Locatie = locatie,
-                    Startbudget = 2500,
-                    AantalKamers = 5,
-                    AantalMedewerkers = 2,
-                    Bezettingsgraad = 40,
+                    Startbudget = 1000,
+                    AantalKamers = 1,
+                    AantalMedewerkers = 1,
+                    Bezettingsgraad = 30,
                     Kamerprijs = 45,
-                    Gasttevredenheid = 50,
-                    Personeelstevredenheid = 50,
-                    Duurzaamheidsscore = 30,
-                    Marktaandeel = 2
+                    Gasttevredenheid = 35,
+                    Personeelstevredenheid = 35,
+                    Duurzaamheidsscore = 15,
+                    Marktaandeel = 0.5m
                 });
             }
 
+        }
+        if (!await db.ResortStartprofielen.AnyAsync(p => p.Modus == "custom"))
+        {
             db.ResortStartprofielen.AddRange(
                 new ResortStartprofiel
                 {

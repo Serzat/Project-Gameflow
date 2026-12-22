@@ -19,16 +19,19 @@ public static class ScoreBerekening
             int capaciteit = p.AantalKamers * SimulatieBerekening.NachtenPerRonde;
             decimal startNachten = capaciteit * p.Bezettingsgraad / 100m;
             int nachten = t.GeboekteNachten ?? 0;
+            bool klein = SimulatieBerekening.KleineStart(p);
+            int eersteNorm = klein ? 60 : capaciteit;
+            int tweedeNorm = klein ? 120 : capaciteit + SimulatieBerekening.NachtenPerRonde;
             return Math.Round(
-                Groei(10, t.Budget, p.Startbudget, 4 * p.Startbudget) +
-                Groei(20, t.Winst, 0, 0.8m * p.Startbudget) +
+                Groei(10, t.Budget, p.Startbudget, klein ? 7500 : 4 * p.Startbudget) +
+                Groei(20, t.Winst, 0, klein ? 1800 : 0.8m * p.Startbudget) +
                 Groei(5, t.Bezettingsgraad, p.Bezettingsgraad, 75) +
-                Groei(5, nachten, startNachten, capaciteit) +
-                Groei(5, nachten, capaciteit, capaciteit + SimulatieBerekening.NachtenPerRonde) +
+                Groei(5, nachten, startNachten, eersteNorm) +
+                Groei(5, nachten, eersteNorm, tweedeNorm) +
                 Groei(20, t.Gasttevredenheid, p.Gasttevredenheid, 100) +
                 Groei(15, t.Personeelstevredenheid, p.Personeelstevredenheid, 100) +
                 Groei(10, t.Duurzaamheidsscore, p.Duurzaamheidsscore, 70) +
-                Groei(10, t.Marktaandeel, p.Marktaandeel, 2 * p.Marktaandeel), 1, MidpointRounding.AwayFromZero);
+                Groei(10, t.Marktaandeel, p.Marktaandeel, klein ? 5 : 2 * p.Marktaandeel), 1, MidpointRounding.AwayFromZero);
         }
         return Math.Round(
             Punten(15, t.Budget / Math.Max(1, 4 * p.Startbudget)) +
